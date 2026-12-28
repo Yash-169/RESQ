@@ -575,10 +575,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [homeTab, setHomeTab] = useState<'emergency' | 'hospitals' | 'scheduled'>('emergency');
   const [scheduleWindow, setScheduleWindow] = useState<'+30 min' | 'Today' | 'Tomorrow'>('+30 min');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
+  const mainScrollRef = useRef<HTMLElement | null>(null);
   const tabClockMaskId = useId();
   const mapsBaseClipId = useId();
   const gpsGlowFilterId = useId();
+
+  useEffect(() => {
+    if (activeView !== 'home') {
+      setIsHeaderScrolled(false);
+      return;
+    }
+    const syncScroll = () => {
+      const containerScroll = mainScrollRef.current?.scrollTop ?? 0;
+      const windowScroll = typeof window !== 'undefined' ? window.scrollY : 0;
+      setIsHeaderScrolled(Math.max(containerScroll, windowScroll) > 6);
+    };
+    syncScroll();
+    const el = mainScrollRef.current;
+    el?.addEventListener('scroll', syncScroll, { passive: true });
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    return () => {
+      el?.removeEventListener('scroll', syncScroll);
+      window.removeEventListener('scroll', syncScroll);
+    };
+  }, [activeView]);
 
   useEffect(() => {
     if (!user.uid || !user.emailVerified) {
@@ -803,129 +825,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <span className="h-2 w-2 rounded-full bg-emerald-600/25" />
       </div>
 
-      {/* Top Navigation Bar */}
-      {activeView === 'home' ? (
-        <header className="relative z-20 mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between gap-2 px-4 pt-[calc(0.7rem+env(safe-area-inset-top))] pb-1 sm:px-6 lg:pt-[calc(1.1rem+env(safe-area-inset-top))]">
-          <div className="flex min-h-[44px] min-w-0 shrink-0 items-center whitespace-nowrap">
-            <BrandHeader variant="light" size="prominent" />
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/75 bg-white/75 px-2.5 py-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-md">
-              <span
-                aria-hidden="true"
-                className="relative flex h-2 w-2 shrink-0 items-center justify-center"
-              >
-                <span className="absolute inline-flex h-full w-full rounded-full bg-[#059669]/40 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#059669]" />
-              </span>
-              <span className="text-[12px] font-medium text-[#334155] tabular-nums whitespace-nowrap leading-none">
-                {activeDispatch
-                  ? `${activeDispatch.unitCode} live`
-                  : `${AMBULANCE_TIERS.length} nearby`}
-              </span>
-            </div>
-
-            <div ref={profileMenuRef} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setProfileMenuOpen((prev) => !prev)}
-                aria-label="Account, Medical ID, and Dispatch History"
-                aria-haspopup="menu"
-                aria-expanded={profileMenuOpen}
-                className="group flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center cursor-pointer"
-              >
-                <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-300/80 bg-white/88 text-[14px] font-bold leading-none text-[#0F172A] shadow-[0_2px_8px_rgba(15,23,42,0.06)] backdrop-blur-md transition group-hover:bg-white group-active:scale-95">
-                  {userInitial || <UserIcon className="h-4 w-4" aria-hidden="true" />}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#CFD8E3] ${
-                      vaultReady ? 'bg-[#059669]' : 'bg-[#D97706]'
-                    }`}
-                  />
-                </span>
-              </button>
-
-              {profileMenuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Account menu"
-                  className="resq-fade-up absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-300/75 bg-white/95 backdrop-blur-md shadow-[0_12px_32px_rgba(15,23,42,0.12)]"
-                >
-                  <div className="border-b border-slate-200/80 px-4 py-3">
-                    <p className="truncate text-[13px] font-semibold text-[#0F172A]">
-                      {rawName || 'RESQ Member'}
-                    </p>
-                    <p className="truncate text-[11.5px] text-[#475569]">
-                      {user.email}
-                    </p>
-                  </div>
-
-                  <div className="divide-y divide-slate-200/80">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => navigate('medical-id')}
-                      className="flex min-h-[50px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-slate-50/90 cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <HeartPulse
-                          className="h-4 w-4 text-[#E11920] shrink-0"
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-[13.5px] font-medium text-[#0F172A]">
-                            Medical ID
-                          </p>
-                          <p
-                            className={`text-[11px] font-medium ${
-                              vaultReady ? 'text-[#047857]' : 'text-[#B45309]'
-                            }`}
-                          >
-                            {vaultReady ? 'Vault Ready' : 'Setup incomplete'}
-                          </p>
-                        </div>
-                      </div>
-                      <ChevronRight
-                        className="h-4 w-4 text-[#64748B] shrink-0"
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => navigate('history')}
-                      className="flex min-h-[50px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-slate-50/90 cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Clock
-                          className="h-4 w-4 text-[#475569] shrink-0"
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-[13.5px] font-medium text-[#0F172A]">
-                            Dispatch History
-                          </p>
-                          <p className="text-[11px] text-[#475569] tabular-nums">
-                            {dispatchesLoading
-                              ? 'Syncing…'
-                              : `${historyDispatches.length} logged`}
-                          </p>
-                        </div>
-                      </div>
-                      <ChevronRight
-                        className="h-4 w-4 text-[#64748B] shrink-0"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
-      ) : (
+      {/* Top Navigation Bar (Sub-screen header stays pinned above <main>) */}
+      {activeView !== 'home' && (
         <header className="relative z-20 mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between gap-2.5 px-4 pt-[calc(0.85rem+env(safe-area-inset-top))] pb-3 sm:px-6 lg:pt-[calc(1.25rem+env(safe-area-inset-top))]">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
@@ -958,16 +859,190 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </header>
       )}
 
-      {/* Main Content Area (balanced Home layout or dedicated sub-screen) */}
+      {/* Main Content Area (balanced Home layout with sticky frosted header, or dedicated sub-screen) */}
       <main
-        className={`no-scrollbar relative z-10 flex flex-1 min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 sm:px-6 ${
+        ref={mainScrollRef}
+        onScroll={(e) => {
+          if (activeView === 'home') {
+            setIsHeaderScrolled(
+              Math.max(e.currentTarget.scrollTop, window.scrollY) > 6
+            );
+          }
+        }}
+        className={`no-scrollbar relative z-10 flex flex-1 min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain ${
           activeView === 'home'
-            ? 'pt-1 pb-2 lg:py-3'
-            : 'pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:py-4'
+            ? 'pb-2 lg:pb-3'
+            : 'px-4 sm:px-6 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:py-4'
         }`}
       >
         {activeView === 'home' && (
-          <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-3 py-1 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8">
+          <>
+            <header
+              style={{
+                backgroundColor: isHeaderScrolled
+                  ? 'rgba(215, 224, 235, 0.35)'
+                  : 'rgba(215, 224, 235, 0.14)',
+                backdropFilter: isHeaderScrolled
+                  ? 'blur(11px) saturate(145%)'
+                  : 'blur(4px)',
+                WebkitBackdropFilter: isHeaderScrolled
+                  ? 'blur(11px) saturate(145%)'
+                  : 'blur(4px)',
+                borderBottom: isHeaderScrolled
+                  ? '1px solid rgba(255, 255, 255, 0.48)'
+                  : '1px solid transparent',
+                boxShadow: isHeaderScrolled
+                  ? '0 1px 0 rgba(15, 23, 42, 0.06), 0 8px 24px -10px rgba(15, 23, 42, 0.12)'
+                  : 'none',
+              }}
+              className="sticky top-0 z-40 w-full shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 lg:pt-[max(1.1rem,env(safe-area-inset-top))] transition-[background-color,border-color,box-shadow,backdrop-filter] duration-200 motion-reduce:transition-none"
+            >
+              {isHeaderScrolled && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.02) 100%)',
+                  }}
+                />
+              )}
+
+              <div className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
+                <div className="flex min-h-[44px] min-w-0 shrink-0 items-center whitespace-nowrap">
+                  <BrandHeader variant="light" size="prominent" />
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <div
+                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-md transition-colors duration-200 motion-reduce:transition-none ${
+                      isHeaderScrolled
+                        ? 'border-white/70 bg-white/88'
+                        : 'border-slate-300/75 bg-white/75'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="relative flex h-2 w-2 shrink-0 items-center justify-center"
+                    >
+                      <span className="absolute inline-flex h-full w-full rounded-full bg-[#059669]/40 motion-safe:animate-ping" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#059669]" />
+                    </span>
+                    <span className="text-[12px] font-medium text-[#334155] tabular-nums whitespace-nowrap leading-none">
+                      {activeDispatch
+                        ? `${activeDispatch.unitCode} live`
+                        : `${AMBULANCE_TIERS.length} nearby`}
+                    </span>
+                  </div>
+
+                  <div ref={profileMenuRef} className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setProfileMenuOpen((prev) => !prev)}
+                      aria-label="Account, Medical ID, and Dispatch History"
+                      aria-haspopup="menu"
+                      aria-expanded={profileMenuOpen}
+                      className="group flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center cursor-pointer"
+                    >
+                      <span
+                        className={`relative flex h-9 w-9 items-center justify-center rounded-full border text-[14px] font-bold leading-none text-[#0F172A] shadow-[0_2px_8px_rgba(15,23,42,0.06)] backdrop-blur-md transition group-hover:bg-white group-active:scale-95 ${
+                          isHeaderScrolled
+                            ? 'border-white/75 bg-white/95'
+                            : 'border-slate-300/80 bg-white/88'
+                        }`}
+                      >
+                        {userInitial || <UserIcon className="h-4 w-4" aria-hidden="true" />}
+                        <span
+                          aria-hidden="true"
+                          className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#CFD8E3] ${
+                            vaultReady ? 'bg-[#059669]' : 'bg-[#D97706]'
+                          }`}
+                        />
+                      </span>
+                    </button>
+
+                    {profileMenuOpen && (
+                      <div
+                        role="menu"
+                        aria-label="Account menu"
+                        className="resq-fade-up absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-300/75 bg-white/95 backdrop-blur-md shadow-[0_12px_32px_rgba(15,23,42,0.12)]"
+                      >
+                        <div className="border-b border-slate-200/80 px-4 py-3">
+                          <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+                            {rawName || 'RESQ Member'}
+                          </p>
+                          <p className="truncate text-[11.5px] text-[#475569]">
+                            {user.email}
+                          </p>
+                        </div>
+
+                        <div className="divide-y divide-slate-200/80">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => navigate('medical-id')}
+                            className="flex min-h-[50px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-slate-50/90 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <HeartPulse
+                                className="h-4 w-4 text-[#E11920] shrink-0"
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[13.5px] font-medium text-[#0F172A]">
+                                  Medical ID
+                                </p>
+                                <p
+                                  className={`text-[11px] font-medium ${
+                                    vaultReady ? 'text-[#047857]' : 'text-[#B45309]'
+                                  }`}
+                                >
+                                  {vaultReady ? 'Vault Ready' : 'Setup incomplete'}
+                                </p>
+                              </div>
+                            </div>
+                            <ChevronRight
+                              className="h-4 w-4 text-[#64748B] shrink-0"
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => navigate('history')}
+                            className="flex min-h-[50px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-slate-50/90 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Clock
+                                className="h-4 w-4 text-[#475569] shrink-0"
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[13.5px] font-medium text-[#0F172A]">
+                                  Dispatch History
+                                </p>
+                                <p className="text-[11px] text-[#475569] tabular-nums">
+                                  {dispatchesLoading
+                                    ? 'Syncing…'
+                                    : `${historyDispatches.length} logged`}
+                                </p>
+                              </div>
+                            </div>
+                            <ChevronRight
+                              className="h-4 w-4 text-[#64748B] shrink-0"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-3 px-4 pt-1 pb-1 sm:px-6 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8 lg:py-3">
             <div className="space-y-2.5">
               {/* Compact Hero Readout (preserved active-dispatch copy OR live split arrival readout) */}
               {activeDispatch ? (
@@ -2127,6 +2202,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </section>
           </div>
+          </>
         )}
 
         {/* Dedicated Support Tiers Screen */}
