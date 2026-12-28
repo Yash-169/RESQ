@@ -4,18 +4,15 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  Building2,
   CheckCircle2,
   ChevronRight,
   Clock,
   HeartPulse,
   Loader2,
-  MapPin,
   Navigation,
   PhoneCall,
   Search,
   ShieldCheck,
-  Truck,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -1401,7 +1398,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </header>
 
-            <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-3 px-4 pt-1 pb-3 sm:px-6 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8 lg:py-4">
+            <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-3 px-4 pt-1 pb-2 sm:px-6 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8 lg:py-3">
             <div className="space-y-2.5">
               {/* Compact Hero Readout (preserved active-dispatch copy OR live split arrival readout) */}
               {activeDispatch ? (
@@ -2404,8 +2401,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               )}
             </div>
 
-            {/* Lower Half: Crisp Quick-Access Bento Grid */}
-            <section aria-label="Quick access" className="resq-fade-up resq-stagger-3 space-y-2 pb-1">
+            {/* Lower Half: Crisp Quick-Access Live GPS Preview */}
+            <section aria-label="Quick access" className="resq-fade-up resq-stagger-3 space-y-2">
               <div className="flex items-center justify-between px-0.5">
                 <h2 className="text-[12.5px] font-semibold text-[#475569]">
                   Quick access
@@ -2426,9 +2423,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                {/* Row 1 — Full-Width Horizontal Page 2 Tactical Map Preview */}
-                {(() => {
+              {/* Full-Width Horizontal Page 2 Tactical Map Preview */}
+              {(() => {
                   const gpsPreviewTitle = activeDispatch?.pickupLabel?.trim() || 'LIVE GPS';
                   const gpsPreviewSub =
                     gpsLock.status === 'locked' &&
@@ -2459,7 +2455,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             : { useGps: true, tier: selectedTier }
                         )
                       }
-                      className="col-span-2 group relative block w-full rounded-[24px] p-[4px] text-left transition-transform duration-150 motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D78] cursor-pointer"
+                      className="group relative block w-full rounded-[24px] p-[4px] text-left transition-transform duration-150 motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D78] cursor-pointer"
                       style={{
                         background:
                           'linear-gradient(145deg, rgba(255,255,255,0.48) 0%, rgba(30,41,59,0.18) 42%, rgba(15,23,42,0.34) 100%)',
@@ -2779,57 +2775,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </button>
                   );
                 })()}
-
-                {/* Row 2, Card 1: Nearest ER / Hospital (zero truncation) */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDispatchLaunch(
-                      activeDispatch
-                        ? { activeDispatch }
-                        : { useGps: true, tier: selectedTier }
-                    )
-                  }
-                  className="flex min-h-[68px] min-w-0 items-center gap-2 sm:gap-2.5 rounded-2xl border border-slate-300/75 bg-white/88 px-2.5 sm:px-3 py-2.5 text-left shadow-[0_4px_16px_rgba(15,23,42,0.04)] backdrop-blur-md transition-colors hover:bg-white active:scale-[0.985] cursor-pointer"
-                >
-                  <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#047857]">
-                    <Building2 className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-[12.5px] sm:text-[13px] font-semibold leading-tight text-[#0F172A]">
-                      {activeDispatch?.hospitalName ||
-                        historyDispatches[0]?.hospitalName ||
-                        'Nearest hospital'}
-                    </p>
-                    <p className="mt-0.5 text-[11px] sm:text-[11.5px] leading-snug tabular-nums text-[#475569]">
-                      {selectedTierObj.etaMinutes} min · Live ER route
-                    </p>
-                  </div>
-                </button>
-
-                {/* Row 2, Card 2: Support Details / Tier Summary (zero truncation) */}
-                <button
-                  type="button"
-                  onClick={() => navigate('tiers')}
-                  className="flex min-h-[68px] min-w-0 items-center gap-2 sm:gap-2.5 rounded-2xl border border-slate-300/75 bg-white/88 px-2.5 sm:px-3 py-2.5 text-left shadow-[0_4px_16px_rgba(15,23,42,0.04)] backdrop-blur-md transition-colors hover:bg-white active:scale-[0.985] cursor-pointer"
-                >
-                  <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#F1F5F9] text-[#334155]">
-                    {selectedTier === 'bls' ? (
-                      <MapPin className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Truck className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] sm:text-[13px] font-semibold leading-tight tracking-[-0.015em] text-[#0F172A] whitespace-nowrap">
-                      Support details
-                    </p>
-                    <p className="mt-0.5 text-[11px] sm:text-[11.5px] leading-snug tabular-nums text-[#475569]">
-                      {selectedTierObj.rateLabel} · {selectedTierObj.etaMinutes} min
-                    </p>
-                  </div>
-                </button>
-              </div>
             </section>
           </div>
 
