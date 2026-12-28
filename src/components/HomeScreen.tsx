@@ -59,6 +59,23 @@ type GpsLockState =
   | { status: 'locked'; accuracyMeters: number | null }
   | { status: 'error'; message: string };
 
+const SEARCH_GLOW_STYLES = `
+@keyframes resqSearchGlowSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+.resq-search-glow-spin {
+  animation: resqSearchGlowSpin 6.5s linear infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .resq-search-glow-spin {
+    animation: none !important;
+    transform: translate(-50%, -50%) rotate(38deg) !important;
+  }
+}
+`;
+
 function formatDispatchTimestamp(ms?: number): string {
   if (!ms || !Number.isFinite(ms)) return 'Just now';
   try {
@@ -371,6 +388,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#CFD8E3] bg-[linear-gradient(180deg,#CFD8E3_0%,#DDE4EE_55%,#C8D3E0_100%)] text-[#0F172A]">
+      <style>{SEARCH_GLOW_STYLES}</style>
       {/* Architectural Daylight City Street-Grid Backdrop (fades into lower mist) */}
       <div
         aria-hidden="true"
@@ -701,65 +719,99 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 })()
               )}
 
-              {/* Search Pickup + Inline GPS Bar */}
-              <div className="resq-fade-up resq-stagger-1 flex items-center gap-2 rounded-2xl border border-slate-300/80 bg-white/90 p-1.5 shadow-[0_4px_16px_rgba(15,23,42,0.05)] backdrop-blur-md">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDispatchLaunch(
-                      activeDispatch
-                        ? { activeDispatch }
-                        : { openSearch: true, tier: selectedTier }
-                    )
-                  }
-                  className="flex min-h-[46px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 text-left transition-colors hover:bg-slate-50/90 cursor-pointer"
+              {/* Search Pickup + Inline GPS Bar (dual-layer hovering red & obsidian edge glow) */}
+              <div className="resq-fade-up resq-stagger-1 relative rounded-2xl">
+                {/* Layer 1: Diffused outer edge aura */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-[2px] opacity-65 blur-[10px]"
                 >
-                  <Search
-                    className="h-4 w-4 shrink-0 text-[#047857]"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold text-[#0F172A]">
-                      {activeDispatch
-                        ? 'Resume live dispatch'
-                        : 'Where is the pickup?'}
-                    </span>
-                    <span className="block truncate text-[11.5px] text-[#475569]">
-                      {gpsLock.status === 'locked'
-                        ? gpsLock.accuracyMeters !== null
-                          ? `GPS locked (±${gpsLock.accuracyMeters}m)`
-                          : 'GPS coordinates locked'
-                        : gpsLock.status === 'locking'
-                          ? 'Acquiring GPS coordinates…'
-                          : gpsLock.status === 'error'
-                            ? gpsLock.message
-                            : 'Search address or tap GPS'}
-                    </span>
+                  <div className="relative h-full w-full overflow-hidden rounded-[18px]">
+                    <div
+                      className="resq-search-glow-spin absolute left-1/2 top-1/2 aspect-square w-[165%]"
+                      style={{
+                        background:
+                          'conic-gradient(from 0deg, transparent 0deg 185deg, rgba(15,23,42,0.42) 222deg, rgba(225,25,32,0.68) 274deg, rgba(15,23,42,0.34) 326deg, transparent 352deg 360deg)',
+                      }}
+                    />
                   </div>
-                </button>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={handleQuickGpsProbe}
-                  disabled={gpsLock.status === 'locking'}
-                  title="Lock current GPS location"
-                  aria-label="Lock current GPS location"
-                  className="flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#A7F3D0]/80 bg-[#ECFDF5] px-3 text-[12px] font-semibold text-[#047857] transition-colors hover:bg-[#D1FAE5] disabled:opacity-60 cursor-pointer"
-                >
-                  <Crosshair
-                    className={`h-3.5 w-3.5 shrink-0 text-[#047857] ${
-                      gpsLock.status === 'locking' ? 'animate-spin' : ''
-                    }`}
+                {/* Layer 2: Razor-thin animated perimeter rim */}
+                <div className="relative overflow-hidden rounded-2xl bg-slate-300/80 p-[1.5px] shadow-[0_4px_16px_rgba(15,23,42,0.06)]">
+                  <div
                     aria-hidden="true"
-                  />
-                  <span>
-                    {gpsLock.status === 'locking'
-                      ? 'Locking'
-                      : gpsLock.status === 'locked'
-                        ? 'Locked'
-                        : 'GPS'}
-                  </span>
-                </button>
+                    className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
+                  >
+                    <div
+                      className="resq-search-glow-spin absolute left-1/2 top-1/2 aspect-square w-[165%]"
+                      style={{
+                        background:
+                          'conic-gradient(from 0deg, transparent 0deg 175deg, rgba(15,23,42,0.62) 214deg, rgba(225,25,32,0.92) 268deg, rgba(15,23,42,0.72) 318deg, transparent 348deg 360deg)',
+                      }}
+                    />
+                  </div>
+
+                  <div className="relative flex items-center gap-2 rounded-[14.5px] bg-white/95 p-1.5 backdrop-blur-md">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDispatchLaunch(
+                          activeDispatch
+                            ? { activeDispatch }
+                            : { openSearch: true, tier: selectedTier }
+                        )
+                      }
+                      className="flex min-h-[46px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 text-left transition-colors hover:bg-slate-50/90 cursor-pointer"
+                    >
+                      <Search
+                        className="h-4 w-4 shrink-0 text-[#047857]"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-semibold text-[#0F172A]">
+                          {activeDispatch
+                            ? 'Resume live dispatch'
+                            : 'Where is the pickup?'}
+                        </span>
+                        <span className="block truncate text-[11.5px] text-[#475569]">
+                          {gpsLock.status === 'locked'
+                            ? gpsLock.accuracyMeters !== null
+                              ? `GPS locked (±${gpsLock.accuracyMeters}m)`
+                              : 'GPS coordinates locked'
+                            : gpsLock.status === 'locking'
+                              ? 'Acquiring GPS coordinates…'
+                              : gpsLock.status === 'error'
+                                ? gpsLock.message
+                                : 'Search address or tap GPS'}
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleQuickGpsProbe}
+                      disabled={gpsLock.status === 'locking'}
+                      title="Lock current GPS location"
+                      aria-label="Lock current GPS location"
+                      className="flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#A7F3D0]/80 bg-[#ECFDF5] px-3 text-[12px] font-semibold text-[#047857] transition-colors hover:bg-[#D1FAE5] disabled:opacity-60 cursor-pointer"
+                    >
+                      <Crosshair
+                        className={`h-3.5 w-3.5 shrink-0 text-[#047857] ${
+                          gpsLock.status === 'locking' ? 'animate-spin' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {gpsLock.status === 'locking'
+                          ? 'Locking'
+                          : gpsLock.status === 'locked'
+                            ? 'Locked'
+                            : 'GPS'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Segmented Filter Pill Row */}
