@@ -642,19 +642,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                   const leftTopLabel =
                     homeTab === 'emergency'
-                      ? 'EST'
+                      ? 'min'
                       : homeTab === 'hospitals'
                         ? 'LIVE'
                         : 'PLAN';
 
                   const leftBottomLabel =
                     homeTab === 'emergency'
-                      ? 'min'
+                      ? 'away'
                       : homeTab === 'hospitals'
                         ? '24/7'
                         : scheduleWindow === '+30 min'
                           ? 'min'
                           : 'slot';
+
+                  const leftTopLabelClass =
+                    homeTab === 'emergency'
+                      ? 'text-[13px] font-bold tracking-[-0.01em] text-[#047857]'
+                      : 'text-[10px] font-semibold uppercase tracking-[0.1em] text-[#64748B]';
+
+                  const leftBottomLabelClass =
+                    homeTab === 'emergency'
+                      ? 'text-[11px] font-semibold tracking-[0.01em] text-[#64748B]'
+                      : 'text-[13px] font-bold tracking-[-0.01em] text-[#047857] tabular-nums';
 
                   const leftFigureClass =
                     homeTab === 'scheduled' && scheduleWindow !== '+30 min'
@@ -688,11 +698,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         className="flex shrink-0 items-center gap-2 motion-safe:animate-[resq-fade-up_150ms_cubic-bezier(0.16,1,0.3,1)_both]"
                       >
                         <span className={leftFigureClass}>{leftFigure}</span>
-                        <span className="flex flex-col justify-between gap-0.5 leading-none">
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#64748B]">
+                        <span
+                          className={`flex flex-col gap-0.5 leading-none ${
+                            homeTab === 'emergency' ? 'justify-center' : 'justify-between'
+                          }`}
+                        >
+                          <span className={leftTopLabelClass}>
                             {leftTopLabel}
                           </span>
-                          <span className="text-[13px] font-bold tracking-[-0.01em] text-[#047857] tabular-nums">
+                          <span className={leftBottomLabelClass}>
                             {leftBottomLabel}
                           </span>
                         </span>
