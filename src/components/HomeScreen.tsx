@@ -175,6 +175,42 @@ const SEARCH_GLOW_STYLES = `
   animation: resqMapPrismSpin 12s linear infinite;
   will-change: transform;
 }
+@keyframes resqSosShimmer {
+  0% {
+    background-position: 180% 0;
+  }
+  100% {
+    background-position: -80% 0;
+  }
+}
+@keyframes resqSosChevron {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+  45% {
+    opacity: 0.92;
+  }
+}
+.resq-sos-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(248, 250, 252, 0.36) 0%,
+    rgba(225, 25, 32, 0.78) 36%,
+    #FFFFFF 50%,
+    rgba(255, 77, 84, 0.85) 64%,
+    rgba(248, 250, 252, 0.36) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: resqSosShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.resq-sos-chevron {
+  animation: resqSosChevron 1.6s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .resq-search-glow-spin {
     animation: none !important;
@@ -195,6 +231,16 @@ const SEARCH_GLOW_STYLES = `
   .resq-gps-tile-ripple,
   .resq-gps-tile-beacon {
     animation: none !important;
+  }
+  .resq-sos-shimmer {
+    animation: none !important;
+    background-image: none !important;
+    color: rgba(248, 250, 252, 0.78) !important;
+    -webkit-text-fill-color: rgba(248, 250, 252, 0.78) !important;
+  }
+  .resq-sos-chevron {
+    animation: none !important;
+    opacity: 0.55 !important;
   }
 }
 `;
@@ -544,6 +590,320 @@ const TierVehicleMark: React.FC<{
       <circle cx="51.1" cy="28.1" r="3.8" fill={tireFill} />
       <circle cx="51.1" cy="28.1" r="1.5" fill={hubFill} />
     </svg>
+  );
+};
+
+const SlideToSosPill: React.FC = () => {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const trailRef = useRef<HTMLSpanElement | null>(null);
+  const thumbRef = useRef<HTMLSpanElement | null>(null);
+  const sosAnchorRef = useRef<HTMLAnchorElement | null>(null);
+
+  const dragRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    startClientX: number;
+    trackWidth: number;
+    maxTravel: number;
+    dx: number;
+    rafId: number | null;
+    pendingClientX: number | null;
+  }>({
+    active: false,
+    pointerId: null,
+    startClientX: 0,
+    trackWidth: 360,
+    maxTravel: 304,
+    dx: 0,
+    rafId: null,
+    pendingClientX: null,
+  });
+
+  const resetTimerRef = useRef<number | null>(null);
+  const triggeredRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+
+  const applyPositions = useCallback((dx: number, trackWidth: number, maxTravel: number, animate: boolean) => {
+    const thumbEl = thumbRef.current;
+    const trailEl = trailRef.current;
+    const transitionValue = animate
+      ? 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
+      : 'none';
+
+    if (thumbEl) {
+      thumbEl.style.transition = transitionValue;
+      thumbEl.style.transform = `translate3d(${dx}px, 0, 0)`;
+    }
+    if (trailEl) {
+      trailEl.style.transition = transitionValue;
+      if (dx <= 0.5) {
+        trailEl.style.transform = 'translate3d(-100%, 0, 0)';
+      } else {
+        const coveredSpan = Math.max(1, trackWidth - 28);
+        const ratio = Math.min(1, Math.max(0, dx / Math.max(1, maxTravel)));
+        const trailX = -coveredSpan + ratio * coveredSpan;
+        trailEl.style.transform = `translate3d(${trailX}px, 0, 0)`;
+      }
+    }
+  }, []);
+
+  const triggerSosCall = useCallback(() => {
+    if (triggeredRef.current) return;
+    triggeredRef.current = true;
+    const rect = trackRef.current?.getBoundingClientRect();
+    const width = rect?.width ?? dragRef.current.trackWidth;
+    const maxTravel = Math.max(1, width - 56);
+    dragRef.current.active = false;
+    dragRef.current.pointerId = null;
+    dragRef.current.dx = maxTravel;
+    setIsDragging(false);
+    setConfirmed(true);
+    applyPositions(maxTravel, width, maxTravel, true);
+
+    sosAnchorRef.current?.click();
+
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+    }
+    resetTimerRef.current = window.setTimeout(() => {
+      triggeredRef.current = false;
+      dragRef.current.dx = 0;
+      setConfirmed(false);
+      applyPositions(0, width, maxTravel, true);
+      resetTimerRef.current = null;
+    }, 1800);
+  }, [applyPositions]);
+
+  useEffect(() => {
+    return () => {
+      if (dragRef.current.rafId !== null) {
+        window.cancelAnimationFrame(dragRef.current.rafId);
+      }
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (confirmed || triggeredRef.current) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const trackEl = trackRef.current;
+    if (!trackEl) return;
+
+    const rect = trackEl.getBoundingClientRect();
+    const localX = e.clientX - rect.left;
+    const startedOnThumb = thumbRef.current?.contains(e.target as Node) ?? false;
+    if (!startedOnThumb && localX > 68) return;
+
+    const maxTravel = Math.max(1, rect.width - 56);
+    dragRef.current.active = true;
+    dragRef.current.pointerId = e.pointerId;
+    dragRef.current.startClientX = e.clientX;
+    dragRef.current.trackWidth = rect.width;
+    dragRef.current.maxTravel = maxTravel;
+    dragRef.current.dx = 0;
+    dragRef.current.pendingClientX = e.clientX;
+
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture error on synthetic events
+    }
+
+    setIsDragging(true);
+    applyPositions(0, rect.width, maxTravel, false);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragRef.current;
+    if (!state.active || state.pointerId !== e.pointerId || triggeredRef.current) {
+      return;
+    }
+
+    state.pendingClientX = e.clientX;
+    if (state.rafId !== null) return;
+
+    state.rafId = window.requestAnimationFrame(() => {
+      state.rafId = null;
+      if (!state.active || state.pendingClientX === null || triggeredRef.current) {
+        return;
+      }
+      const nextDx = Math.max(
+        0,
+        Math.min(state.maxTravel, state.pendingClientX - state.startClientX)
+      );
+      state.dx = nextDx;
+      applyPositions(nextDx, state.trackWidth, state.maxTravel, false);
+
+      if (nextDx / state.maxTravel >= 0.9) {
+        triggerSosCall();
+      }
+    });
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragRef.current;
+    if (!state.active || state.pointerId !== e.pointerId) return;
+
+    if (state.rafId !== null) {
+      window.cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore if capture was already released
+    }
+
+    const finalDx = Math.max(
+      0,
+      Math.min(state.maxTravel, e.clientX - state.startClientX)
+    );
+    state.active = false;
+    state.pointerId = null;
+    setIsDragging(false);
+
+    if (!triggeredRef.current && finalDx / state.maxTravel >= 0.78) {
+      triggerSosCall();
+      return;
+    }
+
+    if (!triggeredRef.current) {
+      state.dx = 0;
+      applyPositions(0, state.trackWidth, state.maxTravel, true);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      triggerSosCall();
+    }
+  };
+
+  return (
+    <>
+      <a
+        ref={sosAnchorRef}
+        href="tel:112"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="sr-only"
+      />
+      <div
+        ref={trackRef}
+        role="button"
+        tabIndex={0}
+        aria-label="Slide to call SOS 112"
+        aria-pressed={confirmed}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onKeyDown={handleKeyDown}
+        style={{
+          background: 'linear-gradient(180deg, #0B0E14 0%, #131823 100%)',
+        }}
+        className="group relative mx-auto flex h-[56px] w-full max-w-[360px] items-center justify-center overflow-hidden rounded-full border border-[#E11920]/35 select-none touch-none shadow-[0_10px_28px_-6px_rgba(225,25,32,0.34),0_4px_12px_rgba(15,23,42,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11920] focus-visible:ring-offset-2 focus-visible:ring-offset-[#C8D3E0] cursor-grab active:cursor-grabbing"
+      >
+        {/* Subtle 6x6 LED dot-matrix grid across obsidian base */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
+            backgroundSize: '6px 6px',
+          }}
+        />
+
+        {/* Resting LED shimmer prompt & dot-matrix chevrons (covered progressively by trail) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none relative z-[5] flex w-full items-center justify-center pl-12 pr-9"
+        >
+          <span className="resq-sos-shimmer text-[13px] font-bold tracking-[0.18em] uppercase tabular-nums whitespace-nowrap">
+            SLIDE SOS 112
+          </span>
+          <span className="absolute right-4 flex items-center gap-1">
+            {[0, 180, 360].map((delayMs) => (
+              <svg
+                key={delayMs}
+                width="6"
+                height="10"
+                viewBox="0 0 6 10"
+                fill="none"
+                aria-hidden="true"
+                className="resq-sos-chevron"
+                style={{ animationDelay: `${delayMs}ms` }}
+              >
+                <circle cx="1.2" cy="1.2" r="1" fill="#FF4D54" />
+                <circle cx="3.1" cy="3.1" r="1" fill="#FF4D54" />
+                <circle cx="4.8" cy="5.0" r="1" fill="#FFFFFF" />
+                <circle cx="3.1" cy="6.9" r="1" fill="#FF4D54" />
+                <circle cx="1.2" cy="8.8" r="1" fill="#FF4D54" />
+              </svg>
+            ))}
+          </span>
+        </span>
+
+        {/* Dynamic opaque-rich signal-red fill trail synced 1:1 with thumb */}
+        <span
+          ref={trailRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 rounded-full"
+          style={{
+            background: 'linear-gradient(90deg, #7F1D1D 0%, #E11920 62%, #FF3B42 100%)',
+            boxShadow: '0 0 18px rgba(225,25,32,0.55)',
+            transform: 'translate3d(-100%, 0, 0)',
+            willChange: 'transform',
+          }}
+        >
+          <span
+            className="pointer-events-none absolute inset-0 rounded-full"
+            style={{
+              backgroundImage: 'radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px)',
+              backgroundSize: '6px 6px',
+            }}
+          />
+        </span>
+
+        {/* Confirmed state LED readout */}
+        {confirmed && (
+          <span
+            aria-hidden="true"
+            className="resq-fade-in pointer-events-none absolute inset-0 z-20 flex items-center justify-center pr-12"
+          >
+            <span className="text-[13px] font-bold tracking-[0.18em] uppercase text-white tabular-nums whitespace-nowrap">
+              CALLING 112
+            </span>
+          </span>
+        )}
+
+        {/* Tactile 48x48 signal-red circular slide handle */}
+        <span
+          ref={thumbRef}
+          aria-hidden="true"
+          className={`absolute inset-y-1 left-1 z-30 flex h-[48px] w-[48px] items-center justify-center rounded-full ring-1 ring-white/30 shadow-[0_4px_14px_rgba(225,25,32,0.45)] transition-colors duration-150 ${
+            isDragging || confirmed
+              ? 'bg-[#FF2E36]'
+              : 'bg-[#E11920] group-hover:bg-[#EF232A]'
+          }`}
+          style={{
+            transform: 'translate3d(0, 0, 0)',
+            willChange: 'transform',
+          }}
+        >
+          <PhoneCall className="h-4 w-4 text-white shrink-0" aria-hidden="true" />
+          <ChevronRight
+            className="-ml-0.5 h-3.5 w-3.5 text-white/85 shrink-0"
+            aria-hidden="true"
+          />
+        </span>
+      </div>
+    </>
   );
 };
 
@@ -2788,14 +3148,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Bottom-Anchored Emergency SOS Dock */}
       {activeView === 'home' && (
         <div className="relative z-20 shrink-0 bg-gradient-to-t from-[#C8D3E0] via-[#C8D3E0]/95 to-transparent px-4 pt-1.5 pb-[calc(0.85rem+env(safe-area-inset-bottom))]">
-          <a
-            href="tel:112"
-            aria-label="Call Emergency 112"
-            className="mx-auto flex min-h-[52px] w-full max-w-[232px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#E11920] px-6 text-[15px] font-bold tabular-nums text-white shadow-[0_8px_20px_rgba(225,25,32,0.28)] transition-all hover:bg-[#C8161C] active:scale-[0.985]"
-          >
-            <PhoneCall className="h-4 w-4 shrink-0 text-white" aria-hidden="true" />
-            <span>SOS 112</span>
-          </a>
+          <SlideToSosPill />
         </div>
       )}
 
