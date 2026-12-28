@@ -581,26 +581,125 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {activeView === 'home' && (
           <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-3 py-1 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8">
             <div className="space-y-2.5">
-              {/* Compact Hero Headline */}
-              <div className="resq-fade-up resq-stagger-1 space-y-0.5 px-0.5">
-                <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#475569]">
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      activeDispatch ? 'bg-[#059669]' : 'bg-[#E11920]'
-                    }`}
-                  />
-                  <span>
-                    {activeDispatch
-                      ? `Live dispatch · ${activeDispatch.unitCode}`
-                      : '24/7 Rapid Dispatch'}
-                  </span>
-                </div>
+              {/* Compact Hero Readout (preserved active-dispatch copy OR live split arrival readout) */}
+              {activeDispatch ? (
+                <div className="resq-fade-up resq-stagger-1 space-y-0.5 px-0.5">
+                  <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#475569]">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#059669]"
+                    />
+                    <span>{`Live dispatch · ${activeDispatch.unitCode}`}</span>
+                  </div>
 
-                <h1 className="text-[25px] sm:text-[28px] font-semibold tracking-tight text-[#0F172A] leading-[1.12] text-balance">
-                  Ambulance in minutes
-                </h1>
-              </div>
+                  <h1 className="text-[25px] sm:text-[28px] font-semibold tracking-tight text-[#0F172A] leading-[1.12] text-balance">
+                    Ambulance in minutes
+                  </h1>
+                </div>
+              ) : (
+                (() => {
+                  const parsedTierMinutes = Number.parseInt(
+                    String(selectedTierObj.etaMinutes).replace(/[^\d]/g, ''),
+                    10
+                  );
+                  const safeTierMinutes =
+                    Number.isFinite(parsedTierMinutes) && parsedTierMinutes > 0
+                      ? parsedTierMinutes
+                      : 6;
+                  const readoutKey =
+                    homeTab === 'emergency'
+                      ? `emergency-${selectedTierObj.id}`
+                      : homeTab === 'scheduled'
+                        ? `scheduled-${scheduleWindow}`
+                        : 'hospitals';
+
+                  const leftFigure =
+                    homeTab === 'emergency'
+                      ? String(safeTierMinutes)
+                      : homeTab === 'hospitals'
+                        ? 'ER'
+                        : scheduleWindow === '+30 min'
+                          ? '+30'
+                          : scheduleWindow;
+
+                  const leftTopLabel =
+                    homeTab === 'emergency'
+                      ? 'EST'
+                      : homeTab === 'hospitals'
+                        ? 'LIVE'
+                        : 'PLAN';
+
+                  const leftBottomLabel =
+                    homeTab === 'emergency'
+                      ? 'min'
+                      : homeTab === 'hospitals'
+                        ? '24/7'
+                        : scheduleWindow === '+30 min'
+                          ? 'min'
+                          : 'slot';
+
+                  const leftFigureClass =
+                    homeTab === 'scheduled' && scheduleWindow !== '+30 min'
+                      ? 'text-[24px] font-bold tracking-[-0.03em] leading-[0.95] text-[#0F172A] whitespace-nowrap'
+                      : homeTab === 'hospitals'
+                        ? 'text-[34px] sm:text-[36px] font-bold tracking-[-0.04em] leading-[0.9] text-[#0F172A]'
+                        : 'text-[42px] sm:text-[44px] font-bold tracking-[-0.045em] leading-[0.9] text-[#0F172A] tabular-nums';
+
+                  const primaryLine =
+                    homeTab === 'emergency'
+                      ? `${selectedTierObj.name} standing by`
+                      : homeTab === 'hospitals'
+                        ? historyDispatches[0]?.hospitalName
+                          ? `${historyDispatches[0].hospitalName} ER route`
+                          : 'Hospital ER routing'
+                        : 'Scheduled pickup preview';
+
+                  const secondaryLine =
+                    homeTab === 'scheduled'
+                      ? gpsLock.status === 'locked'
+                        ? `Pickup locked · ${scheduleWindow} window`
+                        : `Window · ${scheduleWindow} pickup`
+                      : gpsLock.status === 'locked'
+                        ? 'Pickup locked · ready to dispatch'
+                        : 'Tap GPS for exact arrival';
+
+                  return (
+                    <div className="resq-fade-up resq-stagger-1 flex min-h-[48px] min-w-0 items-center gap-3.5 px-0.5">
+                      <div
+                        key={`figure-${readoutKey}`}
+                        className="flex shrink-0 items-center gap-2 motion-safe:animate-[resq-fade-up_150ms_cubic-bezier(0.16,1,0.3,1)_both]"
+                      >
+                        <span className={leftFigureClass}>{leftFigure}</span>
+                        <span className="flex flex-col justify-between gap-0.5 leading-none">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#64748B]">
+                            {leftTopLabel}
+                          </span>
+                          <span className="text-[13px] font-bold tracking-[-0.01em] text-[#047857] tabular-nums">
+                            {leftBottomLabel}
+                          </span>
+                        </span>
+                      </div>
+
+                      <span
+                        aria-hidden="true"
+                        className="h-9 w-px shrink-0 bg-slate-400/50"
+                      />
+
+                      <div
+                        key={`context-${readoutKey}-${gpsLock.status}`}
+                        className="flex min-w-0 flex-1 flex-col gap-0.5 motion-safe:animate-[resq-fade-up_150ms_cubic-bezier(0.16,1,0.3,1)_both]"
+                      >
+                        <h1 className="truncate text-[15px] sm:text-[16px] font-bold leading-tight tracking-[-0.02em] text-[#0F172A]">
+                          {primaryLine}
+                        </h1>
+                        <p className="truncate text-[12.5px] font-medium leading-snug text-[#475569]">
+                          {secondaryLine}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })()
+              )}
 
               {/* Search Pickup + Inline GPS Bar */}
               <div className="resq-fade-up resq-stagger-1 flex items-center gap-2 rounded-2xl border border-slate-300/80 bg-white/90 p-1.5 shadow-[0_4px_16px_rgba(15,23,42,0.05)] backdrop-blur-md">
