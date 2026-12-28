@@ -23,8 +23,7 @@ export default function App() {
   const [profile, setProfile] = useState<UserPrivateProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [skippedOnboarding, setSkippedOnboarding] = useState(false);
-  const [postLoginComplete, setPostLoginComplete] = useState(false);
-  const [introComplete, setIntroComplete] = useState(false);
+  const [hasPlayedIntro, setHasPlayedIntro] = useState(false);
   const [homeView, setHomeView] = useState<HomeSubView>('home');
   const [selectedTier, setSelectedTier] = useState<AmbulanceTierId>('als');
 
@@ -66,7 +65,6 @@ export default function App() {
       } else {
         setProfile(null);
         setSkippedOnboarding(false);
-        setPostLoginComplete(false);
         setHomeView('home');
       }
     });
@@ -77,33 +75,25 @@ export default function App() {
   const isVerifiedSignedIn = Boolean(
     authReady && currentUser && currentUser.emailVerified
   );
+  const isBootHydrating = !authReady || (isVerifiedSignedIn && loadingProfile);
+  const ready = !isBootHydrating;
   const showHomeScreen =
     isVerifiedSignedIn && !loadingProfile && (Boolean(profile) || skippedOnboarding);
 
-  const handleLoaderComplete = useCallback(() => {
-    setPostLoginComplete(true);
-  }, []);
-
   const handleIntroComplete = useCallback(() => {
-    setIntroComplete(true);
+    setHasPlayedIntro(true);
   }, []);
-
-  useEffect(() => {
-    if (!introComplete && showHomeScreen && !postLoginComplete) {
-      setPostLoginComplete(true);
-    }
-  }, [introComplete, showHomeScreen, postLoginComplete]);
 
   return (
     <ErrorBoundary>
-      {!introComplete && (
+      {ready && !hasPlayedIntro && (
         <ResqPinIntro
           backdrop="slate-mist"
           speed="balanced"
           onComplete={handleIntroComplete}
         />
       )}
-      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#DDE4EE] text-[#0F172A]">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#CFD8E3] bg-[linear-gradient(180deg,#CFD8E3_0%,#DDE4EE_55%,#C8D3E0_100%)] text-[#0F172A]">
         {!isOnline && (
           <div
             role="status"
@@ -138,23 +128,19 @@ export default function App() {
         )}
 
         <div className="relative flex-1 min-h-0 w-full overflow-hidden">
-          {!authReady || (isVerifiedSignedIn && loadingProfile) ? (
+          {!ready ? (
             <PostLoginLoader />
           ) : showHomeScreen && currentUser ? (
-            postLoginComplete ? (
-              <HomeScreen
-                user={currentUser}
-                profile={profile}
-                loadingProfile={loadingProfile}
-                onProfileSaved={(saved) => setProfile(saved)}
-                activeView={homeView}
-                onNavigate={setHomeView}
-                selectedTier={selectedTier}
-                onSelectTier={setSelectedTier}
-              />
-            ) : (
-              <PostLoginLoader onComplete={handleLoaderComplete} />
-            )
+            <HomeScreen
+              user={currentUser}
+              profile={profile}
+              loadingProfile={loadingProfile}
+              onProfileSaved={(saved) => setProfile(saved)}
+              activeView={homeView}
+              onNavigate={setHomeView}
+              selectedTier={selectedTier}
+              onSelectTier={setSelectedTier}
+            />
           ) : (
             <LoginScreen
               authReady={authReady}
