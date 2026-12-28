@@ -1,0 +1,1560 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Crosshair,
+  HeartPulse,
+  Loader2,
+  MapPin,
+  Navigation,
+  PhoneCall,
+  Search,
+  ShieldCheck,
+  Truck,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
+import {
+  isActiveDispatchStatus,
+  subscribeUserDispatches,
+} from '../services/dispatchService';
+import type { UserPrivateProfile } from '../services/userProfileService';
+import type { AmbulanceTierId, DispatchRecord } from '../types/dispatch';
+import { formatUserFriendlyError } from '../utils/userFriendlyError';
+import { AMBULANCE_TIERS } from './DispatchBottomSheet';
+import { AmbulanceVehicleIcon } from './AmbulanceVehicleIcon';
+import { AuthenticatedProfile } from './AuthenticatedProfile';
+import { BrandHeader } from './BrandHeader';
+import { DispatchMapScreen } from './DispatchMapScreen';
+
+export type HomeSubView = 'home' | 'tiers' | 'medical-id' | 'history';
+
+interface HomeScreenProps {
+  user: User;
+  profile: UserPrivateProfile | null;
+  loadingProfile: boolean;
+  onProfileSaved: (saved: UserPrivateProfile) => void;
+  activeView?: HomeSubView;
+  onNavigate?: (view: HomeSubView) => void;
+  selectedTier?: AmbulanceTierId;
+  onSelectTier?: (tier: AmbulanceTierId) => void;
+}
+
+interface DispatchLaunchOptions {
+  tier?: AmbulanceTierId;
+  openSearch?: boolean;
+  useGps?: boolean;
+  activeDispatch?: DispatchRecord | null;
+}
+
+type GpsLockState =
+  | { status: 'idle' }
+  | { status: 'locking' }
+  | { status: 'locked'; accuracyMeters: number | null }
+  | { status: 'error'; message: string };
+
+function formatDispatchTimestamp(ms?: number): string {
+  if (!ms || !Number.isFinite(ms)) return 'Just now';
+  try {
+    return new Date(ms).toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return 'Recent';
+  }
+}
+
+function formatStatusBadge(status: DispatchRecord['status']): {
+  label: string;
+  textClassName: string;
+} {
+  switch (status) {
+    case 'searching':
+      return {
+        label: 'Searching',
+        textClassName: 'text-[#B45309]',
+      };
+    case 'assigned':
+      return {
+        label: 'Unit Assigned',
+        textClassName: 'text-[#047857]',
+      };
+    case 'en_route':
+      return {
+        label: 'En Route',
+        textClassName: 'text-[#047857]',
+      };
+    case 'arrived':
+      return {
+        label: 'Arrived',
+        textClassName: 'text-[#047857]',
+      };
+    case 'completed':
+      return {
+        label: 'Completed',
+        textClassName: 'text-[#047857]',
+      };
+    case 'cancelled':
+      return {
+        label: 'Cancelled',
+        textClassName: 'text-[#64748B]',
+      };
+  }
+}
+
+function getDispatchRouteClasses(status: DispatchRecord['status']): {
+  fillWidthClass: string;
+  markerLeftClass: string;
+  arrived: boolean;
+} {
+  switch (status) {
+    case 'arrived':
+    case 'completed':
+      return {
+        fillWidthClass: 'w-[89%]',
+        markerLeftClass: 'left-[89%]',
+        arrived: true,
+      };
+    case 'en_route':
+      return {
+        fillWidthClass: 'w-[58%]',
+        markerLeftClass: 'left-[58%]',
+        arrived: false,
+      };
+    case 'assigned':
+      return {
+        fillWidthClass: 'w-[32%]',
+        markerLeftClass: 'left-[32%]',
+        arrived: false,
+      };
+    case 'searching':
+    default:
+      return {
+        fillWidthClass: 'w-[16%]',
+        markerLeftClass: 'left-[16%]',
+        arrived: false,
+      };
+  }
+}
+
+export const HomeScreen: React.FC<HomeScreenProps> = ({
+  user,
+  profile,
+  loadingProfile,
+  onProfileSaved,
+  activeView: controlledView,
+  onNavigate,
+  selectedTier: controlledTier,
+  onSelectTier,
+}) => {
+  const [internalView, setInternalView] = useState<HomeSubView>('home');
+  const [internalTier, setInternalTier] = useState<AmbulanceTierId>('als');
+  const activeView = controlledView ?? internalView;
+  const selectedTier = controlledTier ?? internalTier;
+
+  const navigate = useCallback(
+    (view: HomeSubView) => {
+      setProfileMenuOpen(false);
+      if (onNavigate) {
+        onNavigate(view);
+      } else {
+        setInternalView(view);
+      }
+    },
+    [onNavigate]
+  );
+
+  const chooseTier = (tier: AmbulanceTierId) => {
+    if (onSelectTier) {
+      onSelectTier(tier);
+    } else {
+      setInternalTier(tier);
+    }
+  };
+
+  const [dispatchLaunch, setDispatchLaunch] =
+    useState<DispatchLaunchOptions | null>(null);
+  const [launchingDispatch, setLaunchingDispatch] = useState(false);
+  const [dispatches, setDispatches] = useState<DispatchRecord[]>([]);
+  const [dispatchesLoading, setDispatchesLoading] = useState(true);
+  const [dispatchesError, setDispatchesError] = useState<string | null>(null);
+  const [inspectedDispatch, setInspectedDispatch] =
+    useState<DispatchRecord | null>(null);
+  const [gpsLock, setGpsLock] = useState<GpsLockState>({ status: 'idle' });
+  const [homeTab, setHomeTab] = useState<'emergency' | 'hospitals' | 'scheduled'>('emergency');
+  const [scheduleWindow, setScheduleWindow] = useState<'+30 min' | 'Today' | 'Tomorrow'>('+30 min');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!user.uid || !user.emailVerified) {
+      setDispatches([]);
+      setDispatchesLoading(false);
+      return;
+    }
+    setDispatchesLoading(true);
+    setDispatchesError(null);
+    const unsub = subscribeUserDispatches(
+      user.uid,
+      (records) => {
+        setDispatches(records);
+        setDispatchesLoading(false);
+      },
+      (err) => {
+        setDispatchesLoading(false);
+        setDispatchesError(
+          formatUserFriendlyError(err, 'Unable to load dispatch history.')
+        );
+      }
+    );
+    return () => unsub();
+  }, [user.uid, user.emailVerified]);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handlePointerDownOutside = (e: MouseEvent) => {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handlePointerDownOutside);
+    return () =>
+      window.removeEventListener('mousedown', handlePointerDownOutside);
+  }, [profileMenuOpen]);
+
+  useEffect(() => {
+    if (!inspectedDispatch && !profileMenuOpen && activeView === 'home') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (inspectedDispatch) {
+          setInspectedDispatch(null);
+        } else if (profileMenuOpen) {
+          setProfileMenuOpen(false);
+        } else if (activeView !== 'home') {
+          navigate('home');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inspectedDispatch, profileMenuOpen, activeView, navigate]);
+
+  const activeDispatch = useMemo(
+    () => dispatches.find((d) => isActiveDispatchStatus(d.status)) ?? null,
+    [dispatches]
+  );
+
+  const historyDispatches = useMemo(
+    () => dispatches.filter((d) => !isActiveDispatchStatus(d.status)),
+    [dispatches]
+  );
+
+  const selectedTierObj = useMemo(
+    () => AMBULANCE_TIERS.find((t) => t.id === selectedTier) ?? AMBULANCE_TIERS[1],
+    [selectedTier]
+  );
+
+  const handleQuickGpsProbe = () => {
+    if (activeDispatch) {
+      setDispatchLaunch({ activeDispatch });
+      return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsLock({
+        status: 'error',
+        message: 'GPS unavailable — enter pickup address.',
+      });
+      return;
+    }
+    setGpsLock({ status: 'locking' });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsLock({
+          status: 'locked',
+          accuracyMeters: Number.isFinite(pos.coords.accuracy)
+            ? Math.round(pos.coords.accuracy)
+            : null,
+        });
+      },
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsLock({
+            status: 'error',
+            message: 'Location blocked — tap pickup field to search.',
+          });
+        } else {
+          setGpsLock({
+            status: 'error',
+            message: 'GPS signal weak — enter address or retry.',
+          });
+        }
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 20000 }
+    );
+  };
+
+  const launchInstantDispatch = () => {
+    if (launchingDispatch) return;
+    setLaunchingDispatch(true);
+    setProfileMenuOpen(false);
+    setDispatchLaunch(
+      activeDispatch
+        ? { activeDispatch }
+        : { useGps: true, tier: selectedTier }
+    );
+  };
+
+  if (dispatchLaunch) {
+    return (
+      <DispatchMapScreen
+        user={user}
+        profile={profile}
+        loadingProfile={loadingProfile}
+        onProfileSaved={onProfileSaved}
+        initialTier={dispatchLaunch.tier}
+        initialOpenSearch={dispatchLaunch.openSearch}
+        initialUseGps={dispatchLaunch.useGps}
+        activeDispatch={dispatchLaunch.activeDispatch ?? null}
+        onBack={() => {
+          setLaunchingDispatch(false);
+          setDispatchLaunch(null);
+        }}
+      />
+    );
+  }
+
+  const rawName = (profile?.fullName || user.displayName || '').trim();
+  const userInitial = (rawName || user.email || 'R').charAt(0).toUpperCase();
+
+  const hasBloodGroup = Boolean(
+    profile?.bloodGroup && profile.bloodGroup !== 'Unknown'
+  );
+  const hasEmergencyContact = Boolean(profile?.emergencyContact?.trim());
+  const vaultReady = hasBloodGroup && hasEmergencyContact;
+
+  const activeBadge = activeDispatch
+    ? formatStatusBadge(activeDispatch.status)
+    : null;
+  const activeRouteClasses = activeDispatch
+    ? getDispatchRouteClasses(activeDispatch.status)
+    : null;
+
+  const subScreenMeta: Record<
+    Exclude<HomeSubView, 'home'>,
+    { title: string; subtitle: string }
+  > = {
+    tiers: {
+      title: 'Support Tiers',
+      subtitle: 'Select response unit & clinical equipment level',
+    },
+    'medical-id': {
+      title: 'Medical ID',
+      subtitle: 'Blood group and emergency contact synced with responders',
+    },
+    history: {
+      title: 'Dispatch History',
+      subtitle: 'Logged emergency responses and unit dispatches',
+    },
+  };
+
+  return (
+    <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#CFD8E3] bg-[linear-gradient(180deg,#CFD8E3_0%,#DDE4EE_55%,#C8D3E0_100%)] text-[#0F172A]">
+      {/* Architectural Daylight City Street-Grid Backdrop (fades into lower mist) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.45)_42%,transparent_72%)] [-webkit-mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.45)_42%,transparent_72%)]"
+      >
+        <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern
+              id="resq-city-street-grid"
+              width="96"
+              height="96"
+              patternUnits="userSpaceOnUse"
+            >
+              {/* Secondary cross-block streets */}
+              <path
+                d="M32 0V96M64 0V96M0 32H96M0 64H96"
+                fill="none"
+                stroke="rgba(15, 23, 42, 0.045)"
+                strokeWidth="0.75"
+              />
+              {/* Primary arterial grid */}
+              <path
+                d="M96 0H0V96"
+                fill="none"
+                stroke="rgba(15, 23, 42, 0.07)"
+                strokeWidth="1"
+              />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#resq-city-street-grid)" />
+        </svg>
+      </div>
+
+      {/* Whisper-Quiet Concentric Radar Pulse in Open Upper-Right Corner */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 top-[calc(3.25rem+env(safe-area-inset-top))] z-0 flex h-44 w-44 items-center justify-center sm:right-6 lg:right-14"
+      >
+        <span className="absolute h-40 w-40 rounded-full border border-slate-900/10" />
+        <span className="absolute h-28 w-28 rounded-full border border-emerald-600/20 motion-safe:animate-[ping_3.6s_cubic-bezier(0,0,0.2,1)_infinite]" />
+        <span className="absolute h-16 w-16 rounded-full border border-emerald-600/20" />
+        <span className="h-2 w-2 rounded-full bg-emerald-600/25" />
+      </div>
+
+      {/* Top Navigation Bar */}
+      {activeView === 'home' ? (
+        <header className="relative z-20 mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between gap-2 px-4 pt-[calc(0.7rem+env(safe-area-inset-top))] pb-1 sm:px-6 lg:pt-[calc(1.1rem+env(safe-area-inset-top))]">
+          <div className="flex min-h-[44px] min-w-0 shrink-0 items-center whitespace-nowrap">
+            <BrandHeader variant="light" size="prominent" />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="whitespace-nowrap text-[12px] font-medium tabular-nums text-[#475569]">
+              {activeDispatch
+                ? `${activeDispatch.unitCode} live`
+                : `${AMBULANCE_TIERS.length} units nearby`}
+            </span>
+
+            <div ref={profileMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((prev) => !prev)}
+                aria-label="Account, Medical ID, and Dispatch History"
+                aria-haspopup="menu"
+                aria-expanded={profileMenuOpen}
+                className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#0F172A] text-[13px] font-bold text-white shadow-[0_4px_14px_rgba(15,23,42,0.16)] transition-colors hover:bg-[#1E293B] active:scale-[0.98] cursor-pointer"
+              >
+                {userInitial || <UserIcon className="h-4 w-4" aria-hidden="true" />}
+                <span
+                  aria-hidden="true"
+                  className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#CFD8E3] ${
+                    vaultReady ? 'bg-[#059669]' : 'bg-[#D97706]'
+                  }`}
+                />
+              </button>
+
+              {profileMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Account menu"
+                  className="resq-fade-up absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-300/75 bg-white/95 backdrop-blur-md shadow-[0_12px_32px_rgba(15,23,42,0.12)]"
+                >
+                  <div className="border-b border-slate-200/80 px-4 py-3">
+                    <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+                      {rawName || 'RESQ Member'}
+                    </p>
+                    <p className="truncate text-[11.5px] text-[#475569]">
+                      {user.email}
+                    </p>
+                  </div>
+
+                  <div className="divide-y divide-slate-200/80">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => navigate('medical-id')}
+                      className="flex min-h-[50px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-slate-50/90 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <HeartPulse
+                          className="h-4 w-4 text-[#E11920] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[13.5px] font-medium text-[#0F172A]">
+                            Medical ID
+                          </p>
+                          <p
+                            className={`text-[11px] font-medium ${
+                              vaultReady ? 'text-[#047857]' : 'text-[#B45309]'
+                            }`}
+                          >
+                            {vaultReady ? 'Vault Ready' : 'Setup incomplete'}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className="h-4 w-4 text-[#64748B] shrink-0"
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => navigate('history')}
+                      className="flex min-h-[50px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-slate-50/90 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Clock
+                          className="h-4 w-4 text-[#475569] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[13.5px] font-medium text-[#0F172A]">
+                            Dispatch History
+                          </p>
+                          <p className="text-[11px] text-[#475569] tabular-nums">
+                            {dispatchesLoading
+                              ? 'Syncing…'
+                              : `${historyDispatches.length} logged`}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className="h-4 w-4 text-[#64748B] shrink-0"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+      ) : (
+        <header className="relative z-20 mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between gap-2.5 px-4 pt-[calc(0.85rem+env(safe-area-inset-top))] pb-3 sm:px-6 lg:pt-[calc(1.25rem+env(safe-area-inset-top))]">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              aria-label="Back to Home"
+              className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/75 bg-white/85 px-3.5 text-[13px] font-semibold text-[#0F172A] shadow-[0_4px_16px_rgba(15,23,42,0.05)] backdrop-blur-md transition-colors hover:bg-white active:scale-[0.98] cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Back</span>
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-[17px] sm:text-[18px] font-semibold tracking-tight text-[#0F172A]">
+                {subScreenMeta[activeView].title}
+              </h1>
+              <p className="hidden sm:block truncate text-[12px] text-[#475569]">
+                {subScreenMeta[activeView].subtitle}
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="tel:112"
+            aria-label="Call Emergency 112"
+            className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/75 bg-white/85 px-3 sm:px-3.5 text-[12.5px] font-semibold tabular-nums text-[#B91C1C] shadow-[0_4px_16px_rgba(15,23,42,0.05)] backdrop-blur-md transition-colors hover:bg-white shrink-0"
+          >
+            <PhoneCall className="h-3.5 w-3.5 shrink-0 text-[#E11920]" aria-hidden="true" />
+            <span>SOS 112</span>
+          </a>
+        </header>
+      )}
+
+      {/* Main Content Area (balanced Home layout or dedicated sub-screen) */}
+      <main
+        className={`no-scrollbar relative z-10 flex flex-1 min-h-0 w-full flex-col overflow-y-auto overscroll-y-contain px-4 sm:px-6 ${
+          activeView === 'home'
+            ? 'pt-1 pb-2 lg:py-3'
+            : 'pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:py-4'
+        }`}
+      >
+        {activeView === 'home' && (
+          <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-3 py-1 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8">
+            <div className="space-y-2.5">
+              {/* Compact Hero Headline */}
+              <div className="resq-fade-up resq-stagger-1 space-y-0.5 px-0.5">
+                <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#475569]">
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      activeDispatch ? 'bg-[#059669]' : 'bg-[#E11920]'
+                    }`}
+                  />
+                  <span>
+                    {activeDispatch
+                      ? `Live dispatch · ${activeDispatch.unitCode}`
+                      : '24/7 Rapid Dispatch'}
+                  </span>
+                </div>
+
+                <h1 className="text-[25px] sm:text-[28px] font-semibold tracking-tight text-[#0F172A] leading-[1.12] text-balance">
+                  Ambulance in minutes
+                </h1>
+              </div>
+
+              {/* Search Pickup + Inline GPS Bar */}
+              <div className="resq-fade-up resq-stagger-1 flex items-center gap-2 rounded-2xl border border-slate-300/80 bg-white/90 p-1.5 shadow-[0_4px_16px_rgba(15,23,42,0.05)] backdrop-blur-md">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDispatchLaunch(
+                      activeDispatch
+                        ? { activeDispatch }
+                        : { openSearch: true, tier: selectedTier }
+                    )
+                  }
+                  className="flex min-h-[46px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 text-left transition-colors hover:bg-slate-50/90 cursor-pointer"
+                >
+                  <Search
+                    className="h-4 w-4 shrink-0 text-[#047857]"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-semibold text-[#0F172A]">
+                      {activeDispatch
+                        ? 'Resume live dispatch'
+                        : 'Where is the pickup?'}
+                    </span>
+                    <span className="block truncate text-[11.5px] text-[#475569]">
+                      {gpsLock.status === 'locked'
+                        ? gpsLock.accuracyMeters !== null
+                          ? `GPS locked (±${gpsLock.accuracyMeters}m)`
+                          : 'GPS coordinates locked'
+                        : gpsLock.status === 'locking'
+                          ? 'Acquiring GPS coordinates…'
+                          : gpsLock.status === 'error'
+                            ? gpsLock.message
+                            : 'Search address or tap GPS'}
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleQuickGpsProbe}
+                  disabled={gpsLock.status === 'locking'}
+                  title="Lock current GPS location"
+                  aria-label="Lock current GPS location"
+                  className="flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#A7F3D0]/80 bg-[#ECFDF5] px-3 text-[12px] font-semibold text-[#047857] transition-colors hover:bg-[#D1FAE5] disabled:opacity-60 cursor-pointer"
+                >
+                  <Crosshair
+                    className={`h-3.5 w-3.5 shrink-0 text-[#047857] ${
+                      gpsLock.status === 'locking' ? 'animate-spin' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {gpsLock.status === 'locking'
+                      ? 'Locking'
+                      : gpsLock.status === 'locked'
+                        ? 'Locked'
+                        : 'GPS'}
+                  </span>
+                </button>
+              </div>
+
+              {/* Segmented Filter Pill Row */}
+              <div
+                role="tablist"
+                aria-label="Dispatch mode"
+                className="resq-fade-up resq-stagger-1 flex items-center gap-2 overflow-x-auto no-scrollbar"
+              >
+                {(
+                  [
+                    { id: 'emergency', label: 'Emergency' },
+                    { id: 'hospitals', label: 'Hospitals' },
+                    { id: 'scheduled', label: 'Scheduled' },
+                  ] as const
+                ).map((tab) => {
+                  const isActive = homeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setHomeTab(tab.id)}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-[#0F172A] text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)]'
+                          : 'border border-slate-300/70 bg-white/75 text-[#475569] hover:bg-white hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Hero Card: Preserved Active Dispatch OR Tier Picker + CTA */}
+              {activeDispatch && activeBadge && activeRouteClasses ? (
+                <div className="resq-fade-up resq-stagger-2 relative overflow-hidden rounded-3xl border border-slate-300/75 bg-white/90 p-4 pl-5 space-y-2.5 shadow-[0_6px_24px_rgba(15,23,42,0.06)] backdrop-blur-md">
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-0 bottom-0 w-1 bg-[#059669]"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11.5px] font-semibold ${activeBadge.textClassName}`}
+                    >
+                      <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{activeBadge.label}</span>
+                    </span>
+                    <span className="text-[11.5px] font-semibold text-[#0F172A] tabular-nums">
+                      PIN #{activeDispatch.dispatchPin}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-[14.5px] font-semibold text-[#0F172A]">
+                        {activeDispatch.unitCode} · {activeDispatch.vehiclePlate}
+                      </p>
+                      <p className="truncate text-[12px] text-[#475569]">
+                        {activeDispatch.pickupLabel} → {activeDispatch.hospitalName}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDispatchLaunch({ activeDispatch })}
+                      className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0F172A] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1E293B] active:scale-[0.985] cursor-pointer"
+                    >
+                      <span>Track</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {/* Compact Live Route Progress Strip */}
+                  <div
+                    aria-hidden="true"
+                    className="relative flex h-5 w-full items-center overflow-hidden px-1.5"
+                  >
+                    <div
+                      className={`relative h-[2px] w-full rounded-full ${
+                        activeRouteClasses.arrived ? 'bg-[#E2E8F0]' : 'bg-transparent'
+                      }`}
+                    >
+                      {!activeRouteClasses.arrived && (
+                        <div className="absolute inset-x-0 top-0 border-t-2 border-dashed border-[#CBD5E1]" />
+                      )}
+                      <div
+                        className={`relative h-[2px] rounded-full bg-[#059669] transition-[width] duration-700 ${activeRouteClasses.fillWidthClass}`}
+                      />
+                    </div>
+                    <span className="absolute left-1 h-2 w-2 rounded-full border border-white bg-[#059669]" />
+                    <span className="absolute right-1 flex h-4 w-4 items-center justify-center">
+                      {activeRouteClasses.arrived && (
+                        <span className="absolute h-4 w-4 rounded-full border border-[#059669]/50 motion-safe:animate-[ping_2.8s_cubic-bezier(0,0,0.2,1)_infinite]" />
+                      )}
+                      <span className="relative h-2.5 w-2.5 rounded-full border border-white bg-[#E11920]" />
+                    </span>
+                    <span
+                      className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-700 ${activeRouteClasses.markerLeftClass} ${
+                        !activeRouteClasses.arrived
+                          ? 'motion-safe:animate-[pulse_2.4s_ease-in-out_infinite]'
+                          : ''
+                      }`}
+                    >
+                      <svg
+                        width="20"
+                        height="12"
+                        viewBox="0 0 24 14"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <rect x="8.5" y="0.5" width="4" height="1.6" rx="0.8" fill="#E11920" />
+                        <path
+                          d="M1.5 4.2C1.5 3.1 2.4 2.2 3.5 2.2H14.2C15 2.2 15.7 2.6 16.2 3.2L18.6 6.2H21.2C22.1 6.2 22.8 6.9 22.8 7.8V10.6C22.8 11.3 22.2 11.8 21.5 11.8H2.8C2.1 11.8 1.5 11.2 1.5 10.5V4.2Z"
+                          fill="#0F172A"
+                        />
+                        <path d="M15.2 3.6H13.4V6.4H17.6L15.2 3.6Z" fill="#E2E8F0" />
+                        <circle cx="6.2" cy="11.8" r="2" fill="#0F172A" />
+                        <circle cx="6.2" cy="11.8" r="0.8" fill="#CBD5E1" />
+                        <circle cx="17.8" cy="11.8" r="2" fill="#0F172A" />
+                        <circle cx="17.8" cy="11.8" r="0.8" fill="#CBD5E1" />
+                      </svg>
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="resq-fade-up resq-stagger-2 rounded-3xl border border-slate-300/75 bg-white/90 p-3.5 sm:p-4 shadow-[0_6px_24px_rgba(15,23,42,0.06)] backdrop-blur-md space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 rounded-full bg-[#059669]"
+                      />
+                      <span>
+                        {homeTab === 'hospitals'
+                          ? 'Hospital routing'
+                          : homeTab === 'scheduled'
+                            ? `Pickup · ${scheduleWindow}`
+                            : 'Ready for dispatch'}
+                      </span>
+                    </span>
+                    <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-[#475569]">
+                      {selectedTierObj.code}
+                    </span>
+                  </div>
+
+                  {homeTab === 'emergency' && (
+                    <div
+                      role="radiogroup"
+                      aria-label="Select ambulance tier"
+                      className="grid grid-cols-3 gap-2"
+                    >
+                      {AMBULANCE_TIERS.map((tier) => {
+                        const isSelected = selectedTier === tier.id;
+                        const shortLabel =
+                          tier.id === 'bls'
+                            ? 'BLS'
+                            : tier.id === 'als'
+                              ? 'Cardiac ALS'
+                              : 'ICU';
+                        return (
+                          <button
+                            key={tier.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            aria-label={`${tier.name} · ${tier.etaMinutes} min · ${tier.rateLabel}`}
+                            onClick={() => chooseTier(tier.id)}
+                            className={`flex min-h-[88px] flex-col items-start justify-between rounded-2xl border p-2.5 text-left transition-all duration-150 active:scale-[0.985] cursor-pointer ${
+                              isSelected
+                                ? 'border-[#0F172A] bg-slate-900/[0.04] ring-1 ring-[#0F172A]/10'
+                                : 'border-slate-200/90 bg-[#F8FAFC] hover:border-slate-300 hover:bg-white'
+                            }`}
+                          >
+                            {/* Minimal monochrome vector ambulance with tiny #E11920 beacon on selected tier */}
+                            <svg
+                              width="34"
+                              height="20"
+                              viewBox="0 0 36 22"
+                              fill="none"
+                              xmlns="http://www.w3.org/2000/svg"
+                              aria-hidden="true"
+                              className="shrink-0"
+                            >
+                              <rect
+                                x="13"
+                                y="1.5"
+                                width="6"
+                                height="2.2"
+                                rx="1.1"
+                                fill={isSelected ? '#E11920' : '#94A3B8'}
+                              />
+                              <path
+                                d="M3 6.5C3 4.8 4.3 3.5 6 3.5H21.2C22.4 3.5 23.5 4.1 24.2 5.1L27.8 9.8H31.5C32.9 9.8 34 10.9 34 12.3V16.5C34 17.6 33.1 18.5 32 18.5H5C3.9 18.5 3 17.6 3 16.5V6.5Z"
+                                fill={isSelected ? '#0F172A' : '#64748B'}
+                              />
+                              <path d="M22.5 5.5H19.8V10H26L22.5 5.5Z" fill="#E2E8F0" />
+                              <path
+                                d="M10.5 8V12.2M8.4 10.1H12.6"
+                                stroke="#FFFFFF"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                              />
+                              <circle cx="9.5" cy="18.5" r="2.7" fill="#0F172A" />
+                              <circle cx="9.5" cy="18.5" r="1.1" fill="#CBD5E1" />
+                              <circle cx="26.5" cy="18.5" r="2.7" fill="#0F172A" />
+                              <circle cx="26.5" cy="18.5" r="1.1" fill="#CBD5E1" />
+                            </svg>
+
+                            <div className="w-full min-w-0">
+                              <p className="truncate text-[12px] font-semibold text-[#0F172A]">
+                                {shortLabel}
+                              </p>
+                              <p className="mt-0.5 truncate text-[11px] tabular-nums text-[#475569]">
+                                {tier.etaMinutes}m · {tier.rateLabel}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {homeTab === 'hospitals' && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDispatchLaunch({ useGps: true, tier: selectedTier })
+                        }
+                        className="flex min-h-[76px] flex-col justify-between rounded-2xl border border-slate-200/90 bg-[#F8FAFC] p-3 text-left transition-colors hover:border-slate-300 hover:bg-white cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <Building2
+                            className="h-4 w-4 text-[#047857] shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span className="text-[11px] font-semibold tabular-nums text-[#047857]">
+                            Auto ER
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-[12.5px] font-semibold text-[#0F172A]">
+                            Nearest Emergency Center
+                          </p>
+                          <p className="truncate text-[11px] text-[#475569]">
+                            Live Places match
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDispatchLaunch({ openSearch: true, tier: selectedTier })
+                        }
+                        className="flex min-h-[76px] flex-col justify-between rounded-2xl border border-slate-200/90 bg-[#F8FAFC] p-3 text-left transition-colors hover:border-slate-300 hover:bg-white cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <Search
+                            className="h-4 w-4 text-[#334155] shrink-0"
+                            aria-hidden="true"
+                          />
+                          <ChevronRight
+                            className="h-3.5 w-3.5 text-[#64748B] shrink-0"
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-[12.5px] font-semibold text-[#0F172A]">
+                            {historyDispatches[0]?.hospitalName || 'Choose destination'}
+                          </p>
+                          <p className="truncate text-[11px] text-[#475569]">
+                            Search pickup & ER
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+
+                  {homeTab === 'scheduled' && (
+                    <div className="space-y-2">
+                      <div
+                        role="radiogroup"
+                        aria-label="Scheduled pickup window preview"
+                        className="grid grid-cols-3 gap-2"
+                      >
+                        {(['+30 min', 'Today', 'Tomorrow'] as const).map((win) => {
+                          const isWinSelected = scheduleWindow === win;
+                          return (
+                            <button
+                              key={win}
+                              type="button"
+                              role="radio"
+                              aria-checked={isWinSelected}
+                              onClick={() => setScheduleWindow(win)}
+                              className={`flex min-h-[46px] items-center justify-center rounded-xl border px-2.5 text-[12.5px] font-semibold tabular-nums transition-colors cursor-pointer ${
+                                isWinSelected
+                                  ? 'border-[#0F172A] bg-slate-900/[0.05] text-[#0F172A]'
+                                  : 'border-slate-200/90 bg-[#F8FAFC] text-[#475569] hover:border-slate-300 hover:bg-white'
+                              }`}
+                            >
+                              {win}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="px-0.5 text-[11.5px] text-[#475569] tabular-nums">
+                        Preview ({scheduleWindow}) · {selectedTierObj.name} ({selectedTierObj.rateLabel}). Live request dispatches immediately.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Full-width Primary CTA */}
+                  <button
+                    type="button"
+                    onClick={launchInstantDispatch}
+                    disabled={launchingDispatch}
+                    className="flex min-h-[50px] w-full items-center justify-between rounded-2xl bg-[#0F172A] px-4 text-[14.5px] font-semibold text-white transition-all duration-150 hover:bg-[#1E293B] active:scale-[0.985] disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <span className="truncate">
+                      {launchingDispatch
+                        ? 'Dispatching live unit…'
+                        : `Request ${selectedTierObj.name}`}
+                    </span>
+                    <span className="ml-2 inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold tabular-nums text-slate-200">
+                      {launchingDispatch ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-white" aria-hidden="true" />
+                      ) : (
+                        <>
+                          <span>{selectedTierObj.etaMinutes} min</span>
+                          <ArrowRight className="h-4 w-4 text-white" aria-hidden="true" />
+                        </>
+                      )}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Lower Half: Crisp Quick-Access Bento Grid */}
+            <section aria-label="Quick access" className="resq-fade-up resq-stagger-3 space-y-2 pb-1">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="text-[12.5px] font-semibold text-[#475569]">
+                  Quick access
+                </h2>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDispatchLaunch(
+                      activeDispatch
+                        ? { activeDispatch }
+                        : { useGps: true, tier: selectedTier }
+                    )
+                  }
+                  className="inline-flex min-h-[44px] items-center gap-1 pl-2 text-[12.5px] font-semibold text-[#0F172A] hover:text-[#047857] transition-colors cursor-pointer"
+                >
+                  <span>Live map</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {/* Row 1, Card 1: Live Coverage Mini-Map */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDispatchLaunch(
+                      activeDispatch
+                        ? { activeDispatch }
+                        : { useGps: true, tier: selectedTier }
+                    )
+                  }
+                  className="flex min-h-[120px] flex-col justify-between rounded-2xl border border-slate-300/75 bg-white/88 p-3 text-left shadow-[0_4px_16px_rgba(15,23,42,0.04)] backdrop-blur-md transition-colors hover:bg-white active:scale-[0.985] cursor-pointer"
+                >
+                  <div className="relative h-14 w-full overflow-hidden rounded-xl border border-slate-200/80 bg-[#F1F5F9]">
+                    <svg
+                      viewBox="0 0 140 56"
+                      className="h-full w-full"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      {/* Soft emerald park patch */}
+                      <rect x="82" y="8" width="42" height="22" rx="4" fill="#D1FAE5" />
+                      {/* Daylight street grid */}
+                      <path
+                        d="M0 16H140M0 38H140M28 0V56M64 0V56M106 0V56"
+                        stroke="#E2E8F0"
+                        strokeWidth="2.5"
+                      />
+                      <path
+                        d="M0 27L140 21M46 0L52 56"
+                        stroke="#CBD5E1"
+                        strokeWidth="1.5"
+                      />
+                      {/* Flat unit dots */}
+                      <circle cx="38" cy="16" r="3" fill="#E11920" />
+                      <circle cx="112" cy="38" r="2.75" fill="#0F172A" />
+                    </svg>
+                    {/* Calm pulsing user GPS dot */}
+                    <span className="absolute left-[46%] top-[48%] flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center">
+                      <span className="absolute h-4 w-4 rounded-full bg-[#059669]/25 motion-safe:animate-[ping_2.8s_cubic-bezier(0,0,0.2,1)_infinite]" />
+                      <span className="relative h-2.5 w-2.5 rounded-full border-2 border-white bg-[#059669]" />
+                    </span>
+                  </div>
+
+                  <div className="pt-2">
+                    <p className="text-[13.5px] font-semibold text-[#0F172A]">
+                      Live GPS map
+                    </p>
+                    <p className="text-[11.5px] font-medium text-[#047857]">
+                      Tap to track →
+                    </p>
+                  </div>
+                </button>
+
+                {/* Row 1, Card 2: Medical ID */}
+                <button
+                  type="button"
+                  onClick={() => navigate('medical-id')}
+                  className="flex min-h-[120px] flex-col justify-between rounded-2xl border border-slate-300/75 bg-white/88 p-3 text-left shadow-[0_4px_16px_rgba(15,23,42,0.04)] backdrop-blur-md transition-colors hover:bg-white active:scale-[0.985] cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F1F5F9] text-[#334155]">
+                      <HeartPulse className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
+                        vaultReady
+                          ? 'bg-[#ECFDF5] text-[#047857]'
+                          : 'bg-[#FFFBEB] text-[#B45309]'
+                      }`}
+                    >
+                      {vaultReady ? 'Complete' : 'Incomplete'}
+                    </span>
+                  </div>
+
+                  <div className="min-w-0 pt-2">
+                    <p className="truncate text-[13.5px] font-semibold tabular-nums text-[#0F172A]">
+                      {hasBloodGroup ? `Blood ${profile?.bloodGroup}` : 'Medical ID'}
+                    </p>
+                    <p className="truncate text-[11.5px] text-[#475569]">
+                      {hasEmergencyContact
+                        ? profile?.emergencyContact
+                        : 'Add emergency contact'}
+                    </p>
+                  </div>
+                </button>
+
+                {/* Row 2, Card 1: Nearest ER / Hospital */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDispatchLaunch(
+                      activeDispatch
+                        ? { activeDispatch }
+                        : { useGps: true, tier: selectedTier }
+                    )
+                  }
+                  className="flex min-h-[68px] items-center gap-2.5 rounded-2xl border border-slate-300/75 bg-white/88 px-3 py-2.5 text-left shadow-[0_4px_16px_rgba(15,23,42,0.04)] backdrop-blur-md transition-colors hover:bg-white active:scale-[0.985] cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#047857]">
+                    <Building2 className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+                      {activeDispatch?.hospitalName ||
+                        historyDispatches[0]?.hospitalName ||
+                        'Nearest hospital'}
+                    </p>
+                    <p className="truncate text-[11.5px] tabular-nums text-[#475569]">
+                      {selectedTierObj.etaMinutes} min · Live ER route
+                    </p>
+                  </div>
+                </button>
+
+                {/* Row 2, Card 2: Support Details / Tier Summary */}
+                <button
+                  type="button"
+                  onClick={() => navigate('tiers')}
+                  className="flex min-h-[68px] items-center gap-2.5 rounded-2xl border border-slate-300/75 bg-white/88 px-3 py-2.5 text-left shadow-[0_4px_16px_rgba(15,23,42,0.04)] backdrop-blur-md transition-colors hover:bg-white active:scale-[0.985] cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F1F5F9] text-[#334155]">
+                    {selectedTier === 'bls' ? (
+                      <MapPin className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Truck className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+                      Support details
+                    </p>
+                    <p className="truncate text-[11.5px] tabular-nums text-[#475569]">
+                      {selectedTierObj.rateLabel} · {selectedTierObj.etaMinutes} min
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* Dedicated Support Tiers Screen */}
+        {activeView === 'tiers' && (
+          <div className="resq-fade-up mx-auto w-full max-w-2xl space-y-4 py-2">
+            <p className="px-1 text-[13px] text-[#475569]">
+              Select the clinical unit configured for your emergency dispatch. Your selection updates immediately.
+            </p>
+
+            <div
+              role="radiogroup"
+              aria-label="Select ambulance tier"
+              className="space-y-2.5"
+            >
+              {AMBULANCE_TIERS.map((tier) => {
+                const isSelected = selectedTier === tier.id;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => chooseTier(tier.id)}
+                    className={`relative flex min-h-[76px] w-full items-center justify-between gap-4 rounded-2xl border p-4 text-left shadow-[0_4px_16px_rgba(15,23,42,0.05)] backdrop-blur-md transition-all duration-150 active:scale-[0.99] cursor-pointer overflow-hidden ${
+                      isSelected
+                        ? 'bg-white/92 border-[#047857] ring-1 ring-[#047857]/20'
+                        : 'bg-white/85 border-slate-300/75 hover:bg-white'
+                    }`}
+                  >
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full bg-[#059669]"
+                      />
+                    )}
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <AmbulanceVehicleIcon tier={tier.id} active={isSelected} variant="light" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[15px] font-semibold text-[#0F172A]">
+                            {tier.name}
+                          </span>
+                          <span className="rounded-md bg-[#FEF2F2] px-1.5 py-0.5 text-[11px] font-semibold text-[#B91C1C] tabular-nums">
+                            {tier.code}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[12.5px] text-[#475569]">
+                          {tier.subtitle} · {tier.crewSummary}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <p className="text-[15px] font-semibold text-[#0F172A] tabular-nums">
+                        {tier.rateLabel}
+                      </p>
+                      <p className="text-[11.5px] text-[#64748B] tabular-nums">
+                        {tier.etaMinutes} min ETA
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={launchInstantDispatch}
+                disabled={launchingDispatch}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-5 text-[14.5px] font-semibold text-white transition-all duration-150 hover:bg-[#1E293B] active:scale-[0.985] disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <span className="truncate">
+                  {launchingDispatch
+                    ? 'Dispatching live unit…'
+                    : activeDispatch
+                      ? 'Open Live Tracking'
+                      : `Request ${selectedTierObj.name} Now`}
+                </span>
+                {launchingDispatch ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" aria-hidden="true" />
+                ) : (
+                  <ArrowRight className="h-4 w-4 shrink-0 text-white" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Dedicated Medical ID Screen */}
+        {activeView === 'medical-id' && (
+          <div className="resq-fade-up mx-auto w-full max-w-xl space-y-4 py-2">
+            <div className="rounded-2xl border border-slate-300/75 bg-white/85 backdrop-blur-md p-5 sm:p-6 space-y-4 shadow-[0_4px_16px_rgba(15,23,42,0.05)]">
+              <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
+                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
+                  <HeartPulse className="h-4 w-4 text-[#E11920]" aria-hidden="true" />
+                  <span>Responder Sync Status</span>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[12px] font-medium ${
+                    vaultReady
+                      ? 'bg-[#ECFDF5] text-[#047857]'
+                      : 'bg-[#FFFBEB] text-[#B45309]'
+                  }`}
+                >
+                  {vaultReady && (
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{vaultReady ? 'Ready' : 'Incomplete'}</span>
+                </span>
+              </div>
+
+              <div className="rounded-xl bg-[#111113] p-4 text-white">
+                <AuthenticatedProfile
+                  user={user}
+                  profile={profile}
+                  loadingProfile={loadingProfile}
+                  onProfileSaved={onProfileSaved}
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('history')}
+              className="flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl border border-slate-300/75 bg-white/85 backdrop-blur-md px-4 py-3 text-left shadow-[0_4px_16px_rgba(15,23,42,0.05)] transition-colors hover:bg-white cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Clock className="h-4 w-4 text-[#475569] shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-semibold text-[#0F172A]">
+                      Dispatch History
+                    </span>
+                    <span className="text-[11.5px] text-[#64748B] tabular-nums">
+                      {dispatchesLoading
+                        ? 'Syncing…'
+                        : `${historyDispatches.length} logged`}
+                    </span>
+                  </div>
+                  <p className="truncate text-[12px] text-[#475569]">
+                    {dispatchesError
+                      ? dispatchesError
+                      : historyDispatches.length > 0
+                        ? `Latest: ${historyDispatches[0].unitCode} · ${historyDispatches[0].hospitalName}`
+                        : 'View past emergency dispatch logs'}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-[#64748B] shrink-0" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300/75 bg-white/85 backdrop-blur-md text-[13.5px] font-medium text-[#0F172A] shadow-[0_4px_16px_rgba(15,23,42,0.05)] hover:bg-white cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Back to Home</span>
+            </button>
+          </div>
+        )}
+
+        {/* Dedicated Dispatch History Screen */}
+        {activeView === 'history' && (
+          <div className="resq-fade-up mx-auto w-full max-w-2xl space-y-4 py-2">
+            {activeDispatch && activeBadge && (
+              <div className="relative overflow-hidden rounded-2xl border border-slate-300/75 bg-white/85 backdrop-blur-md p-4 pl-5 flex items-center justify-between gap-3 shadow-[0_4px_16px_rgba(15,23,42,0.05)]">
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-0 bottom-0 w-1 bg-[#059669]"
+                />
+                <div className="min-w-0">
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${activeBadge.textClassName}`}
+                  >
+                    <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{activeBadge.label} · PIN #{activeDispatch.dispatchPin}</span>
+                  </span>
+                  <p className="mt-1 truncate text-[14px] font-semibold text-[#0F172A]">
+                    {activeDispatch.unitCode} · {activeDispatch.hospitalName}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDispatchLaunch({ activeDispatch })}
+                  className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0F172A] px-3.5 text-[13px] font-semibold text-white hover:bg-[#1E293B] cursor-pointer"
+                >
+                  <span>Live Map</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-slate-300/75 bg-white/85 backdrop-blur-md overflow-hidden shadow-[0_4px_16px_rgba(15,23,42,0.05)]">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/80">
+                <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
+                  <Clock className="h-4 w-4 text-[#475569]" aria-hidden="true" />
+                  <span>Recent Dispatches</span>
+                </span>
+                <span className="text-[11.5px] text-[#64748B] tabular-nums">
+                  {dispatchesLoading
+                    ? 'Syncing…'
+                    : `${historyDispatches.length} logged`}
+                </span>
+              </div>
+
+              {dispatchesError && (
+                <div
+                  role="status"
+                  className="flex items-center gap-2 border-b border-slate-200/80 bg-[#FFFBEB] px-4 py-2.5 text-[12px] text-[#B45309]"
+                >
+                  <AlertTriangle
+                    className="h-4 w-4 shrink-0 text-[#D97706]"
+                    aria-hidden="true"
+                  />
+                  <span>{dispatchesError}</span>
+                </div>
+              )}
+
+              {dispatchesLoading ? (
+                <div className="space-y-2.5 p-4">
+                  <div className="h-12 w-full rounded-xl bg-slate-200/60" />
+                  <div className="h-12 w-full rounded-xl bg-slate-200/60" />
+                  <div className="h-12 w-3/4 rounded-xl bg-slate-200/60" />
+                </div>
+              ) : historyDispatches.length === 0 ? (
+                <div className="p-5 space-y-4">
+                  <div className="grid grid-cols-2 gap-2.5 text-[12px]">
+                    <div className="rounded-xl border border-slate-200/80 bg-white/80 px-3 py-2.5">
+                      <span className="block text-[11px] text-[#64748B]">
+                        Hospital routing
+                      </span>
+                      <span className="mt-0.5 inline-flex items-center gap-1 font-medium text-[#047857]">
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Auto-matched</span>
+                      </span>
+                    </div>
+                    <div className="rounded-xl border border-slate-200/80 bg-white/80 px-3 py-2.5">
+                      <span className="block text-[11px] text-[#64748B]">
+                        Default dispatch unit
+                      </span>
+                      <span className="mt-0.5 block font-medium text-[#0F172A] tabular-nums">
+                        {selectedTierObj.code} · {selectedTierObj.etaMinutes} min ETA
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[13px] text-[#475569]">
+                    No completed or cancelled trips recorded yet.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDispatchLaunch(
+                        activeDispatch
+                          ? { activeDispatch }
+                          : { tier: selectedTier }
+                      )
+                    }
+                    className="flex h-11 w-full items-center justify-between rounded-xl bg-[#0F172A] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#1E293B] cursor-pointer"
+                  >
+                    <span>Open Live Map</span>
+                    <ArrowRight className="h-4 w-4 text-white" aria-hidden="true" />
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-200/80">
+                  {historyDispatches.map((item) => {
+                    const badge = formatStatusBadge(item.status);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setInspectedDispatch(item)}
+                        className="flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/75 cursor-pointer"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-[13.5px] font-medium text-[#0F172A]">
+                              {item.hospitalName}
+                            </span>
+                            <span
+                              className={`text-[11px] font-medium whitespace-nowrap shrink-0 ${badge.textClassName}`}
+                            >
+                              {badge.label}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11.5px] text-[#475569] tabular-nums">
+                            {item.unitCode} · {item.pickupLabel} ·{' '}
+                            {formatDispatchTimestamp(item.createdAtMs)}
+                          </p>
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-[#64748B] shrink-0" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300/75 bg-white/85 backdrop-blur-md text-[13.5px] font-medium text-[#0F172A] shadow-[0_4px_16px_rgba(15,23,42,0.05)] hover:bg-white cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Back to Home</span>
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* Bottom-Anchored Emergency SOS Dock */}
+      {activeView === 'home' && (
+        <div className="relative z-20 shrink-0 bg-gradient-to-t from-[#C8D3E0] via-[#C8D3E0]/95 to-transparent px-4 pt-1.5 pb-[calc(0.85rem+env(safe-area-inset-bottom))]">
+          <a
+            href="tel:112"
+            aria-label="Call Emergency 112"
+            className="mx-auto flex min-h-[52px] w-full max-w-[232px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#E11920] px-6 text-[15px] font-bold tabular-nums text-white shadow-[0_8px_20px_rgba(225,25,32,0.28)] transition-all hover:bg-[#C8161C] active:scale-[0.985]"
+          >
+            <PhoneCall className="h-4 w-4 shrink-0 text-white" aria-hidden="true" />
+            <span>SOS 112</span>
+          </a>
+        </div>
+      )}
+
+      {/* Dispatch Record Inspection Modal */}
+      {inspectedDispatch && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setInspectedDispatch(null);
+            }
+          }}
+          className="resq-fade-in fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0F172A]/45 sm:px-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Dispatch Record Details"
+        >
+          <div className="resq-sheet-up no-scrollbar relative max-h-[90dvh] w-full overflow-y-auto sm:max-w-md rounded-t-[24px] sm:rounded-2xl border-t sm:border border-[#E2E8F0] bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-4 shadow-[0_20px_50px_rgba(15,23,42,0.18)]">
+            <button
+              type="button"
+              onClick={() => setInspectedDispatch(null)}
+              aria-label="Close dispatch details"
+              className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] cursor-pointer"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <div className="pr-10">
+              <span
+                className={`inline-block text-[11.5px] font-semibold ${
+                  formatStatusBadge(inspectedDispatch.status).textClassName
+                }`}
+              >
+                {formatStatusBadge(inspectedDispatch.status).label}
+              </span>
+              <h2 className="mt-1 text-lg font-semibold text-[#0F172A]">
+                {inspectedDispatch.unitCode} · {inspectedDispatch.vehiclePlate}
+              </h2>
+              <p className="text-xs text-[#64748B]">
+                {formatDispatchTimestamp(inspectedDispatch.createdAtMs)} · PIN #
+                {inspectedDispatch.dispatchPin}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] divide-y divide-[#E2E8F0] px-3.5 text-[13px] text-[#0F172A]">
+              <p className="py-2.5">
+                <span className="text-[#64748B]">Pickup:</span>{' '}
+                {inspectedDispatch.pickupLabel}
+              </p>
+              <div className="py-2.5">
+                <p>
+                  <span className="text-[#64748B]">Hospital:</span>{' '}
+                  {inspectedDispatch.hospitalName}
+                </p>
+                {inspectedDispatch.hospitalAddress && (
+                  <p className="mt-0.5 text-xs text-[#475569]">
+                    {inspectedDispatch.hospitalAddress}
+                  </p>
+                )}
+              </div>
+              <p className="py-2.5">
+                <span className="text-[#64748B]">Patient:</span>{' '}
+                {inspectedDispatch.patientName} ({inspectedDispatch.bloodGroup})
+              </p>
+              {inspectedDispatch.emergencyContact && (
+                <p className="py-2.5">
+                  <span className="text-[#64748B]">Emergency Contact:</span>{' '}
+                  {inspectedDispatch.emergencyContact}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setInspectedDispatch(null)}
+              className="h-11 w-full rounded-xl bg-[#0F172A] text-[14px] font-semibold text-white hover:bg-[#1E293B] cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

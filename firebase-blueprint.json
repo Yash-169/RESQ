@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private RESQ user profile and emergency contact metadata isolated per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "User full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified account email address."
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 6,
+          "pattern": "^\\+[0-9]{1,5}$",
+          "description": "Phone country dialing prefix."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 15,
+          "pattern": "^[0-9]{6,15}$",
+          "description": "User mobile number digits."
+        },
+        "profileMode": {
+          "type": "string",
+          "enum": ["patient", "responder", "hospital"],
+          "description": "Selected RESQ interface mode."
+        },
+        "bloodGroup": {
+          "type": "string",
+          "enum": ["Unknown", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
+          "description": "Optional blood group for emergency handoff."
+        },
+        "emergencyContact": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional emergency contact name or phone."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "countryCode",
+        "phoneNumber",
+        "profileMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DispatchRecord": {
+      "title": "DispatchRecord",
+      "description": "Simulated emergency ambulance dispatch request and lifecycle state isolated per verified user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Dispatch document identifier."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the requester."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["searching", "assigned", "en_route", "arrived", "completed", "cancelled"],
+          "description": "Current dispatch lifecycle status."
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["bls", "als", "icu"],
+          "description": "Requested ambulance support level."
+        },
+        "unitCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Assigned unit callsign."
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Assigned ambulance registration plate."
+        },
+        "dispatchPin": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 8,
+          "pattern": "^[0-9]{4,8}$",
+          "description": "Handoff verification PIN."
+        },
+        "pickupLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Human-readable pickup location."
+        },
+        "pickupLat": {
+          "type": "number",
+          "description": "Pickup latitude in decimal degrees."
+        },
+        "pickupLng": {
+          "type": "number",
+          "description": "Pickup longitude in decimal degrees."
+        },
+        "pickupAccuracyMeters": {
+          "type": "number",
+          "description": "Location accuracy radius in meters (-1 when manually picked)."
+        },
+        "locationCapturedAt": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds when pickup location was captured."
+        },
+        "hospitalId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Selected destination hospital ID or fallback identifier."
+        },
+        "hospitalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Selected destination hospital name."
+        },
+        "hospitalAddress": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Selected destination hospital address."
+        },
+        "patientName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Patient name attached from Medical ID."
+        },
+        "patientPhone": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Patient phone attached from Medical ID."
+        },
+        "bloodGroup": {
+          "type": "string",
+          "enum": ["Unknown", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
+          "description": "Patient blood group snapshot."
+        },
+        "emergencyContact": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Emergency contact snapshot."
+        },
+        "etaSeconds": {
+          "type": "number",
+          "description": "Latest estimated arrival time in seconds."
+        },
+        "completedAt": {
+          "type": "number",
+          "description": "Optional epoch milliseconds when trip completed or was cancelled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "status",
+        "tier",
+        "unitCode",
+        "vehiclePlate",
+        "dispatchPin",
+        "pickupLabel",
+        "pickupLat",
+        "pickupLng",
+        "pickupAccuracyMeters",
+        "locationCapturedAt",
+        "hospitalId",
+        "hospitalName",
+        "hospitalAddress",
+        "patientName",
+        "patientPhone",
+        "bloodGroup",
+        "emergencyContact",
+        "etaSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Owner-isolated private profile document at docId 'profile'."
+    },
+    "/users/{userId}/dispatches/{dispatchId}": {
+      "schema": { "$ref": "#/entities/DispatchRecord" },
+      "description": "Owner-isolated simulated emergency dispatch requests and history."
+    }
+  }
+}
