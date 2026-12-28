@@ -68,22 +68,33 @@ const SEARCH_GLOW_STYLES = `
   animation: resqSearchGlowSpin 6.5s linear infinite;
   will-change: transform;
 }
-.resq-3d-tab {
-  transition:
-    flex 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+.resq-3d-tab-shell {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  transform-origin: center center;
+  backface-visibility: hidden;
+}
+.resq-3d-tab-obsidian {
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+.resq-3d-tab-content {
+  transition: opacity 260ms ease;
+  will-change: opacity;
+}
+.resq-3d-tab-press {
+  transition: transform 150ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
   .resq-search-glow-spin {
     animation: none !important;
     transform: translate(-50%, -50%) rotate(38deg) !important;
   }
-  .resq-3d-tab {
+  .resq-3d-tab-shell,
+  .resq-3d-tab-obsidian,
+  .resq-3d-tab-content,
+  .resq-3d-tab-press {
     transition: none !important;
-    transform: none !important;
   }
 }
 `;
@@ -1113,16 +1124,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   ] as const
                 ).map((tab) => {
                   const isActive = homeTab === tab.id;
-                  const iconSize = isActive ? 14 : 13;
 
-                  const rimStyle: React.CSSProperties = isActive
-                    ? {
-                        background:
-                          'linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(71, 85, 105, 0.55) 38%, rgba(148, 163, 184, 0.85) 68%, rgba(226, 232, 240, 0.96) 86%, rgba(100, 116, 139, 0.72) 100%)',
-                        boxShadow:
-                          '0 12px 26px -4px rgba(15, 23, 42, 0.52), 0 4px 10px rgba(15, 23, 42, 0.24)',
-                      }
-                    : tab.id === 'emergency'
+                  const obsidianRimStyle: React.CSSProperties = {
+                    background:
+                      'linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(71, 85, 105, 0.55) 38%, rgba(148, 163, 184, 0.85) 68%, rgba(226, 232, 240, 0.96) 86%, rgba(100, 116, 139, 0.72) 100%)',
+                    boxShadow:
+                      '0 12px 26px -4px rgba(15, 23, 42, 0.52), 0 4px 10px rgba(15, 23, 42, 0.24)',
+                  };
+
+                  const obsidianFaceStyle: React.CSSProperties = {
+                    background:
+                      'radial-gradient(95% 110% at 88% 88%, rgba(203, 213, 225, 0.34) 0%, rgba(100, 116, 139, 0.24) 28%, rgba(30, 41, 59, 0.18) 54%, transparent 74%), radial-gradient(85% 95% at 18% 22%, #020408 0%, #060911 45%, #0B1120 100%)',
+                    boxShadow:
+                      'inset 1.5px 1.5px 5px rgba(0, 0, 0, 0.82), inset -3px -4px 10px rgba(203, 213, 225, 0.24), inset -1px -1px 3px rgba(248, 250, 252, 0.32)',
+                  };
+
+                  const coloredRimStyle: React.CSSProperties =
+                    tab.id === 'emergency'
                       ? {
                           background:
                             'linear-gradient(135deg, rgba(69, 10, 10, 0.92) 0%, rgba(185, 28, 28, 0.72) 42%, rgba(239, 68, 68, 0.92) 72%, rgba(254, 202, 202, 0.95) 88%, rgba(251, 146, 60, 0.82) 100%)',
@@ -1140,14 +1158,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             boxShadow: '0 4px 12px -4px rgba(29, 78, 216, 0.28)',
                           };
 
-                  const eclipseFaceStyle: React.CSSProperties = isActive
-                    ? {
-                        background:
-                          'radial-gradient(95% 110% at 88% 88%, rgba(203, 213, 225, 0.34) 0%, rgba(100, 116, 139, 0.24) 28%, rgba(30, 41, 59, 0.18) 54%, transparent 74%), radial-gradient(85% 95% at 18% 22%, #020408 0%, #060911 45%, #0B1120 100%)',
-                        boxShadow:
-                          'inset 1.5px 1.5px 5px rgba(0, 0, 0, 0.82), inset -3px -4px 10px rgba(203, 213, 225, 0.24), inset -1px -1px 3px rgba(248, 250, 252, 0.32)',
-                      }
-                    : tab.id === 'emergency'
+                  const coloredFaceStyle: React.CSSProperties =
+                    tab.id === 'emergency'
                       ? {
                           background:
                             'radial-gradient(92% 112% at 88% 86%, rgba(254, 202, 202, 0.44) 0%, rgba(239, 68, 68, 0.42) 26%, rgba(153, 27, 27, 0.35) 52%, transparent 74%), radial-gradient(85% 95% at 18% 22%, #1A0406 0%, #3B080D 46%, #7F1D1D 100%)',
@@ -1175,93 +1187,121 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setHomeTab(tab.id)}
-                      className={`resq-3d-tab flex min-h-[44px] min-w-0 items-center justify-center rounded-full cursor-pointer transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[#0F172A]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] motion-safe:active:scale-[0.97] ${
-                        isActive
-                          ? 'z-20 flex-[1.06] scale-100 opacity-100 motion-safe:-translate-y-[1px]'
-                          : 'z-10 flex-[0.97] opacity-[0.88] hover:opacity-100'
+                      className={`flex-1 min-w-0 min-h-[44px] flex items-center justify-center relative rounded-full cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0F172A]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] ${
+                        isActive ? 'z-20' : 'z-10'
                       }`}
                     >
-                      <span
-                        style={rimStyle}
-                        className={`resq-3d-tab flex w-full rounded-full p-[1.5px] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                          isActive ? 'h-[42px]' : 'h-[38px]'
-                        }`}
-                      >
+                      <span className="resq-3d-tab-press flex w-full items-center justify-center rounded-full motion-safe:active:scale-[0.97]">
                         <span
-                          style={eclipseFaceStyle}
-                          className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full text-white whitespace-nowrap transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                            isActive
-                              ? 'gap-1.5 px-2.5 text-[12.5px] font-semibold tracking-[-0.015em]'
-                              : 'gap-1 px-2 text-[12px] font-medium tracking-[-0.01em]'
+                          className={`resq-3d-tab-shell relative h-[40px] w-full rounded-full ${
+                            isActive ? 'z-20' : 'z-10'
                           }`}
+                          style={{
+                            transform: isActive
+                              ? 'translate3d(0, -1px, 0) scale(1.05)'
+                              : 'translate3d(0, 0, 0) scale(0.955)',
+                          }}
                         >
-                          {tab.id === 'emergency' && (
-                            <svg
-                              width={iconSize}
-                              height={iconSize}
-                              viewBox="0 0 20 20"
-                              fill="none"
-                              aria-hidden="true"
-                              className={isActive ? 'h-3.5 w-3.5 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
-                            >
-                              <path
-                                d="M10 2.6V4.2M4.8 4.9L5.9 6M15.2 4.9L14.1 6"
-                                stroke="#FFFFFF"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                              />
-                              <path
-                                d="M6.4 12.6L7.25 7.9C7.55 6.45 8.55 5.6 10 5.6C11.45 5.6 12.45 6.45 12.75 7.9L13.6 12.6H6.4Z"
-                                fill="#FFFFFF"
-                                stroke="#FFFFFF"
-                                strokeWidth="1.2"
-                                strokeLinejoin="round"
-                              />
-                              <rect x="4.2" y="13.8" width="11.6" height="2.8" rx="1.4" fill="#FFFFFF" />
-                            </svg>
-                          )}
-                          {tab.id === 'hospitals' && (
-                            <svg
-                              width={iconSize}
-                              height={iconSize}
-                              viewBox="0 0 20 20"
-                              fill="none"
-                              aria-hidden="true"
-                              className={isActive ? 'h-3.5 w-3.5 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
-                            >
-                              <rect x="8" y="3.5" width="4" height="13" rx="2" fill="#FFFFFF" />
-                              <rect x="3.5" y="8" width="13" height="4" rx="2" fill="#FFFFFF" />
-                            </svg>
-                          )}
-                          {tab.id === 'scheduled' && (
-                            <svg
-                              width={iconSize}
-                              height={iconSize}
-                              viewBox="0 0 20 20"
-                              fill="none"
-                              aria-hidden="true"
-                              className={isActive ? 'h-3.5 w-3.5 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
-                            >
-                              <mask id={tabClockMaskId}>
-                                <rect x="0" y="0" width="20" height="20" fill="#FFFFFF" />
+                          {/* Layer 1: Colored Fresnel rim + eclipse face */}
+                          <span
+                            aria-hidden="true"
+                            style={coloredRimStyle}
+                            className="pointer-events-none absolute inset-0 rounded-full p-[1.5px]"
+                          >
+                            <span
+                              style={coloredFaceStyle}
+                              className="block h-full w-full rounded-full"
+                            />
+                          </span>
+
+                          {/* Layer 2: Obsidian-black active layer (opacity-only cross-fade) */}
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              ...obsidianRimStyle,
+                              opacity: isActive ? 1 : 0,
+                            }}
+                            className="resq-3d-tab-obsidian pointer-events-none absolute inset-0 rounded-full p-[1.5px]"
+                          >
+                            <span
+                              style={obsidianFaceStyle}
+                              className="block h-full w-full rounded-full"
+                            />
+                          </span>
+
+                          {/* Layer 3: Fixed-geometry icon + label (opacity-only sharpen) */}
+                          <span
+                            className="resq-3d-tab-content relative z-10 flex items-center justify-center gap-1.5 h-full w-full px-2 text-[12px] sm:text-[12.5px] font-semibold leading-none tracking-[-0.01em] text-white whitespace-nowrap"
+                            style={{ opacity: isActive ? 1 : 0.88 }}
+                          >
+                            {tab.id === 'emergency' && (
+                              <svg
+                                width={14}
+                                height={14}
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 shrink-0"
+                              >
                                 <path
-                                  d="M10 6.2V10L12.6 11.6"
-                                  stroke="#000000"
-                                  strokeWidth="2.1"
+                                  d="M10 2.6V4.2M4.8 4.9L5.9 6M15.2 4.9L14.1 6"
+                                  stroke="#FFFFFF"
+                                  strokeWidth="2"
                                   strokeLinecap="round"
+                                />
+                                <path
+                                  d="M6.4 12.6L7.25 7.9C7.55 6.45 8.55 5.6 10 5.6C11.45 5.6 12.45 6.45 12.75 7.9L13.6 12.6H6.4Z"
+                                  fill="#FFFFFF"
+                                  stroke="#FFFFFF"
+                                  strokeWidth="1.2"
                                   strokeLinejoin="round"
                                 />
-                              </mask>
-                              <circle
-                                cx="10"
-                                cy="10"
-                                r="6.8"
-                                fill="#FFFFFF"
-                                mask={`url(#${tabClockMaskId})`}
-                              />
-                            </svg>
-                          )}
-                          <span>{tab.label}</span>
+                                <rect x="4.2" y="13.8" width="11.6" height="2.8" rx="1.4" fill="#FFFFFF" />
+                              </svg>
+                            )}
+                            {tab.id === 'hospitals' && (
+                              <svg
+                                width={14}
+                                height={14}
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 shrink-0"
+                              >
+                                <rect x="8" y="3.5" width="4" height="13" rx="2" fill="#FFFFFF" />
+                                <rect x="3.5" y="8" width="13" height="4" rx="2" fill="#FFFFFF" />
+                              </svg>
+                            )}
+                            {tab.id === 'scheduled' && (
+                              <svg
+                                width={14}
+                                height={14}
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 shrink-0"
+                              >
+                                <mask id={tabClockMaskId}>
+                                  <rect x="0" y="0" width="20" height="20" fill="#FFFFFF" />
+                                  <path
+                                    d="M10 6.2V10L12.6 11.6"
+                                    stroke="#000000"
+                                    strokeWidth="2.1"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </mask>
+                                <circle
+                                  cx="10"
+                                  cy="10"
+                                  r="6.8"
+                                  fill="#FFFFFF"
+                                  mask={`url(#${tabClockMaskId})`}
+                                />
+                              </svg>
+                            )}
+                            <span>{tab.label}</span>
+                          </span>
                         </span>
                       </span>
                     </button>
