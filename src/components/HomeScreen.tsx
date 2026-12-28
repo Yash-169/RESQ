@@ -422,12 +422,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <BrandHeader variant="light" size="prominent" />
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
-            <span className="whitespace-nowrap text-[12px] font-medium tabular-nums text-[#475569]">
-              {activeDispatch
-                ? `${activeDispatch.unitCode} live`
-                : `${AMBULANCE_TIERS.length} units nearby`}
-            </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/75 bg-white/75 px-2.5 py-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-md">
+              <span
+                aria-hidden="true"
+                className="relative flex h-2 w-2 shrink-0 items-center justify-center"
+              >
+                <span className="absolute inline-flex h-full w-full rounded-full bg-[#059669]/40 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#059669]" />
+              </span>
+              <span className="text-[12px] font-medium text-[#334155] tabular-nums whitespace-nowrap leading-none">
+                {activeDispatch
+                  ? `${activeDispatch.unitCode} live`
+                  : `${AMBULANCE_TIERS.length} nearby`}
+              </span>
+            </div>
 
             <div ref={profileMenuRef} className="relative shrink-0">
               <button
@@ -436,15 +445,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 aria-label="Account, Medical ID, and Dispatch History"
                 aria-haspopup="menu"
                 aria-expanded={profileMenuOpen}
-                className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#0F172A] text-[13px] font-bold text-white shadow-[0_4px_14px_rgba(15,23,42,0.16)] transition-colors hover:bg-[#1E293B] active:scale-[0.98] cursor-pointer"
+                className="group flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center cursor-pointer"
               >
-                {userInitial || <UserIcon className="h-4 w-4" aria-hidden="true" />}
-                <span
-                  aria-hidden="true"
-                  className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#CFD8E3] ${
-                    vaultReady ? 'bg-[#059669]' : 'bg-[#D97706]'
-                  }`}
-                />
+                <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-300/80 bg-white/88 text-[14px] font-bold leading-none text-[#0F172A] shadow-[0_2px_8px_rgba(15,23,42,0.06)] backdrop-blur-md transition group-hover:bg-white group-active:scale-95">
+                  {userInitial || <UserIcon className="h-4 w-4" aria-hidden="true" />}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#CFD8E3] ${
+                      vaultReady ? 'bg-[#059669]' : 'bg-[#D97706]'
+                    }`}
+                  />
+                </span>
               </button>
 
               {profileMenuOpen && (
