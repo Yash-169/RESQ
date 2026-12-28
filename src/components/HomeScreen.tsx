@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
-  Crosshair,
   HeartPulse,
   Loader2,
   MapPin,
@@ -456,6 +455,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
   const tabClockMaskId = useId();
+  const mapsBaseClipId = useId();
 
   useEffect(() => {
     if (!user.uid || !user.emailVerified) {
@@ -1061,23 +1061,72 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       type="button"
                       onClick={handleQuickGpsProbe}
                       disabled={gpsLock.status === 'locking'}
-                      title="Lock current GPS location"
-                      aria-label="Lock current GPS location"
-                      className="flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#A7F3D0]/80 bg-[#ECFDF5] px-3 text-[12px] font-semibold text-[#047857] transition-colors hover:bg-[#D1FAE5] disabled:opacity-60 cursor-pointer"
+                      title="Use current GPS location"
+                      aria-label="Use current GPS location"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 rounded-xl transition-transform duration-150 hover:bg-slate-100/80 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4285F4] disabled:opacity-60 cursor-pointer"
                     >
-                      <Crosshair
-                        className={`h-3.5 w-3.5 shrink-0 text-[#047857] ${
-                          gpsLock.status === 'locking' ? 'animate-spin' : ''
-                        }`}
+                      <svg
+                        width="28"
+                        height="26"
+                        viewBox="0 0 32 30"
+                        fill="none"
+                        shapeRendering="geometricPrecision"
+                        overflow="visible"
                         aria-hidden="true"
-                      />
-                      <span>
-                        {gpsLock.status === 'locking'
-                          ? 'Locking'
-                          : gpsLock.status === 'locked'
-                            ? 'Locked'
-                            : 'GPS'}
-                      </span>
+                        className={gpsLock.status === 'locking' ? 'animate-pulse opacity-75' : ''}
+                      >
+                        <defs>
+                          <clipPath id={mapsBaseClipId}>
+                            <path d="M 5.6 17.0 H 26.4 Q 27.6 17.0 27.9 18.15 L 30.3 27.35 Q 30.6 28.5 29.35 28.5 H 2.65 Q 1.4 28.5 1.7 27.35 L 4.1 18.15 Q 4.4 17.0 5.6 17.0 Z" />
+                          </clipPath>
+                        </defs>
+                        <g clipPath={`url(#${mapsBaseClipId})`}>
+                          <polygon points="5.4,16.5 17.0,16.5 17.0,24.65" fill="#4285F4" />
+                          <polygon points="1.5,16.5 5.4,16.5 10.6,20.15 1.5,24.1" fill="#FBBC04" />
+                          <polygon points="1.5,24.1 10.6,20.15 23.2,29.0 1.0,29.0" fill="#34A853" />
+                          <polygon points="16.0,16.5 30.0,16.5 29.2,18.8 16.0,21.8" fill="#FBBC04" />
+                          <polygon points="14.2,22.68 16.0,21.8 29.2,18.8 31.5,29.0 23.2,29.0" fill="#4285F4" />
+                          <line
+                            x1="5.4"
+                            y1="16.5"
+                            x2="23.2"
+                            y2="29.0"
+                            stroke="#FFFFFF"
+                            strokeWidth="1.9"
+                            strokeLinecap="round"
+                          />
+                          <line
+                            x1="1.5"
+                            y1="24.1"
+                            x2="10.6"
+                            y2="20.15"
+                            stroke="#FFFFFF"
+                            strokeWidth="1.9"
+                            strokeLinecap="round"
+                          />
+                          <line
+                            x1="16.0"
+                            y1="21.8"
+                            x2="29.2"
+                            y2="18.8"
+                            stroke="#FFFFFF"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M 16 1.9 A 6.3 6.3 0 0 0 9.7 8.2 C 9.7 12.2 13.4 17.4 15.35 21.4 C 15.65 22.0 16.35 22.0 16.65 21.4 C 18.6 17.4 22.3 12.2 22.3 8.2 A 6.3 6.3 0 0 0 16 1.9 Z"
+                            fill="#FFFFFF"
+                            stroke="#FFFFFF"
+                            strokeWidth="3"
+                            strokeLinejoin="round"
+                          />
+                        </g>
+                        <path
+                          d="M 16 1.9 A 6.3 6.3 0 0 0 9.7 8.2 C 9.7 12.2 13.4 17.4 15.35 21.4 C 15.65 22.0 16.35 22.0 16.65 21.4 C 18.6 17.4 22.3 12.2 22.3 8.2 A 6.3 6.3 0 0 0 16 1.9 Z"
+                          fill="#EA4335"
+                        />
+                        <circle cx="16" cy="8.2" r="2.65" fill="#FFFFFF" />
+                      </svg>
                     </button>
                   </div>
                 </div>
