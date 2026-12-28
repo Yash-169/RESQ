@@ -192,9 +192,9 @@ const TierVehicleMark: React.FC<{
   if (tierId === 'bls') {
     return (
       <svg
-        width="38"
-        height="22"
-        viewBox="0 0 38 22"
+        width="44"
+        height="25"
+        viewBox="0 0.5 38 21.5"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         shapeRendering="geometricPrecision"
