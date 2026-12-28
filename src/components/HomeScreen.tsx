@@ -70,9 +70,11 @@ const SEARCH_GLOW_STYLES = `
 }
 .resq-3d-tab {
   transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms ease,
-    opacity 180ms ease;
+    flex 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .resq-search-glow-spin {
@@ -1101,7 +1103,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div
                   role="tablist"
                   aria-label="Dispatch mode"
-                  className="relative z-10 flex w-full items-center gap-2 py-1"
+                  className="relative z-10 flex min-h-[52px] w-full items-center gap-2"
                 >
                 {(
                   [
@@ -1111,30 +1113,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   ] as const
                 ).map((tab) => {
                   const isActive = homeTab === tab.id;
+                  const iconSize = isActive ? 16 : 13;
 
                   const rimStyle: React.CSSProperties = isActive
                     ? {
                         background:
                           'linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(71, 85, 105, 0.55) 38%, rgba(148, 163, 184, 0.85) 68%, rgba(226, 232, 240, 0.96) 86%, rgba(100, 116, 139, 0.72) 100%)',
                         boxShadow:
-                          '0 8px 20px -4px rgba(15, 23, 42, 0.42), 0 2px 6px rgba(15, 23, 42, 0.18)',
+                          '0 12px 26px -4px rgba(15, 23, 42, 0.52), 0 4px 10px rgba(15, 23, 42, 0.24)',
                       }
                     : tab.id === 'emergency'
                       ? {
                           background:
                             'linear-gradient(135deg, rgba(69, 10, 10, 0.92) 0%, rgba(185, 28, 28, 0.72) 42%, rgba(239, 68, 68, 0.92) 72%, rgba(254, 202, 202, 0.95) 88%, rgba(251, 146, 60, 0.82) 100%)',
-                          boxShadow: '0 5px 14px -4px rgba(185, 28, 28, 0.34)',
+                          boxShadow: '0 4px 12px -4px rgba(185, 28, 28, 0.28)',
                         }
                       : tab.id === 'hospitals'
                         ? {
                             background:
                               'linear-gradient(135deg, rgba(2, 44, 34, 0.92) 0%, rgba(4, 120, 87, 0.72) 42%, rgba(16, 185, 129, 0.92) 72%, rgba(167, 243, 208, 0.95) 88%, rgba(110, 231, 183, 0.88) 100%)',
-                            boxShadow: '0 5px 14px -4px rgba(4, 120, 87, 0.34)',
+                            boxShadow: '0 4px 12px -4px rgba(4, 120, 87, 0.28)',
                           }
                         : {
                             background:
                               'linear-gradient(135deg, rgba(15, 23, 66, 0.92) 0%, rgba(29, 78, 216, 0.76) 40%, rgba(6, 182, 212, 0.92) 70%, rgba(103, 232, 249, 0.96) 85%, rgba(134, 239, 172, 0.94) 100%)',
-                            boxShadow: '0 5px 14px -4px rgba(29, 78, 216, 0.34)',
+                            boxShadow: '0 4px 12px -4px rgba(29, 78, 216, 0.28)',
                           };
 
                   const eclipseFaceStyle: React.CSSProperties = isActive
@@ -1172,84 +1175,94 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setHomeTab(tab.id)}
-                      style={rimStyle}
-                      className={`resq-3d-tab flex min-h-[44px] flex-1 min-w-0 rounded-full p-[1.5px] cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0F172A]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] motion-safe:active:scale-[0.97] ${
+                      className={`resq-3d-tab flex min-h-[44px] min-w-0 items-center justify-center rounded-full cursor-pointer transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[#0F172A]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] motion-safe:active:scale-[0.97] ${
                         isActive
-                          ? 'motion-safe:scale-[1.02] opacity-100'
-                          : 'opacity-90 hover:opacity-100'
+                          ? 'z-20 flex-[1.18] opacity-100 motion-safe:-translate-y-[1px] motion-safe:scale-[1.03]'
+                          : 'z-10 flex-[0.91] opacity-[0.82] hover:opacity-100'
                       }`}
                     >
                       <span
-                        style={eclipseFaceStyle}
-                        className="relative flex h-full min-h-[41px] w-full items-center justify-center gap-1 sm:gap-1.5 overflow-hidden rounded-full px-2 sm:px-3.5 text-[12.5px] sm:text-[13px] font-semibold tracking-[-0.01em] text-white whitespace-nowrap"
+                        style={rimStyle}
+                        className={`resq-3d-tab flex w-full rounded-full p-[1.5px] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                          isActive ? 'h-[48px]' : 'h-[38px]'
+                        }`}
                       >
-                        {tab.id === 'emergency' && (
-                          <svg
-                            width="15"
-                            height="15"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            aria-hidden="true"
-                            className="shrink-0"
-                          >
-                            <path
-                              d="M10 2.6V4.2M4.8 4.9L5.9 6M15.2 4.9L14.1 6"
-                              stroke="#FFFFFF"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                            />
-                            <path
-                              d="M6.4 12.6L7.25 7.9C7.55 6.45 8.55 5.6 10 5.6C11.45 5.6 12.45 6.45 12.75 7.9L13.6 12.6H6.4Z"
-                              fill="#FFFFFF"
-                              stroke="#FFFFFF"
-                              strokeWidth="1.2"
-                              strokeLinejoin="round"
-                            />
-                            <rect x="4.2" y="13.8" width="11.6" height="2.8" rx="1.4" fill="#FFFFFF" />
-                          </svg>
-                        )}
-                        {tab.id === 'hospitals' && (
-                          <svg
-                            width="15"
-                            height="15"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            aria-hidden="true"
-                            className="shrink-0"
-                          >
-                            <rect x="8" y="3.5" width="4" height="13" rx="2" fill="#FFFFFF" />
-                            <rect x="3.5" y="8" width="13" height="4" rx="2" fill="#FFFFFF" />
-                          </svg>
-                        )}
-                        {tab.id === 'scheduled' && (
-                          <svg
-                            width="15"
-                            height="15"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            aria-hidden="true"
-                            className="shrink-0"
-                          >
-                            <mask id={tabClockMaskId}>
-                              <rect x="0" y="0" width="20" height="20" fill="#FFFFFF" />
+                        <span
+                          style={eclipseFaceStyle}
+                          className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full text-white whitespace-nowrap transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                            isActive
+                              ? 'gap-1.5 px-3 text-[13.5px] font-bold tracking-[-0.015em]'
+                              : 'gap-1 px-1.5 sm:px-2 text-[11.5px] sm:text-[12px] font-medium tracking-[-0.01em]'
+                          }`}
+                        >
+                          {tab.id === 'emergency' && (
+                            <svg
+                              width={iconSize}
+                              height={iconSize}
+                              viewBox="0 0 20 20"
+                              fill="none"
+                              aria-hidden="true"
+                              className={isActive ? 'h-4 w-4 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
+                            >
                               <path
-                                d="M10 6.2V10L12.6 11.6"
-                                stroke="#000000"
-                                strokeWidth="2.1"
+                                d="M10 2.6V4.2M4.8 4.9L5.9 6M15.2 4.9L14.1 6"
+                                stroke="#FFFFFF"
+                                strokeWidth="2"
                                 strokeLinecap="round"
+                              />
+                              <path
+                                d="M6.4 12.6L7.25 7.9C7.55 6.45 8.55 5.6 10 5.6C11.45 5.6 12.45 6.45 12.75 7.9L13.6 12.6H6.4Z"
+                                fill="#FFFFFF"
+                                stroke="#FFFFFF"
+                                strokeWidth="1.2"
                                 strokeLinejoin="round"
                               />
-                            </mask>
-                            <circle
-                              cx="10"
-                              cy="10"
-                              r="6.8"
-                              fill="#FFFFFF"
-                              mask={`url(#${tabClockMaskId})`}
-                            />
-                          </svg>
-                        )}
-                        <span>{tab.label}</span>
+                              <rect x="4.2" y="13.8" width="11.6" height="2.8" rx="1.4" fill="#FFFFFF" />
+                            </svg>
+                          )}
+                          {tab.id === 'hospitals' && (
+                            <svg
+                              width={iconSize}
+                              height={iconSize}
+                              viewBox="0 0 20 20"
+                              fill="none"
+                              aria-hidden="true"
+                              className={isActive ? 'h-4 w-4 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
+                            >
+                              <rect x="8" y="3.5" width="4" height="13" rx="2" fill="#FFFFFF" />
+                              <rect x="3.5" y="8" width="13" height="4" rx="2" fill="#FFFFFF" />
+                            </svg>
+                          )}
+                          {tab.id === 'scheduled' && (
+                            <svg
+                              width={iconSize}
+                              height={iconSize}
+                              viewBox="0 0 20 20"
+                              fill="none"
+                              aria-hidden="true"
+                              className={isActive ? 'h-4 w-4 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
+                            >
+                              <mask id={tabClockMaskId}>
+                                <rect x="0" y="0" width="20" height="20" fill="#FFFFFF" />
+                                <path
+                                  d="M10 6.2V10L12.6 11.6"
+                                  stroke="#000000"
+                                  strokeWidth="2.1"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </mask>
+                              <circle
+                                cx="10"
+                                cy="10"
+                                r="6.8"
+                                fill="#FFFFFF"
+                                mask={`url(#${tabClockMaskId})`}
+                              />
+                            </svg>
+                          )}
+                          <span>{tab.label}</span>
+                        </span>
                       </span>
                     </button>
                   );
