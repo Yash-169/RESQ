@@ -1389,23 +1389,35 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             aria-checked={isSelected}
                             aria-label={`${tier.name} · ${tier.etaMinutes} min · ${tier.rateLabel}`}
                             onClick={() => chooseTier(tier.id)}
-                            className={`flex min-h-[88px] min-w-0 flex-col items-start justify-between rounded-2xl border p-2.5 text-left transition-all duration-150 active:scale-[0.985] cursor-pointer ${
+                            className={`flex min-w-0 flex-col items-start rounded-2xl border px-2.5 py-2.5 text-left transition-all duration-150 active:scale-[0.985] cursor-pointer ${
                               isSelected
                                 ? 'border-[#0F172A] bg-slate-900/[0.04] ring-1 ring-[#0F172A]/10'
                                 : 'border-slate-200/90 bg-[#F8FAFC] hover:border-slate-300 hover:bg-white'
                             }`}
                           >
-                            <div className="flex h-9 w-full min-w-0 items-end justify-start">
+                            <div className="flex h-[34px] w-full shrink-0 items-end justify-start">
                               <TierVehicleMark tierId={tier.id} selected={isSelected} />
                             </div>
 
-                            <div className="w-full min-w-0">
-                              <p className="truncate text-[12px] font-semibold text-[#0F172A]">
-                                {shortLabel}
-                              </p>
-                              <p className="mt-0.5 truncate text-[11px] tabular-nums text-[#475569]">
-                                {tier.etaMinutes}m · {tier.rateLabel}
-                              </p>
+                            <p className="mt-1.5 w-full truncate whitespace-nowrap text-[12.5px] sm:text-[13px] font-bold leading-tight tracking-[-0.015em] text-[#0F172A]">
+                              {shortLabel}
+                            </p>
+
+                            <div className="mt-1 flex w-full min-w-0 flex-col gap-0.5">
+                              <span
+                                className={`truncate text-[12px] font-semibold leading-tight tabular-nums ${
+                                  isSelected ? 'text-[#0F172A]' : 'text-[#334155]'
+                                }`}
+                              >
+                                {tier.rateLabel}
+                              </span>
+                              <span
+                                className={`truncate text-[11px] font-medium leading-tight tabular-nums ${
+                                  isSelected ? 'text-[#047857]' : 'text-[#64748B]'
+                                }`}
+                              >
+                                {tier.etaMinutes} min
+                              </span>
                             </div>
                           </button>
                         );
