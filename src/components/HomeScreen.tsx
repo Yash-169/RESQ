@@ -863,48 +863,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   ] as const
                 ).map((tab) => {
                   const isActive = homeTab === tab.id;
-                  const tabVisualStyle: React.CSSProperties =
-                    tab.id === 'emergency'
-                      ? isActive
+                  const tabVisualStyle: React.CSSProperties = isActive
+                    ? {
+                        background:
+                          'radial-gradient(120% 130% at 86% 96%, rgba(148, 163, 184, 0.52) 0%, rgba(51, 65, 85, 0.45) 36%, transparent 66%), linear-gradient(145deg, #090D16 0%, #0F172A 58%, #1E293B 100%)',
+                        boxShadow:
+                          'inset 1.25px 1.25px 0 rgba(255, 255, 255, 0.34), inset -2px -3px 8px rgba(203, 213, 225, 0.22), 0 8px 20px -4px rgba(15, 23, 42, 0.36), 0 2px 6px rgba(15, 23, 42, 0.16)',
+                      }
+                    : tab.id === 'emergency'
+                      ? {
+                          background:
+                            'radial-gradient(120% 130% at 86% 96%, rgba(254, 202, 202, 0.68) 0%, rgba(239, 68, 68, 0.28) 40%, transparent 68%), linear-gradient(145deg, #B91C1C 0%, #DC2626 60%, #EF4444 100%)',
+                          boxShadow:
+                            'inset 1px 1px 0 rgba(255, 255, 255, 0.38), inset -2px -3px 6px rgba(254, 226, 226, 0.28), 0 5px 14px -4px rgba(225, 25, 32, 0.28)',
+                        }
+                      : tab.id === 'hospitals'
                         ? {
                             background:
-                              'radial-gradient(120% 130% at 86% 96%, rgba(148, 163, 184, 0.52) 0%, rgba(51, 65, 85, 0.45) 36%, transparent 66%), linear-gradient(145deg, #090D16 0%, #0F172A 58%, #1E293B 100%)',
+                              'radial-gradient(120% 130% at 86% 96%, rgba(167, 243, 208, 0.72) 0%, rgba(16, 185, 129, 0.26) 40%, transparent 68%), linear-gradient(145deg, #047857 0%, #059669 60%, #10B981 100%)',
                             boxShadow:
-                              'inset 1.25px 1.25px 0 rgba(255, 255, 255, 0.34), inset -2px -3px 8px rgba(203, 213, 225, 0.22), 0 8px 20px -4px rgba(15, 23, 42, 0.36), 0 2px 6px rgba(15, 23, 42, 0.16)',
+                              'inset 1px 1px 0 rgba(255, 255, 255, 0.38), inset -2px -3px 6px rgba(209, 250, 229, 0.28), 0 5px 14px -4px rgba(5, 150, 105, 0.28)',
                           }
                         : {
                             background:
-                              'radial-gradient(120% 130% at 86% 96%, rgba(254, 202, 202, 0.68) 0%, rgba(239, 68, 68, 0.28) 40%, transparent 68%), linear-gradient(145deg, #B91C1C 0%, #DC2626 60%, #EF4444 100%)',
+                              'radial-gradient(120% 130% at 86% 96%, rgba(191, 219, 254, 0.72) 0%, rgba(59, 130, 246, 0.26) 40%, transparent 68%), linear-gradient(145deg, #1D4ED8 0%, #2563EB 60%, #3B82F6 100%)',
                             boxShadow:
-                              'inset 1px 1px 0 rgba(255, 255, 255, 0.38), inset -2px -3px 6px rgba(254, 226, 226, 0.28), 0 5px 14px -4px rgba(225, 25, 32, 0.28)',
-                          }
-                      : tab.id === 'hospitals'
-                        ? isActive
-                          ? {
-                              background:
-                                'radial-gradient(120% 130% at 86% 96%, rgba(167, 243, 208, 0.78) 0%, rgba(16, 185, 129, 0.34) 38%, transparent 66%), linear-gradient(145deg, #064E3B 0%, #047857 58%, #059669 100%)',
-                              boxShadow:
-                                'inset 1.25px 1.25px 0 rgba(255, 255, 255, 0.42), inset -2px -3px 8px rgba(167, 243, 208, 0.32), 0 8px 20px -4px rgba(4, 120, 87, 0.38), 0 2px 6px rgba(4, 120, 87, 0.18)',
-                            }
-                          : {
-                              background:
-                                'radial-gradient(120% 130% at 86% 96%, rgba(167, 243, 208, 0.72) 0%, rgba(16, 185, 129, 0.26) 40%, transparent 68%), linear-gradient(145deg, #047857 0%, #059669 60%, #10B981 100%)',
-                              boxShadow:
-                                'inset 1px 1px 0 rgba(255, 255, 255, 0.38), inset -2px -3px 6px rgba(209, 250, 229, 0.28), 0 5px 14px -4px rgba(5, 150, 105, 0.28)',
-                            }
-                        : isActive
-                          ? {
-                              background:
-                                'radial-gradient(120% 130% at 86% 96%, rgba(191, 219, 254, 0.78) 0%, rgba(59, 130, 246, 0.34) 38%, transparent 66%), linear-gradient(145deg, #1E3A8A 0%, #1D4ED8 58%, #2563EB 100%)',
-                              boxShadow:
-                                'inset 1.25px 1.25px 0 rgba(255, 255, 255, 0.42), inset -2px -3px 8px rgba(191, 219, 254, 0.32), 0 8px 20px -4px rgba(29, 78, 216, 0.38), 0 2px 6px rgba(29, 78, 216, 0.18)',
-                            }
-                          : {
-                              background:
-                                'radial-gradient(120% 130% at 86% 96%, rgba(191, 219, 254, 0.72) 0%, rgba(59, 130, 246, 0.26) 40%, transparent 68%), linear-gradient(145deg, #1D4ED8 0%, #2563EB 60%, #3B82F6 100%)',
-                              boxShadow:
-                                'inset 1px 1px 0 rgba(255, 255, 255, 0.38), inset -2px -3px 6px rgba(219, 234, 254, 0.28), 0 5px 14px -4px rgba(37, 99, 235, 0.28)',
-                            };
+                              'inset 1px 1px 0 rgba(255, 255, 255, 0.38), inset -2px -3px 6px rgba(219, 234, 254, 0.28), 0 5px 14px -4px rgba(37, 99, 235, 0.28)',
+                          };
 
                   return (
                     <button
