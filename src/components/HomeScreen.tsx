@@ -175,6 +175,39 @@ const SEARCH_GLOW_STYLES = `
   animation: resqMapPrismSpin 12s linear infinite;
   will-change: transform;
 }
+@keyframes resqNearbyWave {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  65% {
+    transform: scale(4.2);
+    opacity: 0.32;
+  }
+  100% {
+    transform: scale(5);
+    opacity: 0;
+  }
+}
+@keyframes resqNearbyCore {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+.resq-nearby-wave {
+  animation: resqNearbyWave 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+.resq-nearby-core {
+  animation: resqNearbyCore 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
 @media (prefers-reduced-motion: reduce) {
   .resq-search-glow-spin {
     animation: none !important;
@@ -195,6 +228,14 @@ const SEARCH_GLOW_STYLES = `
   .resq-gps-tile-ripple,
   .resq-gps-tile-beacon {
     animation: none !important;
+  }
+  .resq-nearby-wave {
+    display: none !important;
+    animation: none !important;
+  }
+  .resq-nearby-core {
+    animation: none !important;
+    transform: none !important;
   }
 }
 `;
@@ -934,23 +975,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                 <div className="flex shrink-0 items-center gap-2">
                   <div
-                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-md transition-colors duration-200 motion-reduce:transition-none ${
-                      isHeaderScrolled
-                        ? 'border-white/70 bg-white/88'
-                        : 'border-slate-300/75 bg-white/75'
-                    }`}
+                    style={{
+                      background:
+                        'linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(236,253,245,0.88) 100%)',
+                    }}
+                    className="relative inline-flex shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-emerald-500/25 pl-3 pr-3 py-1.5 shadow-[0_2px_10px_-2px_rgba(5,150,105,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-md"
                   >
                     <span
                       aria-hidden="true"
-                      className="relative flex h-2 w-2 shrink-0 items-center justify-center"
+                      className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center"
                     >
-                      <span className="absolute inline-flex h-full w-full rounded-full bg-[#059669]/40 motion-safe:animate-ping" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#059669]" />
+                      <span className="resq-nearby-wave pointer-events-none absolute inset-0 rounded-full border-[1.5px] border-[#10B981]" />
+                      <span
+                        className="resq-nearby-wave pointer-events-none absolute inset-0 rounded-full border-[1.25px] border-[#10B981] bg-[#10B981]/[0.14]"
+                        style={{ animationDelay: '1.1s' }}
+                      />
+                      <span className="resq-nearby-core relative h-[7px] w-[7px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.75)]" />
                     </span>
-                    <span className="text-[12px] font-medium text-[#334155] tabular-nums whitespace-nowrap leading-none">
-                      {activeDispatch
-                        ? `${activeDispatch.unitCode} live`
-                        : `${AMBULANCE_TIERS.length} nearby`}
+                    <span className="relative z-10 inline-flex items-baseline gap-1 whitespace-nowrap leading-none">
+                      <span className="text-[12.5px] font-bold leading-none text-[#0F172A] tabular-nums">
+                        {activeDispatch
+                          ? activeDispatch.unitCode
+                          : AMBULANCE_TIERS.length}
+                      </span>
+                      <span className="text-[12px] font-medium leading-none text-[#047857]">
+                        {activeDispatch ? 'live' : 'nearby'}
+                      </span>
                     </span>
                   </div>
 
