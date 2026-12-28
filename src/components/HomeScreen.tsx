@@ -601,7 +601,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Main Content Area (balanced Home layout or dedicated sub-screen) */}
       <main
-        className={`no-scrollbar relative z-10 flex flex-1 min-h-0 w-full flex-col overflow-y-auto overscroll-y-contain px-4 sm:px-6 ${
+        className={`no-scrollbar relative z-10 flex flex-1 min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 sm:px-6 ${
           activeView === 'home'
             ? 'pt-1 pb-2 lg:py-3'
             : 'pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:py-4'
@@ -745,7 +745,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               )}
 
               {/* Search Pickup + Inline GPS Bar (dual-layer hovering red & obsidian edge glow) */}
-              <div className="resq-fade-up resq-stagger-1 group relative overflow-visible rounded-[20px]">
+              <div className="resq-fade-up resq-stagger-1 group relative z-10 overflow-visible rounded-[20px]">
                 {/* Layer 1: Outer luminous hovering aura (blur lives outside overflow-hidden so halo spills cleanly) */}
                 <div
                   aria-hidden="true"
@@ -849,12 +849,39 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
               </div>
 
-              {/* Segmented Filter Pill Row (3D volumetric glossy pills) */}
-              <div
-                role="tablist"
-                aria-label="Dispatch mode"
-                className="resq-fade-up resq-stagger-1 flex w-full items-center gap-2 py-1"
-              >
+              {/* Segmented Filter Pill Row (3D volumetric glossy pills + smoked ambient blend) */}
+              <div className="resq-fade-up resq-stagger-1 relative overflow-visible">
+                {/* Atmospheric dark mist blend (strictly behind tabs, never clips) */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-x-6 -inset-y-5 z-0"
+                >
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'radial-gradient(62% 70% at 50% 50%, rgba(15, 23, 42, 0.22) 0%, rgba(15, 23, 42, 0.13) 48%, rgba(15, 23, 42, 0.04) 76%, transparent 100%)',
+                      filter: 'blur(10px)',
+                    }}
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, rgba(15, 23, 42, 0.12) 0%, transparent 28%, transparent 72%, rgba(15, 23, 42, 0.12) 100%)',
+                      maskImage:
+                        'linear-gradient(to bottom, transparent 0%, black 38%, black 62%, transparent 100%)',
+                      WebkitMaskImage:
+                        'linear-gradient(to bottom, transparent 0%, black 38%, black 62%, transparent 100%)',
+                    }}
+                  />
+                </div>
+
+                <div
+                  role="tablist"
+                  aria-label="Dispatch mode"
+                  className="relative z-10 flex w-full items-center gap-2 py-1"
+                >
                 {(
                   [
                     { id: 'emergency', label: 'Emergency' },
@@ -975,11 +1002,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </button>
                   );
                 })}
+                </div>
               </div>
 
               {/* Hero Card: Preserved Active Dispatch OR Tier Picker + CTA */}
               {activeDispatch && activeBadge && activeRouteClasses ? (
-                <div className="resq-fade-up resq-stagger-2 relative overflow-hidden rounded-3xl border border-slate-300/75 bg-white/90 p-4 pl-5 space-y-2.5 shadow-[0_6px_24px_rgba(15,23,42,0.06)] backdrop-blur-md">
+                <div className="resq-fade-up resq-stagger-2 relative z-10 overflow-hidden rounded-3xl border border-slate-300/75 bg-white/90 p-4 pl-5 space-y-2.5 shadow-[0_6px_24px_rgba(15,23,42,0.06)] backdrop-blur-md">
                   <span
                     aria-hidden="true"
                     className="absolute left-0 top-0 bottom-0 w-1 bg-[#059669]"
@@ -1067,7 +1095,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="resq-fade-up resq-stagger-2 rounded-3xl border border-slate-300/75 bg-white/90 p-3.5 sm:p-4 shadow-[0_6px_24px_rgba(15,23,42,0.06)] backdrop-blur-md space-y-3">
+                <div className="resq-fade-up resq-stagger-2 relative z-10 rounded-3xl border border-slate-300/75 bg-white/90 p-3.5 sm:p-4 shadow-[0_6px_24px_rgba(15,23,42,0.06)] backdrop-blur-md space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
                       <span
