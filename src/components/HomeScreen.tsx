@@ -1253,7 +1253,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         }}
         className={`no-scrollbar relative z-10 flex flex-1 min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain ${
           activeView === 'home'
-            ? 'pb-2 lg:pb-3'
+            ? 'pb-0'
             : 'px-4 sm:px-6 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:py-4'
         }`}
       >
@@ -1401,7 +1401,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </header>
 
-            <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-3 px-4 pt-1 pb-1 sm:px-6 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8 lg:py-3">
+            <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-3 px-4 pt-1 pb-3 sm:px-6 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8 lg:py-4">
             <div className="space-y-2.5">
               {/* Compact Hero Readout (preserved active-dispatch copy OR live split arrival readout) */}
               {activeDispatch ? (
@@ -2832,6 +2832,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </section>
           </div>
+
+            {/* Bottom-Anchored Frosted Glassmorphism Emergency SOS Dock */}
+            <div
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(221, 228, 238, 0.34) 0%, rgba(207, 216, 227, 0.56) 100%)',
+                backdropFilter: 'blur(14px) saturate(150%)',
+                WebkitBackdropFilter: 'blur(14px) saturate(150%)',
+                borderTop: '1px solid rgba(255, 255, 255, 0.58)',
+                boxShadow:
+                  '0 -8px 28px -8px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72)',
+              }}
+              className="sticky bottom-0 z-30 w-full shrink-0 rounded-t-[26px] px-4 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))]"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-t-[26px]"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.02) 48%, transparent 100%)',
+                }}
+              />
+              <div className="relative z-10">
+                <SlideToSosPill />
+              </div>
+            </div>
           </>
         )}
 
@@ -3144,13 +3170,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         )}
       </main>
-
-      {/* Bottom-Anchored Emergency SOS Dock */}
-      {activeView === 'home' && (
-        <div className="relative z-20 shrink-0 bg-gradient-to-t from-[#C8D3E0] via-[#C8D3E0]/95 to-transparent px-4 pt-1.5 pb-[calc(0.85rem+env(safe-area-inset-bottom))]">
-          <SlideToSosPill />
-        </div>
-      )}
 
       {/* Dispatch Record Inspection Modal */}
       {inspectedDispatch && (
