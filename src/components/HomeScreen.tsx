@@ -175,39 +175,6 @@ const SEARCH_GLOW_STYLES = `
   animation: resqMapPrismSpin 12s linear infinite;
   will-change: transform;
 }
-@keyframes resqNearbyWave {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.9;
-  }
-  65% {
-    transform: scale(4.2);
-    opacity: 0.32;
-  }
-  100% {
-    transform: scale(5);
-    opacity: 0;
-  }
-}
-@keyframes resqNearbyCore {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.92;
-  }
-  50% {
-    transform: scale(1.18);
-    opacity: 1;
-  }
-}
-.resq-nearby-wave {
-  animation: resqNearbyWave 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  will-change: transform, opacity;
-}
-.resq-nearby-core {
-  animation: resqNearbyCore 2.2s ease-in-out infinite;
-  will-change: transform, opacity;
-}
 @media (prefers-reduced-motion: reduce) {
   .resq-search-glow-spin {
     animation: none !important;
@@ -228,14 +195,6 @@ const SEARCH_GLOW_STYLES = `
   .resq-gps-tile-ripple,
   .resq-gps-tile-beacon {
     animation: none !important;
-  }
-  .resq-nearby-wave {
-    display: none !important;
-    animation: none !important;
-  }
-  .resq-nearby-core {
-    animation: none !important;
-    transform: none !important;
   }
 }
 `;
@@ -976,38 +935,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <BrandHeader variant="light" size="prominent" />
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
-                  <div
-                    style={{
-                      background:
-                        'linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(236,253,245,0.88) 100%)',
-                    }}
-                    className="relative inline-flex shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-emerald-500/25 pl-3 pr-3 py-1.5 shadow-[0_2px_10px_-2px_rgba(5,150,105,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-md"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center"
-                    >
-                      <span className="resq-nearby-wave pointer-events-none absolute inset-0 rounded-full border-[1.5px] border-[#10B981]" />
-                      <span
-                        className="resq-nearby-wave pointer-events-none absolute inset-0 rounded-full border-[1.25px] border-[#10B981] bg-[#10B981]/[0.14]"
-                        style={{ animationDelay: '1.1s' }}
-                      />
-                      <span className="resq-nearby-core relative h-[7px] w-[7px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.75)]" />
-                    </span>
-                    <span className="relative z-10 inline-flex items-baseline gap-1 whitespace-nowrap leading-none">
-                      <span className="text-[12.5px] font-bold leading-none text-[#0F172A] tabular-nums">
-                        {activeDispatch
-                          ? activeDispatch.unitCode
-                          : AMBULANCE_TIERS.length}
-                      </span>
-                      <span className="text-[12px] font-medium leading-none text-[#047857]">
-                        {activeDispatch ? 'live' : 'nearby'}
-                      </span>
-                    </span>
-                  </div>
-
-                  <div ref={profileMenuRef} className="relative shrink-0">
+                <div ref={profileMenuRef} className="relative shrink-0">
                     <button
                       type="button"
                       onClick={() => setProfileMenuOpen((prev) => !prev)}
@@ -1109,7 +1037,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         </div>
                       </div>
                     )}
-                  </div>
                 </div>
               </div>
             </header>
