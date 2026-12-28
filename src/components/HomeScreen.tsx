@@ -192,11 +192,11 @@ const SEARCH_GLOW_STYLES = `
 .resq-sos-shimmer {
   background-image: linear-gradient(
     90deg,
-    rgba(248, 250, 252, 0.36) 0%,
-    rgba(225, 25, 32, 0.78) 36%,
+    rgba(241, 245, 249, 0.78) 0%,
+    rgba(248, 250, 252, 0.86) 36%,
     #FFFFFF 50%,
-    rgba(255, 77, 84, 0.85) 64%,
-    rgba(248, 250, 252, 0.36) 100%
+    rgba(255, 228, 230, 0.92) 64%,
+    rgba(241, 245, 249, 0.78) 100%
   );
   background-size: 220% 100%;
   -webkit-background-clip: text;
@@ -232,8 +232,8 @@ const SEARCH_GLOW_STYLES = `
   .resq-sos-shimmer {
     animation: none !important;
     background-image: none !important;
-    color: rgba(248, 250, 252, 0.78) !important;
-    -webkit-text-fill-color: rgba(248, 250, 252, 0.78) !important;
+    color: rgba(241, 245, 249, 0.85) !important;
+    -webkit-text-fill-color: rgba(241, 245, 249, 0.85) !important;
   }
   .resq-sos-chevron {
     animation: none !important;
@@ -1259,13 +1259,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <header
               style={{
                 backgroundColor: isHeaderScrolled
-                  ? 'rgba(215, 224, 235, 0.35)'
+                  ? 'rgba(221, 228, 238, 0.48)'
                   : 'rgba(215, 224, 235, 0.14)',
                 backdropFilter: isHeaderScrolled
-                  ? 'blur(11px) saturate(145%)'
+                  ? 'blur(12px) saturate(145%)'
                   : 'blur(4px)',
                 WebkitBackdropFilter: isHeaderScrolled
-                  ? 'blur(11px) saturate(145%)'
+                  ? 'blur(12px) saturate(145%)'
                   : 'blur(4px)',
                 borderBottom: isHeaderScrolled
                   ? '1px solid rgba(255, 255, 255, 0.48)'
@@ -2020,7 +2020,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             : 'Ready for dispatch'}
                       </span>
                     </span>
-                    <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-[#475569]">
+                    <span className="rounded-full border border-slate-200/80 bg-slate-100 px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-[#475569]">
                       {selectedTierObj.code}
                     </span>
                   </div>
@@ -2379,7 +2379,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     type="button"
                     onClick={launchInstantDispatch}
                     disabled={launchingDispatch}
-                    className="flex min-h-[50px] w-full items-center justify-between rounded-2xl bg-[#0F172A] px-4 text-[14.5px] font-semibold text-white transition-all duration-150 hover:bg-[#1E293B] active:scale-[0.985] disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer"
+                    className="flex min-h-[50px] w-full items-center justify-between rounded-2xl px-4 text-[14.5px] font-semibold text-white transition-all duration-150 hover:brightness-110 active:scale-[0.985] disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer"
+                    style={{
+                      background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                      boxShadow:
+                        'inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 16px -4px rgba(15,23,42,0.22)',
+                    }}
                   >
                     <span className="truncate">
                       {launchingDispatch
@@ -2391,7 +2396,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <Loader2 className="h-4 w-4 animate-spin text-white" aria-hidden="true" />
                       ) : (
                         <>
-                          <span>{selectedTierObj.etaMinutes} min</span>
+                          <span>{selectedTierObj.rateLabel}</span>
                           <ArrowRight className="h-4 w-4 text-white" aria-hidden="true" />
                         </>
                       )}
@@ -2455,7 +2460,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             : { useGps: true, tier: selectedTier }
                         )
                       }
-                      className="group relative block w-full rounded-[24px] p-[4px] text-left transition-transform duration-150 motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D78] cursor-pointer"
+                      className="group relative block w-full rounded-[24px] p-[4px] text-left transition-transform duration-150 motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] cursor-pointer"
                       style={{
                         background:
                           'linear-gradient(145deg, rgba(255,255,255,0.48) 0%, rgba(30,41,59,0.18) 42%, rgba(15,23,42,0.34) 100%)',
@@ -2472,7 +2477,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <span
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0"
-                          style={{ filter: 'blur(4px)', opacity: 0.72 }}
+                          style={{ filter: 'blur(4px)', opacity: 0.45 }}
                         >
                           <span
                             className="resq-map-prism-spin block"
@@ -2492,6 +2497,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <span
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0"
+                          style={{ opacity: 0.55 }}
                         >
                           <span
                             className="resq-map-prism-spin block"
@@ -2600,13 +2606,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             </g>
                           ))}
 
-                          {/* Page 2 #FF2D78 Tactical Route Polyline + travelling light pulse */}
+                          {/* Calm Electric Blue Tactical Route Polyline + travelling light pulse */}
                           <path
                             d={GPS_PREVIEW_ROUTE_PATH}
                             fill="none"
-                            stroke="#FF2D78"
+                            stroke="#38BDF8"
                             strokeWidth="6.2"
-                            strokeOpacity="0.3"
+                            strokeOpacity="0.28"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                             filter={`url(#${gpsGlowFilterId})`}
@@ -2614,7 +2620,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           <path
                             d={GPS_PREVIEW_ROUTE_PATH}
                             fill="none"
-                            stroke="#FF2D78"
+                            stroke="#38BDF8"
                             strokeWidth="3.2"
                             strokeOpacity="0.95"
                             strokeLinecap="round"
@@ -2623,9 +2629,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           <path
                             d={GPS_PREVIEW_ROUTE_PATH}
                             fill="none"
-                            stroke="#FFE4EE"
+                            stroke="#E0F2FE"
                             strokeWidth="1.45"
-                            strokeOpacity="0.9"
+                            strokeOpacity="0.92"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                             pathLength={100}
@@ -2665,7 +2671,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             />
                           </g>
 
-                          {/* Miniature Overhead Alabaster/Magenta Ambulance Marker along route */}
+                          {/* Miniature Overhead Alabaster/Signal-Red Ambulance Marker along route */}
                           <g transform="translate(182, 60) rotate(90)">
                             <circle
                               cx="0"
@@ -2684,11 +2690,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                               rx="1.6"
                               fill="#E8E3D3"
                             />
-                            <rect x="-3.3" y="-2.5" width="0.8" height="6.8" rx="0.4" fill="#FF2D78" />
-                            <rect x="2.5" y="-2.5" width="0.8" height="6.8" rx="0.4" fill="#FF2D78" />
+                            <rect x="-3.3" y="-2.5" width="0.8" height="6.8" rx="0.4" fill="#E11920" />
+                            <rect x="2.5" y="-2.5" width="0.8" height="6.8" rx="0.4" fill="#E11920" />
                             <rect x="-2.3" y="-3.3" width="4.6" height="1.5" rx="0.5" fill="#09090B" />
-                            <rect x="-2.1" y="-1.3" width="1.9" height="0.9" rx="0.4" fill="#FF2D78" />
-                            <rect x="0.2" y="-1.3" width="1.9" height="0.9" rx="0.4" fill="#F59E0B" />
+                            <rect x="-2.1" y="-1.3" width="1.9" height="0.9" rx="0.4" fill="#E11920" />
+                            <rect x="0.2" y="-1.3" width="1.9" height="0.9" rx="0.4" fill="#38BDF8" />
                           </g>
                         </g>
 
@@ -2697,14 +2703,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           cx="307.6"
                           cy="41.7"
                           r="7.5"
-                          fill="rgba(255,45,120,0.4)"
+                          fill="rgba(56,189,248,0.4)"
                           filter={`url(#${gpsGlowFilterId})`}
                         />
                         <circle
                           cx="307.6"
                           cy="41.7"
                           r="4.2"
-                          fill="#FF2D78"
+                          fill="#38BDF8"
                           stroke="#FFFFFF"
                           strokeWidth="1.7"
                         />
@@ -2730,13 +2736,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           cx="269"
                           cy="21"
                           r="5"
-                          fill="rgba(255,45,120,0.18)"
-                          stroke="rgba(255,45,120,0.45)"
+                          fill="rgba(56,189,248,0.18)"
+                          stroke="rgba(56,189,248,0.45)"
                           strokeWidth="0.7"
                         />
                         <path
                           d="M 269 18.4 V 23.6 M 266.4 21 H 271.6"
-                          stroke="#FF5C97"
+                          stroke="#38BDF8"
                           strokeWidth="1.4"
                           strokeLinecap="round"
                         />
