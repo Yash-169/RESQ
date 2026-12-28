@@ -1103,7 +1103,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div
                   role="tablist"
                   aria-label="Dispatch mode"
-                  className="relative z-10 flex min-h-[52px] w-full items-center gap-2"
+                  className="relative z-10 flex min-h-[44px] w-full items-center gap-2"
                 >
                 {(
                   [
@@ -1113,7 +1113,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   ] as const
                 ).map((tab) => {
                   const isActive = homeTab === tab.id;
-                  const iconSize = isActive ? 16 : 13;
+                  const iconSize = isActive ? 14 : 13;
 
                   const rimStyle: React.CSSProperties = isActive
                     ? {
@@ -1177,22 +1177,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       onClick={() => setHomeTab(tab.id)}
                       className={`resq-3d-tab flex min-h-[44px] min-w-0 items-center justify-center rounded-full cursor-pointer transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[#0F172A]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] motion-safe:active:scale-[0.97] ${
                         isActive
-                          ? 'z-20 flex-[1.18] opacity-100 motion-safe:-translate-y-[1px] motion-safe:scale-[1.03]'
-                          : 'z-10 flex-[0.91] opacity-[0.82] hover:opacity-100'
+                          ? 'z-20 flex-[1.06] scale-100 opacity-100 motion-safe:-translate-y-[1px]'
+                          : 'z-10 flex-[0.97] opacity-[0.88] hover:opacity-100'
                       }`}
                     >
                       <span
                         style={rimStyle}
                         className={`resq-3d-tab flex w-full rounded-full p-[1.5px] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                          isActive ? 'h-[48px]' : 'h-[38px]'
+                          isActive ? 'h-[42px]' : 'h-[38px]'
                         }`}
                       >
                         <span
                           style={eclipseFaceStyle}
                           className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full text-white whitespace-nowrap transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                             isActive
-                              ? 'gap-1.5 px-3 text-[13.5px] font-bold tracking-[-0.015em]'
-                              : 'gap-1 px-1.5 sm:px-2 text-[11.5px] sm:text-[12px] font-medium tracking-[-0.01em]'
+                              ? 'gap-1.5 px-2.5 text-[12.5px] font-semibold tracking-[-0.015em]'
+                              : 'gap-1 px-2 text-[12px] font-medium tracking-[-0.01em]'
                           }`}
                         >
                           {tab.id === 'emergency' && (
@@ -1202,7 +1202,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                               viewBox="0 0 20 20"
                               fill="none"
                               aria-hidden="true"
-                              className={isActive ? 'h-4 w-4 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
+                              className={isActive ? 'h-3.5 w-3.5 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
                             >
                               <path
                                 d="M10 2.6V4.2M4.8 4.9L5.9 6M15.2 4.9L14.1 6"
@@ -1227,7 +1227,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                               viewBox="0 0 20 20"
                               fill="none"
                               aria-hidden="true"
-                              className={isActive ? 'h-4 w-4 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
+                              className={isActive ? 'h-3.5 w-3.5 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
                             >
                               <rect x="8" y="3.5" width="4" height="13" rx="2" fill="#FFFFFF" />
                               <rect x="3.5" y="8" width="13" height="4" rx="2" fill="#FFFFFF" />
@@ -1240,7 +1240,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                               viewBox="0 0 20 20"
                               fill="none"
                               aria-hidden="true"
-                              className={isActive ? 'h-4 w-4 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
+                              className={isActive ? 'h-3.5 w-3.5 shrink-0' : 'h-[13px] w-[13px] shrink-0'}
                             >
                               <mask id={tabClockMaskId}>
                                 <rect x="0" y="0" width="20" height="20" fill="#FFFFFF" />
