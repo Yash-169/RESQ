@@ -720,39 +720,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               )}
 
               {/* Search Pickup + Inline GPS Bar (dual-layer hovering red & obsidian edge glow) */}
-              <div className="resq-fade-up resq-stagger-1 relative rounded-2xl">
-                {/* Layer 1: Diffused outer edge aura */}
+              <div className="resq-fade-up resq-stagger-1 group relative overflow-visible rounded-[20px]">
+                {/* Layer 1: Outer luminous hovering aura (blur lives outside overflow-hidden so halo spills cleanly) */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-[2px] opacity-65 blur-[10px]"
+                  className="pointer-events-none absolute -inset-[3px] z-0 opacity-[0.78] transition-opacity duration-300 group-hover:opacity-[0.92] group-focus-within:opacity-[0.92]"
+                  style={{ filter: 'blur(13px)' }}
                 >
-                  <div className="relative h-full w-full overflow-hidden rounded-[18px]">
+                  <div className="relative h-full w-full overflow-hidden rounded-[22px]">
                     <div
-                      className="resq-search-glow-spin absolute left-1/2 top-1/2 aspect-square w-[165%]"
+                      className="resq-search-glow-spin"
                       style={{
+                        position: 'absolute',
+                        left: '50%',
+                        top: '50%',
+                        width: '160%',
+                        minWidth: '560px',
+                        aspectRatio: '1 / 1',
                         background:
-                          'conic-gradient(from 0deg, transparent 0deg 185deg, rgba(15,23,42,0.42) 222deg, rgba(225,25,32,0.68) 274deg, rgba(15,23,42,0.34) 326deg, transparent 352deg 360deg)',
+                          'conic-gradient(from 0deg, transparent 0deg, transparent 200deg, rgba(15, 23, 42, 0.28) 235deg, rgba(153, 27, 27, 0.65) 262deg, #E11920 296deg, #FF3B42 322deg, rgba(251, 113, 133, 0.85) 340deg, transparent 360deg)',
                       }}
                     />
                   </div>
                 </div>
 
-                {/* Layer 2: Razor-thin animated perimeter rim */}
-                <div className="relative overflow-hidden rounded-2xl bg-slate-300/80 p-[1.5px] shadow-[0_4px_16px_rgba(15,23,42,0.06)]">
+                {/* Layer 2: Razor-sharp 2px red & obsidian perimeter rim */}
+                <div className="relative z-10 overflow-hidden rounded-[20px] bg-slate-300/70 p-[2px] shadow-[0_8px_24px_rgba(15,23,42,0.07)]">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
-                  >
-                    <div
-                      className="resq-search-glow-spin absolute left-1/2 top-1/2 aspect-square w-[165%]"
-                      style={{
-                        background:
-                          'conic-gradient(from 0deg, transparent 0deg 175deg, rgba(15,23,42,0.62) 214deg, rgba(225,25,32,0.92) 268deg, rgba(15,23,42,0.72) 318deg, transparent 348deg 360deg)',
-                      }}
-                    />
-                  </div>
+                    className="resq-search-glow-spin pointer-events-none"
+                    style={{
+                      position: 'absolute',
+                      left: '50%',
+                      top: '50%',
+                      width: '160%',
+                      minWidth: '560px',
+                      aspectRatio: '1 / 1',
+                      background:
+                        'conic-gradient(from 0deg, transparent 0deg, transparent 205deg, rgba(15, 23, 42, 0.88) 245deg, #0F172A 268deg, #991B1B 292deg, #E11920 318deg, #FF4D54 338deg, transparent 360deg)',
+                    }}
+                  />
 
-                  <div className="relative flex items-center gap-2 rounded-[14.5px] bg-white/95 p-1.5 backdrop-blur-md">
+                  {/* Layer 3: Pure crisp white interior (zero color bleed) */}
+                  <div className="relative z-10 flex items-center gap-2 rounded-[18px] bg-white p-1.5">
                     <button
                       type="button"
                       onClick={() =>
