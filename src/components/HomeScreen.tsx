@@ -84,6 +84,105 @@ const SEARCH_GLOW_STYLES = `
 .resq-3d-tab-press {
   transition: transform 150ms ease-out;
 }
+@keyframes resq-gps-tile-streak {
+  0% {
+    stroke-dashoffset: 18;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.95;
+  }
+  88%,
+  100% {
+    stroke-dashoffset: -102;
+    opacity: 0;
+  }
+}
+@keyframes resq-gps-tile-burst {
+  0%,
+  10% {
+    stroke-dashoffset: 18;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  38% {
+    stroke-dashoffset: -65;
+    opacity: 0.65;
+  }
+  48%,
+  100% {
+    stroke-dashoffset: -102;
+    opacity: 0;
+  }
+}
+@keyframes resq-gps-tile-ripple {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: scale(2.9);
+    opacity: 0;
+  }
+}
+@keyframes resq-gps-tile-beacon {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  18% {
+    transform: scale(1.18);
+  }
+  36% {
+    transform: scale(1);
+  }
+}
+@keyframes resq-gps-tile-flare {
+  0%,
+  10%,
+  38%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.95);
+  }
+  18% {
+    opacity: 0.92;
+    transform: scale(1.55);
+  }
+}
+.resq-gps-tile-streak {
+  animation-name: resq-gps-tile-streak;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: stroke-dashoffset, opacity;
+}
+.resq-gps-tile-burst {
+  animation: resq-gps-tile-burst 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: stroke-dashoffset, opacity;
+}
+.resq-gps-tile-ripple {
+  animation: resq-gps-tile-ripple 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  transform-origin: 0px 0px;
+  will-change: transform, opacity;
+}
+.resq-gps-tile-beacon {
+  animation: resq-gps-tile-beacon 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transform-origin: 0px 0px;
+  will-change: transform;
+}
+.resq-gps-tile-flare {
+  animation: resq-gps-tile-flare 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transform-origin: 0px 0px;
+  will-change: transform, opacity;
+}
 @media (prefers-reduced-motion: reduce) {
   .resq-search-glow-spin {
     animation: none !important;
@@ -95,8 +194,57 @@ const SEARCH_GLOW_STYLES = `
   .resq-3d-tab-press {
     transition: none !important;
   }
+  .resq-gps-tile-streak,
+  .resq-gps-tile-burst,
+  .resq-gps-tile-ripple,
+  .resq-gps-tile-beacon,
+  .resq-gps-tile-flare {
+    animation: none !important;
+  }
 }
 `;
+
+const GPS_U_STREETS = [-50, -24, 3, 28, 55, 81, 107, 130, 147, 173, 200, 228, 256, 282];
+const GPS_V_STREETS = [-42, -24, -6, 12, 30, 47, 63, 80, 98, 116, 134, 152, 170, 188, 206];
+const GPS_BLOCK_SHADES = ['#1B2028', '#1F252F', '#232A35', '#272F3B'] as const;
+
+const GPS_MAP_BLOCKS = (() => {
+  const blocks: Array<{ x: number; y: number; w: number; h: number; fill: string }> = [];
+  const gap = 3.2;
+  const halfGap = gap / 2;
+  for (let i = 0; i < GPS_U_STREETS.length - 1; i++) {
+    for (let j = 0; j < GPS_V_STREETS.length - 1; j++) {
+      const w = GPS_U_STREETS[i + 1] - GPS_U_STREETS[i] - gap;
+      const h = GPS_V_STREETS[j + 1] - GPS_V_STREETS[j] - gap;
+      if (w > 2 && h > 2) {
+        blocks.push({
+          x: GPS_U_STREETS[i] + halfGap,
+          y: GPS_V_STREETS[j] + halfGap,
+          w,
+          h,
+          fill: GPS_BLOCK_SHADES[(i * 7 + j * 13) % GPS_BLOCK_SHADES.length],
+        });
+      }
+    }
+  }
+  return blocks;
+})();
+
+const GPS_LANE_STREAKS = [
+  { d: 'M 28 30 L 81 30 L 81 80', dash: '16 84', dur: '4.2s', delay: '0s' },
+  { d: 'M 55 -6 L 55 98', dash: '12 88', dur: '3.8s', delay: '-1.4s' },
+  { d: 'M 107 -24 L 107 63 L 173 63', dash: '15 85', dur: '4.8s', delay: '-2.6s' },
+  { d: 'M 173 12 L 200 12 L 200 80', dash: '14 86', dur: '4.0s', delay: '-0.9s' },
+  { d: 'M 130 116 L 130 170', dash: '11 89', dur: '4.5s', delay: '-3.1s' },
+  { d: 'M 28 116 L 107 116 L 107 152', dash: '15 85', dur: '5.2s', delay: '-2.1s' },
+] as const;
+
+const GPS_PIN_BURST_PATHS = [
+  'M 147 80 L 147 30',
+  'M 147 80 L 147 134',
+  'M 147 80 L 81 80',
+  'M 147 80 L 228 80',
+] as const;
 
 function formatDispatchTimestamp(ms?: number): string {
   if (!ms || !Number.isFinite(ms)) return 'Just now';
@@ -456,6 +604,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
   const tabClockMaskId = useId();
   const mapsBaseClipId = useId();
+  const gpsGlowFilterId = useId();
 
   useEffect(() => {
     if (!user.uid || !user.emailVerified) {
@@ -1667,7 +1816,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                {/* Row 1, Card 1: Live Coverage Mini-Map */}
+                {/* Row 1, Card 1: Dark Obsidian Animated GPS Map Widget */}
                 <button
                   type="button"
                   onClick={() =>
@@ -1677,45 +1826,169 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         : { useGps: true, tier: selectedTier }
                     )
                   }
-                  className="flex min-h-[120px] flex-col justify-between rounded-2xl border border-slate-300/75 bg-white/88 p-3 text-left shadow-[0_4px_16px_rgba(15,23,42,0.04)] backdrop-blur-md transition-colors hover:bg-white active:scale-[0.985] cursor-pointer"
+                  className="group relative flex min-h-[120px] flex-col justify-end overflow-hidden rounded-2xl border border-white/10 bg-[#080A0E] p-3 text-left shadow-[0_8px_22px_rgba(15,23,42,0.22)] transition-transform duration-150 hover:border-white/20 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] cursor-pointer"
                 >
-                  <div className="relative h-14 w-full overflow-hidden rounded-xl border border-slate-200/80 bg-[#F1F5F9]">
-                    <svg
-                      viewBox="0 0 140 56"
-                      className="h-full w-full"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      aria-hidden="true"
-                    >
-                      {/* Soft emerald park patch */}
-                      <rect x="82" y="8" width="42" height="22" rx="4" fill="#D1FAE5" />
-                      {/* Daylight street grid */}
-                      <path
-                        d="M0 16H140M0 38H140M28 0V56M64 0V56M106 0V56"
-                        stroke="#E2E8F0"
-                        strokeWidth="2.5"
-                      />
-                      <path
-                        d="M0 27L140 21M46 0L52 56"
-                        stroke="#CBD5E1"
-                        strokeWidth="1.5"
-                      />
-                      {/* Flat unit dots */}
-                      <circle cx="38" cy="16" r="3" fill="#E11920" />
-                      <circle cx="112" cy="38" r="2.75" fill="#0F172A" />
-                    </svg>
-                    {/* Calm pulsing user GPS dot */}
-                    <span className="absolute left-[46%] top-[48%] flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center">
-                      <span className="absolute h-4 w-4 rounded-full bg-[#059669]/25 motion-safe:animate-[ping_2.8s_cubic-bezier(0,0,0.2,1)_infinite]" />
-                      <span className="relative h-2.5 w-2.5 rounded-full border-2 border-white bg-[#059669]" />
-                    </span>
-                  </div>
+                  <svg
+                    viewBox="0 0 220 170"
+                    preserveAspectRatio="xMidYMid slice"
+                    shapeRendering="geometricPrecision"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full"
+                  >
+                    <defs>
+                      <filter
+                        id={gpsGlowFilterId}
+                        filterUnits="userSpaceOnUse"
+                        x="-80"
+                        y="-80"
+                        width="400"
+                        height="340"
+                      >
+                        <feGaussianBlur stdDeviation="1.2" />
+                      </filter>
+                    </defs>
 
-                  <div className="pt-2">
-                    <p className="text-[13.5px] font-semibold text-[#0F172A]">
+                    <rect width="220" height="170" fill="#090C12" />
+
+                    <g transform="rotate(-20 110 85)">
+                      {/* Dense matte charcoal urban blocks */}
+                      {GPS_MAP_BLOCKS.map((block, idx) => (
+                        <rect
+                          key={idx}
+                          x={block.x}
+                          y={block.y}
+                          width={block.w}
+                          height={block.h}
+                          rx="1.2"
+                          fill={block.fill}
+                        />
+                      ))}
+
+                      {/* Travelling electric-blue road light streaks */}
+                      {GPS_LANE_STREAKS.map((streak, idx) => (
+                        <g key={idx}>
+                          <path
+                            d={streak.d}
+                            fill="none"
+                            stroke="#3B82F6"
+                            strokeWidth="3.2"
+                            strokeOpacity="0.45"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            pathLength={100}
+                            strokeDasharray={streak.dash}
+                            filter={`url(#${gpsGlowFilterId})`}
+                            className="resq-gps-tile-streak"
+                            style={{
+                              animationDuration: streak.dur,
+                              animationDelay: streak.delay,
+                            }}
+                          />
+                          <path
+                            d={streak.d}
+                            fill="none"
+                            stroke="#BAE6FD"
+                            strokeWidth="1.35"
+                            strokeOpacity="0.95"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            pathLength={100}
+                            strokeDasharray={streak.dash}
+                            className="resq-gps-tile-streak"
+                            style={{
+                              animationDuration: streak.dur,
+                              animationDelay: streak.delay,
+                            }}
+                          />
+                        </g>
+                      ))}
+
+                      {/* Periodic 4-way street burst radiating directly from beacon intersection */}
+                      {GPS_PIN_BURST_PATHS.map((d, idx) => (
+                        <g key={idx}>
+                          <path
+                            d={d}
+                            fill="none"
+                            stroke="#3B82F6"
+                            strokeWidth="3.2"
+                            strokeOpacity="0.48"
+                            strokeLinecap="round"
+                            pathLength={100}
+                            strokeDasharray="16 84"
+                            filter={`url(#${gpsGlowFilterId})`}
+                            className="resq-gps-tile-burst"
+                          />
+                          <path
+                            d={d}
+                            fill="none"
+                            stroke="#BAE6FD"
+                            strokeWidth="1.4"
+                            strokeOpacity="0.95"
+                            strokeLinecap="round"
+                            pathLength={100}
+                            strokeDasharray="16 84"
+                            className="resq-gps-tile-burst"
+                          />
+                        </g>
+                      ))}
+
+                      {/* Pulsing blue GPS beacon + staggered expanding radar ripples locked to intersection */}
+                      <g transform="translate(147, 80)">
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r="10"
+                          fill="rgba(59,130,246,0.22)"
+                          stroke="rgba(147,197,253,0.42)"
+                          strokeWidth="1"
+                          className="resq-gps-tile-ripple"
+                        />
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r="10"
+                          fill="rgba(59,130,246,0.22)"
+                          stroke="rgba(147,197,253,0.42)"
+                          strokeWidth="1"
+                          className="resq-gps-tile-ripple"
+                          style={{ animationDelay: '1.6s' }}
+                        />
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r="7.5"
+                          fill="#60A5FA"
+                          filter={`url(#${gpsGlowFilterId})`}
+                          className="resq-gps-tile-flare"
+                        />
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r="4.5"
+                          fill="#2563EB"
+                          stroke="#E0F2FE"
+                          strokeWidth="1.6"
+                          className="resq-gps-tile-beacon"
+                        />
+                      </g>
+                    </g>
+                  </svg>
+
+                  {/* Bottom vertical dark scrim for razor-sharp white copy */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(to top, rgba(6,8,12,0.92) 0%, rgba(6,8,12,0.58) 40%, transparent 76%)',
+                    }}
+                  />
+
+                  <div className="relative z-10">
+                    <p className="text-[13.5px] font-semibold leading-tight tracking-[-0.01em] text-white">
                       Live GPS map
                     </p>
-                    <p className="text-[11.5px] font-medium text-[#047857]">
+                    <p className="mt-0.5 text-[11.5px] font-medium text-white/80">
                       Tap to track →
                     </p>
                   </div>
