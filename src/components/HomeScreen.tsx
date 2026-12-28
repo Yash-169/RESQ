@@ -641,6 +641,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const tabClockMaskId = useId();
   const mapsBaseClipId = useId();
   const gpsGlowFilterId = useId();
+  const nearestSkyGlassGradId = useId();
+  const savedSteelGlassGradId = useId();
+  const savedAmberLobbyGradId = useId();
 
   useEffect(() => {
     if (activeView !== 'home') {
@@ -1805,23 +1808,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         }
                         className="group relative min-h-[112px] overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-br from-[#FFFFFF] to-[#F1F5F9] text-left transition hover:border-slate-300 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]/70 motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer"
                       >
-                        <div className="relative z-10 flex max-w-[82%] flex-col items-start gap-1 p-3">
+                        <div className="relative z-10 flex max-w-[78%] flex-col items-start gap-1 p-3">
                           <span className="inline-flex items-center rounded-full border border-[#A7F3D0]/80 bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[#047857]">
-                            Auto ER
+                            Auto
                           </span>
-                          <p className="text-[13.5px] font-bold leading-tight tracking-[-0.015em] text-[#0F172A] whitespace-nowrap">
-                            Nearest ER
+                          <p className="text-[13px] font-bold leading-tight tracking-[-0.015em] text-[#0F172A]">
+                            Nearest Hospital
                           </p>
                         </div>
 
-                        {/* Cropped Architectural ER Wing & Ambulance Canopy */}
+                        {/* Cropped Architectural Emerald & Sky-Glass Wing */}
                         <svg
                           viewBox="0 0 120 74"
                           preserveAspectRatio="xMaxYMax meet"
                           shapeRendering="geometricPrecision"
                           aria-hidden="true"
-                          className="pointer-events-none absolute bottom-0 right-0 z-0 h-[74px] w-[78%]"
+                          className="pointer-events-none absolute bottom-0 right-0 z-0 h-[68px] w-[76%]"
                         >
+                          <defs>
+                            <linearGradient id={nearestSkyGlassGradId} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#7DD3FC" />
+                              <stop offset="100%" stopColor="#38BDF8" />
+                            </linearGradient>
+                          </defs>
                           <rect
                             x="6"
                             y="72.2"
@@ -1829,40 +1838,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             height="1.8"
                             rx="0.9"
                             fill="#CBD5E1"
-                            fillOpacity="0.65"
+                            fillOpacity="0.7"
                           />
-                          <polygon points="44,20 58,13 58,72.5 44,72.5" fill="#CBD5E1" />
-                          <polygon points="58,13 120,7 120,72.5 58,72.5" fill="#E2E8F0" />
+                          <polygon points="44,21 58,14 58,72.5 44,72.5" fill="#E2E8F0" />
+                          <polygon points="58,14 120,8 120,72.5 58,72.5" fill="#F8FAFC" />
+                          <line x1="58" y1="14" x2="58" y2="72.5" stroke="#CBD5E1" strokeWidth="0.9" />
+
+                          {/* Emerald roof parapet fascia & crisp white cornice edge */}
+                          <polygon points="44,21 58,14 58,17.2 44,24" fill="#047857" />
+                          <polygon points="58,14 120,8 120,11.4 58,17.2" fill="#059669" />
                           <polyline
-                            points="44,20 58,13 120,7"
+                            points="44,21 58,14 120,8"
                             fill="none"
                             stroke="#FFFFFF"
                             strokeWidth="1.4"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
-                          <line x1="58" y1="13" x2="58" y2="72.5" stroke="#F8FAFC" strokeWidth="0.9" />
 
-                          {/* Shaded side-return window slits */}
-                          <rect x="47.5" y="24" width="7" height="7" rx="0.8" fill="#94A3B8" fillOpacity="0.72" />
-                          <rect x="47.5" y="35.5" width="7" height="7" rx="0.8" fill="#94A3B8" fillOpacity="0.72" />
+                          {/* Shaded side-return sky-tinted window slits */}
+                          <rect x="47.5" y="25.5" width="7" height="6.8" rx="0.9" fill="#38BDF8" fillOpacity="0.72" />
+                          <rect x="47.5" y="36.5" width="7" height="6.8" rx="0.9" fill="#38BDF8" fillOpacity="0.72" />
 
-                          {/* Cool blue-slate glass window strips with subtle sheen */}
-                          <rect x="82" y="21" width="15" height="8" rx="1" fill="#94A3B8" />
-                          <rect x="101" y="19.5" width="19" height="8.5" rx="1" fill="#94A3B8" />
-                          <polygon points="84,21 90,21 86,29 82,29" fill="#F8FAFC" fillOpacity="0.32" />
-                          <polygon points="104,19.5 111,19.5 107,28 101,28" fill="#F8FAFC" fillOpacity="0.32" />
+                          {/* Sunlit sky-blue tinted glass windows with thin white mullions */}
+                          <rect x="82" y="21.5" width="15" height="8" rx="1" fill={`url(#${nearestSkyGlassGradId})`} />
+                          <line x1="89.5" y1="21.5" x2="89.5" y2="29.5" stroke="#FFFFFF" strokeWidth="0.85" strokeOpacity="0.9" />
+                          <rect x="101" y="20" width="19" height="8.5" rx="1" fill={`url(#${nearestSkyGlassGradId})`} />
+                          <line x1="110.5" y1="20" x2="110.5" y2="28.5" stroke="#FFFFFF" strokeWidth="0.85" strokeOpacity="0.9" />
+                          <polygon points="83.5,21.5 87.5,21.5 84.5,29.5 82,29.5" fill="#FFFFFF" fillOpacity="0.35" />
+                          <polygon points="103,20 107.5,20 104.5,28.5 101,28.5" fill="#FFFFFF" fillOpacity="0.35" />
 
-                          <rect x="64" y="34" width="14" height="8" rx="1" fill="#94A3B8" />
-                          <rect x="82" y="34" width="15" height="8" rx="1" fill="#94A3B8" />
-                          <rect x="101" y="33.5" width="19" height="8.5" rx="1" fill="#94A3B8" />
-                          <polygon points="66,34 71,34 68,42 64,42" fill="#F8FAFC" fillOpacity="0.28" />
-                          <polygon points="84,34 90,34 86,42 82,42" fill="#F8FAFC" fillOpacity="0.28" />
+                          <rect x="64" y="34.5" width="14" height="8" rx="1" fill={`url(#${nearestSkyGlassGradId})`} />
+                          <line x1="71" y1="34.5" x2="71" y2="42.5" stroke="#FFFFFF" strokeWidth="0.85" strokeOpacity="0.9" />
+                          <rect x="82" y="34.5" width="15" height="8" rx="1" fill={`url(#${nearestSkyGlassGradId})`} />
+                          <line x1="89.5" y1="34.5" x2="89.5" y2="42.5" stroke="#FFFFFF" strokeWidth="0.85" strokeOpacity="0.9" />
+                          <rect x="101" y="34" width="19" height="8.5" rx="1" fill={`url(#${nearestSkyGlassGradId})`} />
+                          <line x1="110.5" y1="34" x2="110.5" y2="42.5" stroke="#FFFFFF" strokeWidth="0.85" strokeOpacity="0.9" />
+                          <polygon points="65.5,34.5 69,34.5 66.5,42.5 64,42.5" fill="#FFFFFF" fillOpacity="0.3" />
+                          <polygon points="83.5,34.5 87.5,34.5 84.5,42.5 82,42.5" fill="#FFFFFF" fillOpacity="0.3" />
 
-                          {/* Calm emerald ER cross emblem */}
+                          {/* Calm emerald hospital cross emblem */}
                           <rect
                             x="63"
-                            y="17.5"
+                            y="18.5"
                             width="12"
                             height="12"
                             rx="3"
@@ -1871,39 +1889,39 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             strokeWidth="0.7"
                           />
                           <path
-                            d="M69 20.5V26.5M66 23.5H72"
+                            d="M69 21.5V27.5M66 24.5H72"
                             stroke="#059669"
                             strokeWidth="2.1"
                             strokeLinecap="round"
                           />
 
-                          {/* Ground-level ER entrance bay & lower wing glazing */}
-                          <rect x="60" y="54" width="26" height="18.5" fill="#334155" />
-                          <rect x="67" y="56" width="12" height="16.5" fill="#475569" />
-                          <line x1="73" y1="56" x2="73" y2="72.5" stroke="#1E293B" strokeWidth="0.9" />
-                          <rect x="94" y="56" width="26" height="7" rx="0.8" fill="#94A3B8" />
+                          {/* Ground-level deep slate-teal entrance bay & lower wing glazing */}
+                          <rect x="60" y="54" width="26" height="18.5" fill="#1E293B" />
+                          <rect x="66.5" y="56.5" width="13" height="16" fill="#0F172A" />
+                          <rect x="67.5" y="57.5" width="5" height="15" fill="#38BDF8" fillOpacity="0.28" />
+                          <rect x="73.5" y="57.5" width="5" height="15" fill="#38BDF8" fillOpacity="0.22" />
+                          <line x1="73" y1="56.5" x2="73" y2="72.5" stroke="#94A3B8" strokeWidth="0.85" />
+                          <rect x="93" y="55.5" width="27" height="7.5" rx="0.9" fill={`url(#${nearestSkyGlassGradId})`} />
+                          <line x1="106.5" y1="55.5" x2="106.5" y2="63" stroke="#FFFFFF" strokeWidth="0.85" strokeOpacity="0.9" />
 
-                          {/* Cantilevered ER drop-off canopy & support post */}
-                          <rect x="23" y="54" width="2.2" height="18.5" fill="#94A3B8" />
-                          <polygon points="14,50.5 89,48.5 89,53.8 17,54.8" fill="#CBD5E1" />
+                          {/* Cantilevered emerald drop-off canopy & support post */}
+                          <rect x="23" y="54.2" width="2.2" height="18.3" fill="#64748B" />
+                          <polygon points="14,50.5 89,48.5 89,53.8 17,54.8" fill="#059669" />
+                          <polygon points="17,54.2 89,53.1 89,54.1 17,55.1" fill="#047857" />
                           <line
                             x1="14"
                             y1="50.5"
                             x2="89"
                             y2="48.5"
                             stroke="#FFFFFF"
-                            strokeWidth="1.2"
+                            strokeWidth="1.25"
                             strokeLinecap="round"
                           />
-                          <line
-                            x1="17"
-                            y1="54.2"
-                            x2="88.5"
-                            y2="53.2"
-                            stroke="#059669"
-                            strokeWidth="0.9"
-                            strokeOpacity="0.65"
-                          />
+
+                          {/* Subtle soft lawn accent strip along bottom curb edge */}
+                          <rect x="88" y="69.2" width="32" height="3.3" rx="1.6" fill="#D1FAE5" />
+                          <rect x="91" y="68.3" width="12" height="3.5" rx="1.75" fill="#A7F3D0" fillOpacity="0.8" />
+                          <rect x="28" y="69.5" width="26" height="3" rx="1.5" fill="#D1FAE5" />
                         </svg>
                       </button>
 
@@ -1921,21 +1939,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                         <div className="relative z-10 flex max-w-[82%] flex-col items-start gap-1 p-3">
                           <span className="text-[10px] font-semibold leading-none text-[#64748B]">
-                            {historyDispatches[0]?.hospitalName ? 'Saved ER' : 'Hospital'}
+                            {historyDispatches[0]?.hospitalName ? 'Saved' : 'Hospital'}
                           </span>
-                          <p className="text-[13.5px] font-bold leading-tight tracking-[-0.015em] text-[#0F172A] whitespace-nowrap">
-                            {historyDispatches[0]?.hospitalName || 'Choose ER'}
+                          <p className="text-[13px] font-bold leading-tight tracking-[-0.015em] text-[#0F172A] whitespace-nowrap">
+                            {historyDispatches[0]?.hospitalName || 'Choose Hospital'}
                           </p>
                         </div>
 
-                        {/* Cropped Stepped 2-Tier Contemporary Hospital Tower */}
+                        {/* Cropped Stepped 2-Tier Warm Crimson-Accented Medical Tower */}
                         <svg
                           viewBox="0 0 124 78"
                           preserveAspectRatio="xMaxYMax meet"
                           shapeRendering="geometricPrecision"
                           aria-hidden="true"
-                          className="pointer-events-none absolute bottom-0 right-0 z-0 h-[78px] w-[80%]"
+                          className="pointer-events-none absolute bottom-0 right-0 z-0 h-[68px] w-[76%]"
                         >
+                          <defs>
+                            <linearGradient id={savedSteelGlassGradId} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#93C5FD" />
+                              <stop offset="100%" stopColor="#60A5FA" />
+                            </linearGradient>
+                            <linearGradient id={savedAmberLobbyGradId} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#FEF3C7" />
+                              <stop offset="100%" stopColor="#FDE68A" />
+                            </linearGradient>
+                          </defs>
                           <rect
                             x="14"
                             y="76.2"
@@ -1943,72 +1971,87 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             height="1.8"
                             rx="0.9"
                             fill="#CBD5E1"
-                            fillOpacity="0.65"
+                            fillOpacity="0.7"
                           />
 
                           {/* Taller rear tower flush with right edge */}
-                          <polygon points="58,9 68,4 68,76.5 58,76.5" fill="#CBD5E1" />
-                          <rect x="68" y="4" width="56" height="72.5" fill="#E2E8F0" />
+                          <polygon points="58,9 68,4 68,76.5 58,76.5" fill="#F1F5F9" />
+                          <rect x="68" y="4" width="56" height="72.5" fill="#FFFDFB" />
+
+                          {/* Crimson / signal-red architectural corner accent stripe */}
+                          <polygon points="65,5.5 68,4 68,42 65,42" fill="#B91C1C" />
+                          <rect x="68" y="4" width="3.5" height="38" fill="#E11920" />
+
                           <polyline
                             points="58,9 68,4 124,4"
                             fill="none"
-                            stroke="#FFFFFF"
-                            strokeWidth="1.4"
+                            stroke="#CBD5E1"
+                            strokeWidth="1"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
-                          <line x1="68" y1="4" x2="68" y2="76.5" stroke="#F8FAFC" strokeWidth="0.9" />
+                          <line x1="68" y1="4" x2="124" y2="4" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
+                          <line x1="58" y1="9" x2="58" y2="76.5" stroke="#CBD5E1" strokeWidth="0.9" />
 
-                          {/* Vertical ribbon glazing columns with architectural floor slabs */}
-                          <rect x="92" y="13" width="8.5" height="44" rx="1" fill="#64748B" />
-                          <rect x="106" y="13" width="11" height="44" rx="1" fill="#94A3B8" />
-                          <polygon points="94,13 98,13 94,35 92,35" fill="#F8FAFC" fillOpacity="0.24" />
-                          <polygon points="108,13 113,13 108,38 106,38" fill="#F8FAFC" fillOpacity="0.28" />
-                          <rect x="69" y="25.5" width="55" height="2.2" fill="#E2E8F0" />
-                          <rect x="69" y="38.5" width="55" height="2.2" fill="#E2E8F0" />
-                          <rect x="69" y="51" width="55" height="2.2" fill="#E2E8F0" />
+                          {/* Cool steel-blue ribbon glazing columns with architectural floor slabs */}
+                          <rect x="93" y="13" width="9" height="44" rx="1" fill={`url(#${savedSteelGlassGradId})`} />
+                          <rect x="107" y="13" width="11" height="44" rx="1" fill={`url(#${savedSteelGlassGradId})`} />
+                          <polygon points="94.5,13 98,13 94.5,35 93,35" fill="#FFFFFF" fillOpacity="0.34" />
+                          <polygon points="108.5,13 113,13 108.5,38 107,38" fill="#FFFFFF" fillOpacity="0.38" />
+                          <rect x="72" y="25.5" width="52" height="2.4" fill="#E2E8F0" />
+                          <rect x="72" y="38.5" width="52" height="2.4" fill="#E2E8F0" />
+                          <rect x="72" y="51" width="52" height="2.4" fill="#E2E8F0" />
 
                           {/* Signal-red hospital cross badge on upper tower */}
                           <rect
-                            x="73.5"
-                            y="12.5"
+                            x="75"
+                            y="12"
                             width="13"
                             height="13"
                             rx="3"
                             fill="#FFFFFF"
                             stroke="#FECACA"
-                            strokeWidth="0.7"
+                            strokeWidth="0.8"
                           />
                           <path
-                            d="M80 15.8V22.2M76.8 19H83.2"
+                            d="M81.5 15.3V21.7M78.3 18.5H84.7"
                             stroke="#E11920"
                             strokeWidth="2.1"
                             strokeLinecap="round"
                           />
 
                           {/* Shorter stepped front clinic wing */}
-                          <polygon points="19,39 27,36 27,76.5 19,76.5" fill="#CBD5E1" />
-                          <rect x="27" y="36" width="48" height="40.5" fill="#F1F5F9" />
-                          <line x1="27" y1="36" x2="75" y2="36" stroke="#FFFFFF" strokeWidth="1.3" />
-                          <line x1="75" y1="36" x2="75" y2="76.5" stroke="#CBD5E1" strokeWidth="1" />
+                          <polygon points="19,39 27,36 27,76.5 19,76.5" fill="#F1F5F9" />
+                          <rect x="27" y="36" width="48" height="40.5" fill="#FFFDFB" />
+                          <polyline
+                            points="19,39 27,36 75,36 75,76.5"
+                            fill="none"
+                            stroke="#CBD5E1"
+                            strokeWidth="1"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          <line x1="27" y1="36" x2="75" y2="36" stroke="#FFFFFF" strokeWidth="1.2" />
 
-                          {/* Upper clinic ribbon glazing with mullions */}
-                          <rect x="32" y="42.5" width="37" height="7" rx="1" fill="#64748B" />
-                          <line x1="44" y1="42.5" x2="44" y2="49.5" stroke="#CBD5E1" strokeWidth="1" />
-                          <line x1="57" y1="42.5" x2="57" y2="49.5" stroke="#CBD5E1" strokeWidth="1" />
+                          {/* Upper clinic ribbon glazing with crisp mullions */}
+                          <rect x="32" y="42.5" width="37" height="7.5" rx="1" fill={`url(#${savedSteelGlassGradId})`} />
+                          <line x1="44" y1="42.5" x2="44" y2="50" stroke="#FFFFFF" strokeWidth="0.9" strokeOpacity="0.9" />
+                          <line x1="57" y1="42.5" x2="57" y2="50" stroke="#FFFFFF" strokeWidth="0.9" strokeOpacity="0.9" />
+                          <polygon points="34,42.5 39,42.5 36,50 32,50" fill="#FFFFFF" fillOpacity="0.3" />
 
-                          {/* Main lobby recessed entrance with warm-slate interior glow */}
+                          {/* Main lobby recessed entrance with warm amber-lit interior glow */}
                           <rect x="33" y="54.5" width="36" height="2" rx="1" fill="#CBD5E1" />
                           <line x1="33" y1="54.5" x2="69" y2="54.5" stroke="#FFFFFF" strokeWidth="0.9" />
                           <path
                             d="M38 76.5V61.5C38 59.3 39.8 57.5 42 57.5H60C62.2 57.5 64 59.3 64 61.5V76.5H38Z"
-                            fill="#475569"
+                            fill="#1E293B"
                           />
                           <path
                             d="M41.5 76.5V62.5C41.5 60.8 42.8 59.5 44.5 59.5H57.5C59.2 59.5 60.5 60.8 60.5 62.5V76.5H41.5Z"
-                            fill="#F8FAFC"
+                            fill={`url(#${savedAmberLobbyGradId})`}
                           />
-                          <line x1="51" y1="59.5" x2="51" y2="76.5" stroke="#CBD5E1" strokeWidth="1" />
+                          <polygon points="43,59.5 47.5,59.5 43.5,76.5 41.5,76.5" fill="#FFFFFF" fillOpacity="0.45" />
+                          <line x1="51" y1="59.5" x2="51" y2="76.5" stroke="#1E293B" strokeWidth="1" strokeOpacity="0.65" />
                         </svg>
                       </button>
                     </div>
