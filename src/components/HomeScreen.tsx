@@ -163,10 +163,26 @@ const SEARCH_GLOW_STYLES = `
   transform-origin: 0px 0px;
   will-change: transform;
 }
+@keyframes resqMapPrismSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+.resq-map-prism-spin {
+  animation: resqMapPrismSpin 12s linear infinite;
+  will-change: transform;
+}
 @media (prefers-reduced-motion: reduce) {
   .resq-search-glow-spin {
     animation: none !important;
     transform: translate(-50%, -50%) rotate(38deg) !important;
+  }
+  .resq-map-prism-spin {
+    animation: none !important;
+    transform: translate(-50%, -50%) rotate(-28deg) !important;
   }
   .resq-3d-tab-shell,
   .resq-3d-tab-obsidian,
@@ -182,6 +198,9 @@ const SEARCH_GLOW_STYLES = `
   }
 }
 `;
+
+const MAP_PRISM_CONIC_GRADIENT =
+  'conic-gradient(from 0deg, rgba(255,255,255,0.12) 0deg, transparent 26deg, transparent 52deg, rgba(139,92,246,0.85) 68deg, #2563EB 80deg, #38BDF8 92deg, #FFFFFF 104deg, #FDE047 115deg, #F97316 125deg, #FF2D78 136deg, transparent 156deg, rgba(255,255,255,0.14) 195deg, transparent 225deg, rgba(139,92,246,0.80) 244deg, #2563EB 256deg, #22D3EE 268deg, #FFFFFF 280deg, #FACC15 291deg, #FB923C 302deg, #EF4444 313deg, transparent 334deg, rgba(255,255,255,0.12) 360deg)';
 
 const GPS_U_STREETS = [-30, -4, 22, 50, 78, 106, 134, 162, 194, 224, 252, 280, 307, 336, 364, 392];
 const GPS_V_STREETS = [-70, -50, -30, -10, 8, 26, 43, 60, 82, 102, 122, 142, 162, 182];
@@ -1899,8 +1918,76 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             : { useGps: true, tier: selectedTier }
                         )
                       }
-                      className="col-span-2 group relative flex h-[116px] sm:h-[124px] flex-col justify-end overflow-hidden rounded-[20px] border border-white/15 bg-[#06080C] p-3.5 text-left shadow-[0_10px_26px_rgba(15,23,42,0.22)] transition-transform duration-150 hover:border-white/25 active:scale-[0.988] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D78] cursor-pointer"
+                      className="col-span-2 group relative block w-full rounded-[24px] p-[4px] text-left transition-transform duration-150 motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D78] cursor-pointer"
+                      style={{
+                        background:
+                          'linear-gradient(145deg, rgba(255,255,255,0.48) 0%, rgba(30,41,59,0.18) 42%, rgba(15,23,42,0.34) 100%)',
+                        backdropFilter: 'blur(8px)',
+                        WebkitBackdropFilter: 'blur(8px)',
+                        border: '1px solid rgba(255,255,255,0.52)',
+                        boxShadow:
+                          '0 10px 26px -8px rgba(15,23,42,0.28), inset 0 1px 0 rgba(255,255,255,0.65), inset 0 -1px 0 rgba(15,23,42,0.18)',
+                      }}
                     >
+                      {/* Layer 2: Inner Prismatic Dispersion Rim */}
+                      <span className="relative block w-full overflow-hidden rounded-[20px] bg-[#0D1117] p-[2px]">
+                        {/* Tight specular glass bloom */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0"
+                          style={{ filter: 'blur(4px)', opacity: 0.72 }}
+                        >
+                          <span
+                            className="resq-map-prism-spin block"
+                            style={{
+                              position: 'absolute',
+                              left: '50%',
+                              top: '50%',
+                              width: '150%',
+                              minWidth: '560px',
+                              aspectRatio: '1 / 1',
+                              background: MAP_PRISM_CONIC_GRADIENT,
+                            }}
+                          />
+                        </span>
+
+                        {/* Razor-crisp double-burst prism rim */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0"
+                        >
+                          <span
+                            className="resq-map-prism-spin block"
+                            style={{
+                              position: 'absolute',
+                              left: '50%',
+                              top: '50%',
+                              width: '150%',
+                              minWidth: '560px',
+                              aspectRatio: '1 / 1',
+                              background: MAP_PRISM_CONIC_GRADIENT,
+                            }}
+                          />
+                        </span>
+
+                        {/* Static diagonal top-left curved glass sheen */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-[20px]"
+                          style={{
+                            background:
+                              'linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 24%, transparent 52%)',
+                          }}
+                        />
+
+                        {/* Layer 3: Pure Opaque Map Window (zero prism bleed) */}
+                        <span
+                          className="relative z-10 flex h-[116px] sm:h-[124px] w-full flex-col justify-end overflow-hidden rounded-[18px] bg-[#080A0E] p-3.5"
+                          style={{
+                            boxShadow:
+                              'inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 1px 0 rgba(255,255,255,0.22)',
+                          }}
+                        >
                       <svg
                         viewBox="0 0 360 120"
                         preserveAspectRatio="xMidYMid slice"
@@ -2129,7 +2216,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       </svg>
 
                       {/* Bottom-left soft dark gradient scrim for crisp floating white text */}
-                      <div
+                      <span
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0"
                         style={{
@@ -2138,15 +2225,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         }}
                       />
 
-                      <div className="relative z-10 max-w-[56%]">
-                        <p className="truncate text-[12.5px] font-bold uppercase tracking-[0.06em] text-white">
+                      <span className="relative z-10 block max-w-[56%]">
+                        <span className="block truncate text-[12.5px] font-bold uppercase tracking-[0.06em] text-white">
                           {gpsPreviewTitle}
-                        </p>
-                        <p className="mt-0.5 truncate text-[11.5px] font-medium tabular-nums text-white/80">
+                        </span>
+                        <span className="mt-0.5 block truncate text-[11.5px] font-medium tabular-nums text-white/80">
                           {gpsPreviewSub}
-                        </p>
-                      </div>
-                    </button>
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                </button>
                   );
                 })()}
 
