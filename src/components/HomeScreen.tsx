@@ -180,23 +180,16 @@ const SEARCH_GLOW_STYLES = `
     background-position: -80% 0;
   }
 }
-@keyframes resqSosChevron {
-  0%,
-  100% {
-    opacity: 0.22;
-  }
-  45% {
-    opacity: 0.92;
-  }
-}
 .resq-sos-shimmer {
   background-image: linear-gradient(
     90deg,
-    rgba(241, 245, 249, 0.78) 0%,
-    rgba(248, 250, 252, 0.86) 36%,
+    rgba(225, 25, 32, 0.72) 0%,
+    #E11920 32%,
+    #FF5A60 45%,
     #FFFFFF 50%,
-    rgba(255, 228, 230, 0.92) 64%,
-    rgba(241, 245, 249, 0.78) 100%
+    #FF5A60 55%,
+    #FF3B42 68%,
+    rgba(225, 25, 32, 0.72) 100%
   );
   background-size: 220% 100%;
   -webkit-background-clip: text;
@@ -205,8 +198,15 @@ const SEARCH_GLOW_STYLES = `
   -webkit-text-fill-color: transparent;
   animation: resqSosShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
-.resq-sos-chevron {
-  animation: resqSosChevron 1.6s ease-in-out infinite;
+.resq-sos-led-mask {
+  -webkit-mask-image: radial-gradient(circle, #000 1.4px, transparent 1.6px);
+  mask-image: radial-gradient(circle, #000 1.4px, transparent 1.6px);
+  -webkit-mask-size: 4px 4px;
+  mask-size: 4px 4px;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
 }
 @media (prefers-reduced-motion: reduce) {
   .resq-search-glow-spin {
@@ -232,12 +232,8 @@ const SEARCH_GLOW_STYLES = `
   .resq-sos-shimmer {
     animation: none !important;
     background-image: none !important;
-    color: rgba(241, 245, 249, 0.85) !important;
-    -webkit-text-fill-color: rgba(241, 245, 249, 0.85) !important;
-  }
-  .resq-sos-chevron {
-    animation: none !important;
-    opacity: 0.55 !important;
+    color: #FF3B42 !important;
+    -webkit-text-fill-color: #FF3B42 !important;
   }
 }
 `;
@@ -816,33 +812,18 @@ const SlideToSosPill: React.FC = () => {
           }}
         />
 
-        {/* Resting LED shimmer prompt & dot-matrix chevrons (covered progressively by trail) */}
+        {/* Big LED dot-matrix SOS 112 readout filling track space right of thumb */}
         <span
           aria-hidden="true"
-          className="pointer-events-none relative z-[5] flex w-full items-center justify-center pl-12 pr-9"
+          className="pointer-events-none absolute inset-y-0 left-[58px] right-4 z-[5] flex items-center justify-center"
         >
-          <span className="resq-sos-shimmer text-[13px] font-bold tracking-[0.18em] uppercase tabular-nums whitespace-nowrap">
-            SLIDE SOS 112
-          </span>
-          <span className="absolute right-4 flex items-center gap-1">
-            {[0, 180, 360].map((delayMs) => (
-              <svg
-                key={delayMs}
-                width="6"
-                height="10"
-                viewBox="0 0 6 10"
-                fill="none"
-                aria-hidden="true"
-                className="resq-sos-chevron"
-                style={{ animationDelay: `${delayMs}ms` }}
-              >
-                <circle cx="1.2" cy="1.2" r="1" fill="#FF4D54" />
-                <circle cx="3.1" cy="3.1" r="1" fill="#FF4D54" />
-                <circle cx="4.8" cy="5.0" r="1" fill="#FFFFFF" />
-                <circle cx="3.1" cy="6.9" r="1" fill="#FF4D54" />
-                <circle cx="1.2" cy="8.8" r="1" fill="#FF4D54" />
-              </svg>
-            ))}
+          <span
+            className="inline-flex items-center justify-center"
+            style={{ filter: 'drop-shadow(0 0 6px rgba(225, 25, 32, 0.45))' }}
+          >
+            <span className="resq-sos-shimmer resq-sos-led-mask text-[26px] sm:text-[28px] font-black tracking-[0.14em] leading-none uppercase tabular-nums whitespace-nowrap">
+              SOS 112
+            </span>
           </span>
         </span>
 
@@ -871,10 +852,15 @@ const SlideToSosPill: React.FC = () => {
         {confirmed && (
           <span
             aria-hidden="true"
-            className="resq-fade-in pointer-events-none absolute inset-0 z-20 flex items-center justify-center pr-12"
+            className="resq-fade-in pointer-events-none absolute inset-y-0 left-4 right-[58px] z-20 flex items-center justify-center"
           >
-            <span className="text-[13px] font-bold tracking-[0.18em] uppercase text-white tabular-nums whitespace-nowrap">
-              CALLING 112
+            <span
+              className="inline-flex items-center justify-center"
+              style={{ filter: 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.45))' }}
+            >
+              <span className="resq-sos-led-mask text-[25px] sm:text-[27px] font-black tracking-[0.14em] leading-none uppercase text-white tabular-nums whitespace-nowrap">
+                CALLING
+              </span>
             </span>
           </span>
         )}
