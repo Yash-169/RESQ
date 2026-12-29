@@ -68,7 +68,7 @@ const FLOAT_CYCLE_MS = 1400;
 const ZOOM_START_MS = 2150;
 const ZOOM_DURATION_MS = 820;
 
-const BASE_PIN_SCALE = 1.35; // Matches 172.8 x 194.4 px over 128 x 144 viewBox
+const BASE_PIN_SCALE = 1.16; // Subtle ~14% refinement (~148.5 x 167 px over 128 x 144 viewBox)
 
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -414,8 +414,8 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
 
   if (finished) return null;
 
-  // Ground shadow sits directly beneath the resting pin tip (tip y = cy + 57.3 * 1.35 ≈ cy + 77.4)
-  const shadowY = cy + 92;
+  // Ground shadow sits directly beneath the resting pin tip (tip y = cy + 57.3 * 1.16 ≈ cy + 66.5)
+  const shadowY = cy + 79;
 
   return (
     <div
@@ -539,8 +539,8 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
             <ellipse
               cx="0"
               cy="0"
-              rx="28"
-              ry="7"
+              rx="24"
+              ry="6"
               fill={`url(#${shadowGradId})`}
               filter={`url(#${shadowBlurId})`}
             />

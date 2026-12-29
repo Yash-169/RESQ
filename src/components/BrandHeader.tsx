@@ -12,12 +12,12 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
   size = 'default',
 }) => {
   const isProminent = size === 'prominent';
-  const iconPx = isProminent ? 29 : compact ? 24 : 28;
+  const iconPx = isProminent ? 25 : compact ? 21 : 24;
   const iconSizeClass = isProminent
-    ? 'h-[29px] w-[29px]'
+    ? 'h-[25px] w-[25px]'
     : compact
-      ? 'h-6 w-6'
-      : 'h-7 w-7';
+      ? 'h-[21px] w-[21px]'
+      : 'h-6 w-6';
   const textClasses = isProminent
     ? 'text-[19px] font-extrabold tracking-[0.04em] leading-none'
     : `font-bold tracking-[0.1em] ${compact ? 'text-[14px]' : 'text-[18px]'}`;

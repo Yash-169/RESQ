@@ -65,8 +65,8 @@ interface ResqPinLoaderMarkProps {
 }
 
 export const ResqPinLoaderMark: React.FC<ResqPinLoaderMarkProps> = ({
-  width = 128,
-  height = 144,
+  width = 110,
+  height = 124,
   className,
   tone = 'light',
 }) => {
@@ -212,7 +212,7 @@ export const PostLoginLoader: React.FC<PostLoginLoaderProps> = ({
       aria-label="Loading RESQ"
     >
       <div className="flex flex-col items-center">
-        <ResqPinLoaderMark width={128} height={144} />
+        <ResqPinLoaderMark width={110} height={124} />
         <span className="mt-2 font-[family-name:var(--font-display)] text-[20px] font-bold tracking-[0.14em] text-[#0F172A]">
           RESQ
         </span>
