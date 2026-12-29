@@ -250,21 +250,77 @@ const URGENCY_DOT_CLASS: Record<PriorityTag, { dot: string; text: string }> = {
   STANDARD: { dot: 'bg-[#10B981]', text: 'text-[#047857]' },
 };
 
+const ADNAN_PUNE_PICKUPS: ReadonlyArray<{
+  pickupLabel: string;
+  pickupLat: number;
+  pickupLng: number;
+  hospitalName: string;
+  hospitalAddress: string;
+  distanceKm: number;
+  etaMinutes: number;
+}> = [
+  {
+    pickupLabel: 'MG Road, Camp, Pune',
+    pickupLat: 18.5158,
+    pickupLng: 73.8794,
+    hospitalName: 'Jehangir Hospital',
+    hospitalAddress: '32 Sassoon Road, Sangamvadi, Pune',
+    distanceKm: 2.1,
+    etaMinutes: 5,
+  },
+  {
+    pickupLabel: 'FC Road, Shivajinagar, Pune',
+    pickupLat: 18.5229,
+    pickupLng: 73.8412,
+    hospitalName: 'Sahyadri Super Speciality Hospital',
+    hospitalAddress: 'Plot 30C, Erandwane, Deccan Gymkhana, Pune',
+    distanceKm: 1.8,
+    etaMinutes: 4,
+  },
+  {
+    pickupLabel: 'Lane 7, Koregaon Park, Pune',
+    pickupLat: 18.5362,
+    pickupLng: 73.8939,
+    hospitalName: 'Ruby Hall Clinic',
+    hospitalAddress: '40 Sassoon Road, Sangamvadi, Pune',
+    distanceKm: 3.1,
+    etaMinutes: 7,
+  },
+  {
+    pickupLabel: 'Deccan Gymkhana, Pune',
+    pickupLat: 18.5177,
+    pickupLng: 73.8423,
+    hospitalName: 'Jehangir Hospital',
+    hospitalAddress: '32 Sassoon Road, Sangamvadi, Pune',
+    distanceKm: 3.4,
+    etaMinutes: 8,
+  },
+  {
+    pickupLabel: 'Magarpatta Main Gate, Hadapsar, Pune',
+    pickupLat: 18.5155,
+    pickupLng: 73.9272,
+    hospitalName: 'Noble Hospital & Research Centre',
+    hospitalAddress: '153 Magarpatta Road, Hadapsar, Pune',
+    distanceKm: 1.5,
+    etaMinutes: 4,
+  },
+];
+
 const DISPATCH_POOL: ReadonlyArray<DispatchPoolTemplate> = [
   {
     code: '#RQ-4821',
     tier: 'als',
     priority: 'URGENT',
-    pickupLabel: 'Gate 3, Lotus Business Park, Andheri West',
-    pickupLat: 19.1364,
-    pickupLng: 72.8296,
-    hospitalName: 'Kokilaben Dhirubhai Ambani Hospital',
-    hospitalAddress: 'Rao Saheb Achutrao Patwardhan Marg, Four Bungalows',
-    patientName: 'Aarav Mehta',
-    patientPhone: '+91 9820411290',
+    pickupLabel: 'FC Road, Shivajinagar, Pune',
+    pickupLat: 18.5229,
+    pickupLng: 73.8412,
+    hospitalName: 'Jehangir Hospital',
+    hospitalAddress: '32 Sassoon Road, Sangamvadi, Pune',
+    patientName: 'Adnan Shaikh',
+    patientPhone: '+91 9822014410',
     bloodGroup: 'O+',
-    emergencyContact: 'Neha Mehta',
-    distanceKm: 1.8,
+    emergencyContact: 'Farhan Shaikh',
+    distanceKm: 2.1,
     etaMinutes: 5,
     fareAmount: 2400,
     fareLabel: '₹2,400',
@@ -274,17 +330,17 @@ const DISPATCH_POOL: ReadonlyArray<DispatchPoolTemplate> = [
     code: '#RQ-7394',
     tier: 'icu',
     priority: 'CRITICAL',
-    pickupLabel: 'Lane 7, Koregaon Park, Pune',
-    pickupLat: 18.5362,
-    pickupLng: 73.8939,
-    hospitalName: 'Ruby Hall Clinic',
-    hospitalAddress: '40 Sassoon Road, Sangamvadi, Pune',
-    patientName: 'Priya Kulkarni',
-    patientPhone: '+91 9823011482',
-    bloodGroup: 'B+',
-    emergencyContact: 'Siddharth Kulkarni',
-    distanceKm: 3.1,
-    etaMinutes: 8,
+    pickupLabel: 'Balaji Nagar, Katraj, Pune',
+    pickupLat: 18.4631,
+    pickupLng: 73.8586,
+    hospitalName: 'Bharati Hospital',
+    hospitalAddress: 'Bharati Vidyapeeth Campus, Dhankawadi, Pune',
+    patientName: 'Tanvi Jadhav',
+    patientPhone: '+91 9823051924',
+    bloodGroup: 'A+',
+    emergencyContact: 'Suresh Jadhav',
+    distanceKm: 1.9,
+    etaMinutes: 5,
     fareAmount: 4200,
     fareLabel: '₹4,200',
     sceneTags: ['Oxygen Req', 'Ventilator Ready'],
@@ -293,115 +349,58 @@ const DISPATCH_POOL: ReadonlyArray<DispatchPoolTemplate> = [
     code: '#RQ-1952',
     tier: 'bls',
     priority: 'STANDARD',
-    pickupLabel: '100 Feet Road, Indiranagar, Bengaluru',
-    pickupLat: 12.9784,
-    pickupLng: 77.6408,
-    hospitalName: 'Manipal Hospital Old Airport Road',
-    hospitalAddress: '98 HAL Old Airport Road, Bengaluru',
-    patientName: 'Rohan Nair',
-    patientPhone: '+91 9845019283',
-    bloodGroup: 'A+',
-    emergencyContact: 'Meera Nair',
-    distanceKm: 1.4,
-    etaMinutes: 4,
+    pickupLabel: 'Katraj Chowk, Pune',
+    pickupLat: 18.4486,
+    pickupLng: 73.8589,
+    hospitalName: 'Sahyadri Super Speciality Hospital',
+    hospitalAddress: 'Plot 30C, Erandwane, Deccan Gymkhana, Pune',
+    patientName: 'Yash Gogawale',
+    patientPhone: '+91 9765421803',
+    bloodGroup: 'B+',
+    emergencyContact: 'Prakash Gogawale',
+    distanceKm: 3.6,
+    etaMinutes: 8,
     fareAmount: 1200,
     fareLabel: '₹1,200',
     sceneTags: ['Trauma Kit', 'Direct ER'],
   },
   {
     code: '#RQ-6048',
-    tier: 'als',
-    priority: 'URGENT',
-    pickupLabel: 'Carter Road Promenade, Bandra West',
-    pickupLat: 19.0645,
-    pickupLng: 72.8225,
-    hospitalName: 'Lilavati Hospital & Research Centre',
-    hospitalAddress: 'A-791, Bandra Reclamation, Bandra West',
-    patientName: 'Ananya Iyer',
-    patientPhone: '+91 9819224109',
-    bloodGroup: 'AB-',
-    emergencyContact: 'Karthik Iyer',
-    distanceKm: 2.3,
-    etaMinutes: 6,
-    fareAmount: 2400,
-    fareLabel: '₹2,400',
-    sceneTags: ['12-Lead ECG', 'Oxygen Ready'],
-  },
-  {
-    code: '#RQ-8275',
     tier: 'icu',
     priority: 'CRITICAL',
-    pickupLabel: 'Hiranandani Gardens, Powai',
-    pickupLat: 19.1197,
-    pickupLng: 72.9051,
-    hospitalName: 'Dr. L H Hiranandani Hospital',
-    hospitalAddress: 'Hillside Avenue, Hiranandani Gardens, Powai',
-    patientName: 'Vikram Deshmukh',
-    patientPhone: '+91 9821134870',
-    bloodGroup: 'O-',
-    emergencyContact: 'Aditi Deshmukh',
-    distanceKm: 0.9,
-    etaMinutes: 3,
+    pickupLabel: 'Undri, Pune',
+    pickupLat: 18.4567,
+    pickupLng: 73.9082,
+    hospitalName: 'Ruby Hall Clinic',
+    hospitalAddress: '59/6 Azad Nagar, Wanowrie, Pune',
+    patientName: 'Karthik Kharatmal',
+    patientPhone: '+91 9890432711',
+    bloodGroup: 'AB+',
+    emergencyContact: 'Rohan Kharatmal',
+    distanceKm: 4.1,
+    etaMinutes: 9,
     fareAmount: 4200,
     fareLabel: '₹4,200',
     sceneTags: ['Stroke Alert', 'CT Bay Held'],
   },
   {
-    code: '#RQ-3169',
-    tier: 'bls',
-    priority: 'STANDARD',
-    pickupLabel: 'Phoenix Marketcity East Gate, Viman Nagar, Pune',
-    pickupLat: 18.5621,
-    pickupLng: 73.9167,
-    hospitalName: 'Sahyadri Super Speciality Hospital',
-    hospitalAddress: 'Plot No 13, Shastri Nagar, Yerawada, Pune',
-    patientName: 'Sneha Joshi',
-    patientPhone: '+91 9765402218',
-    bloodGroup: 'A+',
-    emergencyContact: 'Pranav Joshi',
-    distanceKm: 4.2,
-    etaMinutes: 9,
-    fareAmount: 1200,
-    fareLabel: '₹1,200',
-    sceneTags: ['Wheelchair Ramp', 'Direct ER'],
-  },
-  {
-    code: '#RQ-5403',
+    code: '#RQ-8275',
     tier: 'als',
     priority: 'URGENT',
-    pickupLabel: 'Worli Sea Face South, Mumbai',
-    pickupLat: 19.0091,
-    pickupLng: 72.8152,
-    hospitalName: 'Jaslok Hospital & Research Centre',
-    hospitalAddress: '15, Dr. Deshmukh Marg, Pedder Road',
-    patientName: 'Kabir Malhotra',
-    patientPhone: '+91 9820776314',
-    bloodGroup: 'B+',
-    emergencyContact: 'Rhea Malhotra',
-    distanceKm: 5.4,
-    etaMinutes: 11,
+    pickupLabel: 'Handewadi Chowk, Pune',
+    pickupLat: 18.4673,
+    pickupLng: 73.9377,
+    hospitalName: 'Noble Hospital & Research Centre',
+    hospitalAddress: '153 Magarpatta Road, Hadapsar, Pune',
+    patientName: 'Sanchit Nevhal',
+    patientPhone: '+91 9850712639',
+    bloodGroup: 'O-',
+    emergencyContact: 'Snehal Nevhal',
+    distanceKm: 2.8,
+    etaMinutes: 6,
     fareAmount: 2400,
     fareLabel: '₹2,400',
-    sceneTags: ['Chest Pain', 'Oxygen Ready'],
-  },
-  {
-    code: '#RQ-9187',
-    tier: 'icu',
-    priority: 'CRITICAL',
-    pickupLabel: '4th Block, Jayanagar, Bengaluru',
-    pickupLat: 12.9298,
-    pickupLng: 77.5824,
-    hospitalName: 'Apollo Speciality Hospital Jayanagar',
-    hospitalAddress: '21/2, 14th Cross, 3rd Block East, Jayanagar',
-    patientName: 'Meera Chatterjee',
-    patientPhone: '+91 9880143321',
-    bloodGroup: 'O+',
-    emergencyContact: 'Arjun Chatterjee',
-    distanceKm: 2.6,
-    etaMinutes: 7,
-    fareAmount: 4200,
-    fareLabel: '₹4,200',
-    sceneTags: ['Trauma Kit', 'ER Pre-Alerted'],
+    sceneTags: ['12-Lead ECG', 'Oxygen Ready'],
   },
 ];
 
@@ -445,7 +444,13 @@ function pickRandomizedStandby(excludeIdx: number | null): {
   const candidates = DISPATCH_POOL.map((_, idx) => idx).filter((idx) => idx !== excludeIdx);
   const chosenIndex =
     candidates[Math.floor(Math.random() * candidates.length)] ?? 0;
-  const tpl = DISPATCH_POOL[chosenIndex];
+  const baseTpl = DISPATCH_POOL[chosenIndex];
+  const adnanVariant =
+    baseTpl.patientName === 'Adnan Shaikh'
+      ? ADNAN_PUNE_PICKUPS[Math.floor(Math.random() * ADNAN_PUNE_PICKUPS.length)]
+      : null;
+  const tpl = adnanVariant ? { ...baseTpl, ...adnanVariant } : baseTpl;
+
   return {
     index: chosenIndex,
     dispatch: {
@@ -519,9 +524,9 @@ function formatClockTime(ms: number): string {
   }
 }
 
-function sanitizeTelHref(rawPhone: string): string {
+function sanitizeTelHref(rawPhone: string): string | null {
   const digits = rawPhone.replace(/[^\d+]/g, '');
-  return digits.length >= 6 ? `tel:${digits}` : 'tel:112';
+  return digits.length >= 6 ? `tel:${digits}` : null;
 }
 
 type RgbTuple = readonly [number, number, number];
@@ -1017,10 +1022,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   const [completedTrips, setCompletedTrips] = useState<CompletedDriverTrip[]>(() =>
     getDriverCompletedTrips()
   );
-  const [tripToast, setTripToast] = useState<{
-    message: string;
-    tone: 'success' | 'neutral';
-  } | null>(null);
+  const [tripToast, setTripToast] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const [pendingAcceptDispatch, setPendingAcceptDispatch] =
@@ -1032,6 +1034,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   const lastPoolIndexRef = useRef<number | null>(null);
   const isAdvancingRef = useRef<boolean>(false);
   const pendingAcceptRef = useRef<SharedDriverDispatch | null>(null);
+  const lastAdvanceAttemptRef = useRef<{
+    id: string;
+    stage: DriverTripStage;
+    ts: number;
+  } | null>(null);
   const mapGlowFilterId = useId();
 
   const unitCode = 'ALS-04';
@@ -1139,75 +1146,67 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     return () => window.clearTimeout(timer);
   }, [activeTrip, isOnline, livePendingRequests.length, standbyRequest]);
 
-  const showToastMessage = useCallback(
-    (message: string, tone: 'success' | 'neutral' = 'success', durationMs = 3200) => {
-      setTripToast({ message, tone });
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-      toastTimerRef.current = window.setTimeout(() => {
-        setTripToast(null);
-        toastTimerRef.current = null;
-      }, durationMs);
-    },
-    []
-  );
+  const showToastMessage = useCallback((message: string, durationMs = 3200) => {
+    setTripToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setTripToast(null);
+      toastTimerRef.current = null;
+    }, durationMs);
+  }, []);
 
   // Smoothly cycle to a different randomized dispatch on Skip or 15s expiry
-  const cycleToNextDispatch = useCallback(
-    (req: SharedDriverDispatch) => {
-      if (isAdvancingRef.current) return;
-      isAdvancingRef.current = true;
+  const cycleToNextDispatch = useCallback((req: SharedDriverDispatch) => {
+    if (isAdvancingRef.current) return;
+    isAdvancingRef.current = true;
 
-      showToastMessage('Passed to nearest unit · Loading next...', 'neutral', 1500);
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const executeSwap = () => {
+      if (!req.isSimulated) {
+        const updatedList = updateSharedDriverDispatch(req.id, (prev) => ({
+          ...prev,
+          driverSkipped: true,
+        }));
+        setSharedDispatches(updatedList);
+      } else {
+        const next = pickRandomizedStandby(lastPoolIndexRef.current);
+        lastPoolIndexRef.current = next.index;
+        setStandbyMeta(next.meta);
+        setStandbyRequest(next.dispatch);
+      }
 
-      const executeSwap = () => {
-        if (!req.isSimulated) {
-          const updatedList = updateSharedDriverDispatch(req.id, (prev) => ({
-            ...prev,
-            driverSkipped: true,
-          }));
-          setSharedDispatches(updatedList);
-        } else {
-          const next = pickRandomizedStandby(lastPoolIndexRef.current);
-          lastPoolIndexRef.current = next.index;
-          setStandbyMeta(next.meta);
-          setStandbyRequest(next.dispatch);
-        }
-
-        setSecondsLeft(REQUEST_COUNTDOWN_SECONDS);
-
-        if (prefersReducedMotion) {
-          setCardTransition('idle');
-          isAdvancingRef.current = false;
-          return;
-        }
-
-        setCardTransition('entering');
-        enterTimerRef.current = window.setTimeout(() => {
-          setCardTransition('idle');
-          enterTimerRef.current = null;
-          isAdvancingRef.current = false;
-        }, 280);
-      };
+      setSecondsLeft(REQUEST_COUNTDOWN_SECONDS);
 
       if (prefersReducedMotion) {
-        executeSwap();
+        setCardTransition('idle');
+        isAdvancingRef.current = false;
         return;
       }
 
-      setCardTransition('exiting');
-      swapTimerRef.current = window.setTimeout(() => {
-        swapTimerRef.current = null;
-        executeSwap();
-      }, 210);
-    },
-    [showToastMessage]
-  );
+      setCardTransition('entering');
+      enterTimerRef.current = window.setTimeout(() => {
+        setCardTransition('idle');
+        enterTimerRef.current = null;
+        isAdvancingRef.current = false;
+      }, 280);
+    };
+
+    if (prefersReducedMotion) {
+      executeSwap();
+      return;
+    }
+
+    setCardTransition('exiting');
+    swapTimerRef.current = window.setTimeout(() => {
+      swapTimerRef.current = null;
+      executeSwap();
+    }, 210);
+  }, []);
 
   // Reset countdown cleanly whenever a new incoming request appears
   useEffect(() => {
@@ -1317,12 +1316,24 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   }, []);
 
   const handleSkipDispatch = (req: SharedDriverDispatch) => {
-    if (pendingAcceptRef.current) return;
+    if (pendingAcceptRef.current || isAdvancingRef.current) return;
     cycleToNextDispatch(req);
   };
 
   const handleAdvanceTripStage = (trip: SharedDriverDispatch) => {
     const currentStage = trip.driverStage ?? 'accepted';
+    const now = Date.now();
+    const prevAttempt = lastAdvanceAttemptRef.current;
+    if (
+      prevAttempt &&
+      prevAttempt.id === trip.id &&
+      prevAttempt.stage === currentStage &&
+      now - prevAttempt.ts < 450
+    ) {
+      return;
+    }
+    lastAdvanceAttemptRef.current = { id: trip.id, stage: currentStage, ts: now };
+
     const currentStep =
       TRIP_STEPS.find((s) => s.stage === currentStage) ?? TRIP_STEPS[0];
     const nextStage = currentStep.nextStage;
@@ -1363,7 +1374,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
       showToastMessage(
         `Trip completed · ${trip.fareLabel} added to today's earnings`,
-        'success',
         3200
       );
       return;
@@ -1524,25 +1534,21 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
           </div>
         </header>
 
-        {/* Floating Non-Shifting Pill Toast */}
+        {/* Floating Non-Shifting Pill Toast (Trip Completion) */}
         {tripToast && (
           <div
             role="status"
-            className="pointer-events-none fixed inset-x-4 top-[62px] z-40 flex justify-center"
+            className="pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+78px)] lg:top-[calc(env(safe-area-inset-top)+84px)] z-40 flex justify-center"
           >
             <div
-              className={`resq-fade-up inline-flex items-center justify-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] font-semibold backdrop-blur-md ${
-                tripToast.tone === 'success'
-                  ? 'border-emerald-200/90 bg-emerald-50/95 text-emerald-950 shadow-[0_10px_24px_-8px_rgba(5,150,105,0.32)]'
-                  : 'border-slate-300/70 bg-[#0F172A]/92 text-white shadow-[0_10px_24px_-8px_rgba(15,23,42,0.42)]'
-              }`}
+              className="resq-fade-up inline-flex items-center justify-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50/85 px-4 py-2 text-[12.5px] font-semibold text-emerald-950 shadow-[0_14px_30px_-8px_rgba(5,150,105,0.28),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md"
+              style={{
+                backdropFilter: 'blur(16px) saturate(155%)',
+                WebkitBackdropFilter: 'blur(16px) saturate(155%)',
+              }}
             >
-              {tripToast.tone === 'success' ? (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
-              ) : (
-                <Clock className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
-              )}
-              <span>{tripToast.message}</span>
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
+              <span>{tripToast}</span>
             </div>
           </div>
         )}
@@ -1787,19 +1793,25 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                             </div>
                           </div>
 
-                          <a
-                            href={sanitizeTelHref(activeTrip.patientPhone)}
-                            aria-label={`Call ${activeTrip.patientName}`}
-                            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
-                            style={{
-                              background:
-                                'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
-                              boxShadow:
-                                'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
-                            }}
-                          >
-                            <PhoneCall className="h-5 w-5" aria-hidden="true" />
-                          </a>
+                          {(() => {
+                            const telHref = sanitizeTelHref(activeTrip.patientPhone);
+                            if (!telHref) return null;
+                            return (
+                              <a
+                                href={telHref}
+                                aria-label={`Call ${activeTrip.patientName}`}
+                                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
+                                style={{
+                                  background:
+                                    'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
+                                  boxShadow:
+                                    'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
+                                }}
+                              >
+                                <PhoneCall className="h-5 w-5" aria-hidden="true" />
+                              </a>
+                            );
+                          })()}
                         </div>
 
                         <div className="border-t border-slate-200/80 pt-3">
@@ -1938,7 +1950,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => setIsOnline(true)}
+                      onClick={handleToggleOnline}
                       className="mt-6 flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[16px] font-bold text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
                       style={{
                         background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
@@ -2102,7 +2114,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                           <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#475569]">
                             Pickup Location
                           </p>
-                          <h2 className="mt-0.5 text-[16px] sm:text-[17.5px] font-bold leading-snug text-[#0F172A]">
+                          <h2 className="mt-0.5 break-words text-[16px] sm:text-[17.5px] font-bold leading-snug text-[#0F172A]">
                             {incomingRequest.pickupLabel}
                           </h2>
                         </div>
@@ -2111,7 +2123,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                           <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#475569]">
                             Drop-off Hospital
                           </p>
-                          <p className="mt-0.5 text-[13.5px] font-semibold text-[#1E293B]">
+                          <p className="mt-0.5 break-words text-[13.5px] font-semibold text-[#1E293B]">
                             {incomingRequest.hospitalName}
                           </p>
                         </div>
@@ -2143,19 +2155,25 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         </div>
                       </div>
 
-                      <a
-                        href={sanitizeTelHref(incomingRequest.patientPhone)}
-                        aria-label={`Call ${incomingRequest.patientName}`}
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
-                        style={{
-                          background:
-                            'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
-                          boxShadow:
-                            'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
-                        }}
-                      >
-                        <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                      </a>
+                      {(() => {
+                        const telHref = sanitizeTelHref(incomingRequest.patientPhone);
+                        if (!telHref) return null;
+                        return (
+                          <a
+                            href={telHref}
+                            aria-label={`Call ${incomingRequest.patientName}`}
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
+                            style={{
+                              background:
+                                'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
+                              boxShadow:
+                                'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
+                            }}
+                          >
+                            <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                          </a>
+                        );
+                      })()}
                     </div>
 
                     {/* Tactile Primary Accept + Frosted Skip Pill Underneath */}

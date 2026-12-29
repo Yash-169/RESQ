@@ -1090,6 +1090,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     );
   };
 
+  const lockedCoords =
+    gpsLock.status === 'locked' &&
+    typeof gpsLock.lat === 'number' &&
+    typeof gpsLock.lng === 'number'
+      ? { lat: gpsLock.lat, lng: gpsLock.lng }
+      : null;
+
   if (dispatchLaunch) {
     return (
       <DispatchMapScreen
@@ -1100,6 +1107,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         initialTier={dispatchLaunch.tier}
         initialOpenSearch={dispatchLaunch.openSearch}
         initialUseGps={dispatchLaunch.useGps}
+        initialPickupCoords={dispatchLaunch.useGps ? lockedCoords : null}
+        initialPickupAccuracy={
+          dispatchLaunch.useGps && gpsLock.status === 'locked'
+            ? gpsLock.accuracyMeters
+            : null
+        }
         activeDispatch={dispatchLaunch.activeDispatch ?? null}
         onBack={() => {
           setLaunchingDispatch(false);
@@ -2202,7 +2215,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           <span className="text-[10px] font-semibold leading-none text-[#64748B]">
                             {historyDispatches[0]?.hospitalName ? 'Saved' : 'Hospital'}
                           </span>
-                          <p className="text-[13px] font-bold leading-tight tracking-[-0.015em] text-[#0F172A] whitespace-nowrap">
+                          <p className="w-full truncate text-[13px] font-bold leading-tight tracking-[-0.015em] text-[#0F172A]">
                             {historyDispatches[0]?.hospitalName || 'Choose Hospital'}
                           </p>
                         </div>

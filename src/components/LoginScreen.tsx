@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { PhoneCall, ShieldCheck, Truck } from 'lucide-react';
+import { ShieldCheck, Truck } from 'lucide-react';
 import type { PortalRole } from '../services/portalRole';
 import type { UserPrivateProfile } from '../services/userProfileService';
 import { BrandHeader } from './BrandHeader';
@@ -45,14 +45,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <header className="w-full px-4 sm:px-6 pt-[calc(1.1rem+env(safe-area-inset-top))] pb-2">
         <div className="mx-auto max-w-md flex items-center justify-between gap-3">
           <BrandHeader />
-          <a
-            href="tel:112"
-            aria-label="Call Emergency 112"
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-red-500/35 bg-red-500/12 px-3.5 text-[12.5px] font-semibold tracking-wide text-red-300 tabular-nums transition-colors hover:bg-red-500/20 hover:text-white whitespace-nowrap"
-          >
-            <PhoneCall className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>SOS 112</span>
-          </a>
         </div>
       </header>
 

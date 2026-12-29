@@ -177,7 +177,7 @@ export function publishUserDispatchForDriver(record: DispatchRecord): void {
     hospitalName: record.hospitalName,
     hospitalAddress: record.hospitalAddress,
     patientName: record.patientName || 'RESQ Patient',
-    patientPhone: record.patientPhone || '+91 9876543210',
+    patientPhone: record.patientPhone || '',
     bloodGroup: record.bloodGroup || 'Unknown',
     emergencyContact: record.emergencyContact || '',
     distanceKm,

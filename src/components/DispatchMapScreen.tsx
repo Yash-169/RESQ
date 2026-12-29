@@ -38,6 +38,8 @@ interface DispatchMapScreenProps {
   initialTier?: AmbulanceTierId;
   initialOpenSearch?: boolean;
   initialUseGps?: boolean;
+  initialPickupCoords?: LatLngPoint | null;
+  initialPickupAccuracy?: number | null;
   activeDispatch?: DispatchRecord | null;
   onBack?: () => void;
 }
@@ -50,6 +52,8 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
   initialTier = 'als',
   initialOpenSearch = false,
   initialUseGps = false,
+  initialPickupCoords = null,
+  initialPickupAccuracy = null,
   activeDispatch = null,
   onBack,
 }) => {
@@ -68,13 +72,21 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
               : null,
           capturedAt: activeDispatch.locationCapturedAt,
         }
-      : {
-          coords: DEFAULT_CENTER,
-          label: 'Mumbai Central',
-          source: 'default',
-          accuracyMeters: null,
-          capturedAt: Date.now(),
-        }
+      : initialPickupCoords
+        ? {
+            coords: initialPickupCoords,
+            label: 'Current GPS location',
+            source: 'gps',
+            accuracyMeters: initialPickupAccuracy,
+            capturedAt: Date.now(),
+          }
+        : {
+            coords: DEFAULT_CENTER,
+            label: 'Mumbai Central',
+            source: 'default',
+            accuracyMeters: null,
+            capturedAt: Date.now(),
+          }
   );
   const [recenterSignal, setRecenterSignal] = useState(0);
 
@@ -120,6 +132,8 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
   const [dispatchError, setDispatchError] = useState<string | null>(null);
 
   const dispatchSubmittingRef = useRef(false);
+  const completingHandoffRef = useRef(false);
+  const cancellingRef = useRef(false);
   const cancelledRef = useRef(false);
   const assignTimerRef = useRef<number | null>(null);
   const enRouteTimerRef = useRef<number | null>(null);
@@ -142,9 +156,10 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
     };
   }, [clearDispatchTimers]);
 
-  // Sync if an activeDispatch is passed in from HomeScreen
+  // Sync if an activeDispatch is passed in from HomeScreen (skip redundant reset for own just-created id)
   useEffect(() => {
     if (!activeDispatch || !isActiveDispatchStatus(activeDispatch.status)) return;
+    if (currentDispatchId === activeDispatch.id) return;
     setCurrentDispatchId(activeDispatch.id);
     setDispatchStage(activeDispatch.status);
     setSelectedTier(activeDispatch.tier);
@@ -166,7 +181,38 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
       capturedAt: activeDispatch.locationCapturedAt,
     });
     setRecenterSignal((s) => s + 1);
-  }, [activeDispatch?.id]);
+  }, [activeDispatch?.id, currentDispatchId]);
+
+  // Resume progression if user re-opened an active dispatch still in 'searching' or 'assigned'
+  useEffect(() => {
+    if (!currentDispatchId || cancelledRef.current) return;
+    if (dispatchSubmittingRef.current) return;
+    if (dispatchStage !== 'searching' && dispatchStage !== 'assigned') return;
+    if (assignTimerRef.current !== null || enRouteTimerRef.current !== null) return;
+
+    const etaSecs = matchAmbulanceUnit(selectedTier).etaMinutes * 60;
+    if (dispatchStage === 'searching') {
+      assignTimerRef.current = window.setTimeout(() => {
+        assignTimerRef.current = null;
+        if (cancelledRef.current) return;
+        setDispatchStage('assigned');
+        updateDispatchLifecycle(user.uid, currentDispatchId, {
+          status: 'assigned',
+          etaSeconds: etaSecs,
+        }).catch(() => {});
+      }, 700);
+    } else {
+      enRouteTimerRef.current = window.setTimeout(() => {
+        enRouteTimerRef.current = null;
+        if (cancelledRef.current) return;
+        setDispatchStage('en_route');
+        updateDispatchLifecycle(user.uid, currentDispatchId, {
+          status: 'en_route',
+          etaSeconds: etaSecs,
+        }).catch(() => {});
+      }, 900);
+    }
+  }, [currentDispatchId, dispatchStage, selectedTier, user.uid]);
 
   const {
     hospitals,
@@ -177,7 +223,19 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
 
   useEffect(() => {
     if (hospitals.length === 0) {
-      setSelectedHospital(null);
+      if (activeDispatch?.hospitalName && !hospitalsLoading) {
+        setSelectedHospital((prev) =>
+          prev ?? {
+            id: activeDispatch.hospitalId || 'nearest-emergency-center',
+            name: activeDispatch.hospitalName,
+            address: activeDispatch.hospitalAddress || 'Emergency Medical Center',
+            location: pickupMeta.coords,
+            straightLineMeters: 1200,
+          }
+        );
+      } else if (!hospitalsLoading && !activeDispatch) {
+        setSelectedHospital(null);
+      }
       return;
     }
     setSelectedHospital((prev) => {
@@ -188,7 +246,14 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
       }
       return hospitals[0];
     });
-  }, [hospitals, activeDispatch?.hospitalId]);
+  }, [
+    hospitals,
+    hospitalsLoading,
+    activeDispatch?.hospitalId,
+    activeDispatch?.hospitalName,
+    activeDispatch?.hospitalAddress,
+    pickupMeta.coords,
+  ]);
 
   const initialEnRouteProgress = useMemo(() => {
     if (!activeDispatch || activeDispatch.status !== 'en_route') return 0;
@@ -272,11 +337,16 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
   const autoGpsTriggeredRef = useRef(false);
 
   useEffect(() => {
-    if (!activeDispatch && initialUseGps && !autoGpsTriggeredRef.current) {
+    if (
+      !activeDispatch &&
+      initialUseGps &&
+      !initialPickupCoords &&
+      !autoGpsTriggeredRef.current
+    ) {
       autoGpsTriggeredRef.current = true;
       handleUseCurrentGps();
     }
-  }, [activeDispatch, initialUseGps, handleUseCurrentGps]);
+  }, [activeDispatch, initialPickupCoords, initialUseGps, handleUseCurrentGps]);
 
   const handleMapClick = useCallback((coords: LatLngPoint) => {
     setGpsError(null);
@@ -404,27 +474,31 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
   }, [clearDispatchTimers, currentDispatchId, dispatchStage, user.uid]);
 
   const handleCompleteHandoff = useCallback(async () => {
+    if (completingHandoffRef.current || dispatchStage === 'completed') return;
+    completingHandoffRef.current = true;
     clearDispatchTimers();
     setDispatchError(null);
-    if (currentDispatchId) {
-      try {
+    try {
+      if (currentDispatchId) {
         await updateDispatchLifecycle(user.uid, currentDispatchId, {
           status: 'completed',
           etaSeconds: 0,
           completedAt: Date.now(),
         });
-        setDispatchStage('completed');
-      } catch (err) {
-        setDispatchError(
-          formatUserFriendlyError(err, 'Could not complete handoff. Retry.')
-        );
       }
-    } else {
       setDispatchStage('completed');
+    } catch (err) {
+      setDispatchError(
+        formatUserFriendlyError(err, 'Could not complete handoff. Retry.')
+      );
+    } finally {
+      completingHandoffRef.current = false;
     }
-  }, [clearDispatchTimers, currentDispatchId, user.uid]);
+  }, [clearDispatchTimers, currentDispatchId, dispatchStage, user.uid]);
 
   const handleCancelDispatch = useCallback(async () => {
+    if (cancellingRef.current) return;
+    cancellingRef.current = true;
     cancelledRef.current = true;
     clearDispatchTimers();
     setDispatchError(null);
@@ -434,16 +508,18 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
     setCurrentDispatchId(null);
     arrivalPersistedRef.current = false;
 
-    if (idToCancel) {
-      try {
+    try {
+      if (idToCancel) {
         await updateDispatchLifecycle(user.uid, idToCancel, {
           status: 'cancelled',
         });
-      } catch (err) {
-        setDispatchError(
-          formatUserFriendlyError(err, 'Cancelled locally; cloud sync delayed.')
-        );
       }
+    } catch (err) {
+      setDispatchError(
+        formatUserFriendlyError(err, 'Cancelled locally; cloud sync delayed.')
+      );
+    } finally {
+      cancellingRef.current = false;
     }
   }, [clearDispatchTimers, currentDispatchId, user.uid]);
 

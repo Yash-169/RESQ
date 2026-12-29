@@ -107,12 +107,26 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
   const displayPlate = assignedVehiclePlate || activeTierObj.vehiclePlate;
   const destinationName = selectedHospital?.name ?? 'Nearest Emergency Center';
 
+  const formatDistanceKm = (meters: number): string => {
+    const km = meters / 1000;
+    if (!Number.isFinite(km) || km <= 0) return '0.1';
+    return km < 0.1 ? '0.1' : km.toFixed(1);
+  };
+
+  const resolvedDistMeters =
+    routeTelemetry?.distanceMeters && routeTelemetry.distanceMeters > 0
+      ? routeTelemetry.distanceMeters
+      : selectedHospital && selectedHospital.straightLineMeters > 0
+        ? selectedHospital.straightLineMeters
+        : null;
+
   const hospitalEtaMins = routeTelemetry?.durationMillis
     ? Math.max(1, Math.round(routeTelemetry.durationMillis / 60000))
-    : null;
-  const hospitalDistKm = routeTelemetry?.distanceMeters
-    ? (routeTelemetry.distanceMeters / 1000).toFixed(1)
-    : null;
+    : selectedHospital
+      ? Math.max(1, Math.round(selectedHospital.straightLineMeters / 420))
+      : null;
+  const hospitalDistKm =
+    resolvedDistMeters !== null ? formatDistanceKm(resolvedDistMeters) : null;
 
   const etaMinDisplay = Math.max(1, Math.ceil(unitEtaSeconds / 60));
   const initialEtaTotal = activeTierObj.etaMinutes * 60;
@@ -632,7 +646,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
                         ) : (
                           hospitals.map((hosp) => {
                             const active = selectedHospital?.id === hosp.id;
-                            const km = (hosp.straightLineMeters / 1000).toFixed(1);
+                            const km = formatDistanceKm(hosp.straightLineMeters);
                             return (
                               <button
                                 key={hosp.id}

@@ -33,8 +33,13 @@ export function haversineMeters(
   const dLng = toRad(b.lng - a.lng);
   const sinLat = Math.sin(dLat / 2);
   const sinLng = Math.sin(dLng / 2);
-  const h =
-    sinLat * sinLat +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng;
+  const h = Math.max(
+    0,
+    Math.min(
+      1,
+      sinLat * sinLat +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng
+    )
+  );
   return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }

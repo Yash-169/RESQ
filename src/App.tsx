@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { DriverDashboardScreen } from './components/DriverDashboardScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -60,10 +60,14 @@ export default function App() {
     writeStoredPortalRole(nextRole);
   }, []);
 
-  const loadProfileForUser = async (user: User) => {
+  const latestAuthUidRef = useRef<string | null>(null);
+
+  const loadProfileForUser = useCallback(async (user: User) => {
+    latestAuthUidRef.current = user.uid;
     setLoadingProfile(true);
     try {
       const fetched = await fetchUserPrivateProfile(user.uid);
+      if (latestAuthUidRef.current !== user.uid) return;
       setProfile(fetched);
       if (fetched && !hasStoredPortalRole()) {
         const derivedRole = profileModeToPortalRole(fetched.profileMode);
@@ -71,21 +75,26 @@ export default function App() {
         writeStoredPortalRole(derivedRole);
       }
     } catch (err) {
+      if (latestAuthUidRef.current !== user.uid) return;
       console.error('Failed to load user profile:', err);
       setProfile(null);
     } finally {
-      setLoadingProfile(false);
+      if (latestAuthUidRef.current === user.uid) {
+        setLoadingProfile(false);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      latestAuthUidRef.current = user?.uid ?? null;
       setCurrentUser(user);
       setAuthReady(true);
 
       if (user && user.emailVerified) {
         void loadProfileForUser(user);
       } else {
+        setLoadingProfile(false);
         setProfile(null);
         setSkippedOnboarding(false);
         setHomeView('home');
@@ -93,7 +102,7 @@ export default function App() {
     });
 
     return unsubscribe;
-  }, []);
+  }, [loadProfileForUser]);
 
   const isVerifiedSignedIn = Boolean(
     authReady && currentUser && currentUser.emailVerified
@@ -122,10 +131,7 @@ export default function App() {
             className="shrink-0 bg-[#1A0D10]/95 border-b border-red-500/35 text-red-200 px-4 pt-[calc(0.375rem+env(safe-area-inset-top))] pb-1.5 text-[12px] text-center z-[60] backdrop-blur-sm"
           >
             Offline mode · Live sync resumes on reconnect · Call{' '}
-            <a href="tel:112" className="underline font-semibold tabular-nums text-white">
-              112
-            </a>{' '}
-            if urgent
+            <span className="font-semibold tabular-nums text-white">112</span> if urgent
           </div>
         )}
 

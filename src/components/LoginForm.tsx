@@ -69,9 +69,19 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   const [gisReady, setGisReady] = useState(false);
   const gisButtonRef = useRef<HTMLDivElement | null>(null);
   const submittingRef = useRef(false);
+  const mountedRef = useRef(true);
   submittingRef.current = submitting;
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const switchMode = (next: AuthViewMode) => {
+    submittingRef.current = false;
+    setSubmitting(false);
     setNotice(null);
     setPassword('');
     setShowPassword(false);
@@ -173,16 +183,22 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   }, [mode]);
 
   const handleGoogleSignIn = async () => {
-    if (submitting) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setNotice(null);
     setSubmitting(true);
     try {
       await applyAuthPersistence(true);
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      if (mountedRef.current) {
+        setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      }
     } finally {
-      setSubmitting(false);
+      submittingRef.current = false;
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
