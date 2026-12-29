@@ -535,6 +535,53 @@ function sanitizeTelHref(rawPhone: string): string {
   return digits.length >= 6 ? `tel:${digits}` : 'tel:112';
 }
 
+type RgbTuple = readonly [number, number, number];
+
+const EMERALD_BAR_RGB: RgbTuple = [16, 185, 129]; // #10B981
+const AMBER_BAR_RGB: RgbTuple = [245, 158, 11]; // #F59E0B
+const RED_BAR_RGB: RgbTuple = [225, 25, 32]; // #E11920
+
+const EMERALD_TEXT_RGB: RgbTuple = [4, 120, 87]; // #047857
+const AMBER_TEXT_RGB: RgbTuple = [180, 83, 9]; // #B45309
+const RED_TEXT_RGB: RgbTuple = [225, 25, 32]; // #E11920
+
+function lerpRgb(from: RgbTuple, to: RgbTuple, t: number): RgbTuple {
+  const clamped = Math.max(0, Math.min(1, t));
+  return [
+    Math.round(from[0] + (to[0] - from[0]) * clamped),
+    Math.round(from[1] + (to[1] - from[1]) * clamped),
+    Math.round(from[2] + (to[2] - from[2]) * clamped),
+  ];
+}
+
+function formatRgb(rgb: RgbTuple, alpha?: number): string {
+  return alpha === undefined
+    ? `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`
+    : `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+}
+
+function computeContinuousCountdownTheme(secondsLeft: number) {
+  const ratio = Math.max(0, Math.min(1, secondsLeft / REQUEST_COUNTDOWN_SECONDS));
+  const barRgb =
+    ratio >= 0.5
+      ? lerpRgb(EMERALD_BAR_RGB, AMBER_BAR_RGB, (1 - ratio) / 0.5)
+      : lerpRgb(AMBER_BAR_RGB, RED_BAR_RGB, (0.5 - ratio) / 0.5);
+  const textRgb =
+    ratio >= 0.5
+      ? lerpRgb(EMERALD_TEXT_RGB, AMBER_TEXT_RGB, (1 - ratio) / 0.5)
+      : lerpRgb(AMBER_TEXT_RGB, RED_TEXT_RGB, (0.5 - ratio) / 0.5);
+
+  return {
+    barColor: formatRgb(barRgb),
+    pillBg: formatRgb(barRgb, 0.11),
+    pillBorder: formatRgb(barRgb, 0.3),
+    pillText: formatRgb(textRgb),
+    frameBorderTint: formatRgb(barRgb, 0.35),
+    frameShadowGlow: formatRgb(barRgb, 0.25),
+    topEdgeGlow: formatRgb(barRgb, 0.12),
+  };
+}
+
 export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   user,
   profile,
@@ -968,36 +1015,10 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     };
   }, [activeTrip]);
 
-  const countdownTheme =
-    secondsLeft >= 10
-      ? {
-          barColor: '#10B981',
-          pillBg: 'rgba(16, 185, 129, 0.10)',
-          pillBorder: 'rgba(16, 185, 129, 0.28)',
-          pillText: '#047857',
-          frameBorderTint: 'rgba(16, 185, 129, 0.30)',
-          frameShadowGlow: 'rgba(16, 185, 129, 0.22)',
-          topEdgeGlow: 'rgba(16, 185, 129, 0.10)',
-        }
-      : secondsLeft >= 5
-        ? {
-            barColor: '#F59E0B',
-            pillBg: 'rgba(245, 158, 11, 0.12)',
-            pillBorder: 'rgba(245, 158, 11, 0.34)',
-            pillText: '#B45309',
-            frameBorderTint: 'rgba(245, 158, 11, 0.38)',
-            frameShadowGlow: 'rgba(245, 158, 11, 0.26)',
-            topEdgeGlow: 'rgba(245, 158, 11, 0.13)',
-          }
-        : {
-            barColor: '#E11920',
-            pillBg: 'rgba(225, 25, 32, 0.10)',
-            pillBorder: 'rgba(225, 25, 32, 0.28)',
-            pillText: '#E11920',
-            frameBorderTint: 'rgba(225, 25, 32, 0.36)',
-            frameShadowGlow: 'rgba(225, 25, 32, 0.28)',
-            topEdgeGlow: 'rgba(225, 25, 32, 0.12)',
-          };
+  const countdownTheme = useMemo(
+    () => computeContinuousCountdownTheme(secondsLeft),
+    [secondsLeft]
+  );
 
   return (
     <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#CFD8E3] bg-[linear-gradient(180deg,#CFD8E3_0%,#DDE4EE_55%,#C8D3E0_100%)] text-[#0F172A]">
@@ -1668,7 +1689,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       }}
                     />
 
-                    {/* Real 15-second top progress countdown bar (emerald 15-10s -> amber 9-5s -> red 4-0s) */}
+                    {/* Real 15-second continuous countdown bar (emerald -> amber -> signal red) */}
                     <div
                       role="progressbar"
                       aria-label="Dispatch response time remaining"
@@ -1682,7 +1703,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         style={{
                           width: `${(Math.max(0, secondsLeft) / REQUEST_COUNTDOWN_SECONDS) * 100}%`,
                           backgroundColor: countdownTheme.barColor,
-                          transition: 'background-color 350ms ease, width 1000ms linear',
+                          transition: 'background-color 1000ms linear, width 1000ms linear',
                         }}
                       />
                     </div>
@@ -1711,11 +1732,13 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         </div>
 
                         <div
-                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums transition-colors duration-300"
+                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums"
                           style={{
                             backgroundColor: countdownTheme.pillBg,
                             border: `1px solid ${countdownTheme.pillBorder}`,
                             color: countdownTheme.pillText,
+                            transition:
+                              'background-color 1000ms linear, border-color 1000ms linear, color 1000ms linear',
                           }}
                         >
                           <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
