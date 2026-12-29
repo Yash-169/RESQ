@@ -1,11 +1,4 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import {
-  APIProvider,
-  Map as GoogleMap,
-  RenderingType,
-  useMap,
-  useMapsLibrary,
-} from '@vis.gl/react-google-maps';
 import { signOut, type User } from 'firebase/auth';
 import {
   ArrowRight,
@@ -36,10 +29,8 @@ import {
   type SharedDriverDispatch,
 } from '../services/portalRole';
 import type { UserPrivateProfile } from '../services/userProfileService';
-import type { AmbulanceTierId, LatLngPoint } from '../types/dispatch';
+import type { AmbulanceTierId } from '../types/dispatch';
 import { BrandHeader } from './BrandHeader';
-import { DriverGlobeMap, type GlobeDispatchMarker } from './DriverGlobeMap';
-import { HtmlMapMarker } from './HtmlMapMarker';
 
 interface DriverDashboardScreenProps {
   user: User;
@@ -48,8 +39,6 @@ interface DriverDashboardScreenProps {
 }
 
 type DriverTab = 'requests' | 'trips';
-
-const DRIVER_UNIT_COORDS: LatLngPoint = { lat: 18.5204, lng: 73.8567 };
 
 const DRIVER_COCKPIT_STYLES = `
 @keyframes resqDriverCountdown {
@@ -252,86 +241,32 @@ const TRIP_STEPS: ReadonlyArray<{
   },
 ];
 
-function createStandbyQueue(): SharedDriverDispatch[] {
-  const seed = Date.now().toString(36);
-  const now = Date.now();
-  return [
-    {
-      id: `dsp_standby_als_${seed}`,
-      uid: 'standby_demo',
-      tier: 'als',
-      unitCode: 'ALS-04',
-      vehiclePlate: 'MH 01 EM 4092',
-      pickupLabel: 'Gate 3, Lotus Business Park, Andheri West',
-      pickupLat: 19.1364,
-      pickupLng: 72.8296,
-      hospitalName: 'Kokilaben Dhirubhai Ambani Hospital',
-      hospitalAddress: 'Rao Saheb Achutrao Patwardhan Marg, Four Bungalows',
-      patientName: 'Aarav Mehta',
-      patientPhone: '+91 9820411290',
-      bloodGroup: 'O+',
-      emergencyContact: 'Neha Mehta',
-      distanceKm: 1.8,
-      etaMinutes: 5,
-      fareAmount: 2400,
-      fareLabel: '₹2,400',
-      status: 'searching',
-      driverAccepted: false,
-      driverSkipped: false,
-      createdAtMs: now,
-      isSimulated: true,
-    },
-    {
-      id: `dsp_standby_icu_${seed}`,
-      uid: 'standby_demo',
-      tier: 'icu',
-      unitCode: 'ALS-04',
-      vehiclePlate: 'MH 01 EM 4092',
-      pickupLabel: 'Lane 7, Koregaon Park, Pune',
-      pickupLat: 18.5362,
-      pickupLng: 73.8939,
-      hospitalName: 'Ruby Hall Clinic',
-      hospitalAddress: '40 Sassoon Road, Sangamvadi, Pune',
-      patientName: 'Priya Kulkarni',
-      patientPhone: '+91 9823011482',
-      bloodGroup: 'B+',
-      emergencyContact: 'Siddharth Kulkarni',
-      distanceKm: 3.1,
-      etaMinutes: 8,
-      fareAmount: 4200,
-      fareLabel: '₹4,200',
-      status: 'searching',
-      driverAccepted: false,
-      driverSkipped: false,
-      createdAtMs: now + 1,
-      isSimulated: true,
-    },
-    {
-      id: `dsp_standby_bls_${seed}`,
-      uid: 'standby_demo',
-      tier: 'bls',
-      unitCode: 'ALS-04',
-      vehiclePlate: 'MH 01 EM 4092',
-      pickupLabel: '100 Feet Road, Indiranagar, Bengaluru',
-      pickupLat: 12.9784,
-      pickupLng: 77.6408,
-      hospitalName: 'Manipal Hospital Old Airport Road',
-      hospitalAddress: '98 HAL Old Airport Road, Bengaluru',
-      patientName: 'Rohan Nair',
-      patientPhone: '+91 9845019283',
-      bloodGroup: 'A+',
-      emergencyContact: 'Meera Nair',
-      distanceKm: 1.4,
-      etaMinutes: 4,
-      fareAmount: 1200,
-      fareLabel: '₹1,200',
-      status: 'searching',
-      driverAccepted: false,
-      driverSkipped: false,
-      createdAtMs: now + 2,
-      isSimulated: true,
-    },
-  ];
+function createSampleStandbyRequest(): SharedDriverDispatch {
+  return {
+    id: `dsp_standby_${Date.now().toString(36)}`,
+    uid: 'standby_demo',
+    tier: 'als',
+    unitCode: 'ALS-04',
+    vehiclePlate: 'MH 01 EM 4092',
+    pickupLabel: 'Gate 3, Lotus Business Park, Andheri West',
+    pickupLat: 19.1364,
+    pickupLng: 72.8296,
+    hospitalName: 'Kokilaben Dhirubhai Ambani Hospital',
+    hospitalAddress: 'Rao Saheb Achutrao Patwardhan Marg, Four Bungalows',
+    patientName: 'Aarav Mehta',
+    patientPhone: '+91 9820411290',
+    bloodGroup: 'O+',
+    emergencyContact: 'Neha Mehta',
+    distanceKm: 1.8,
+    etaMinutes: 5,
+    fareAmount: 2400,
+    fareLabel: '₹2,400',
+    status: 'searching',
+    driverAccepted: false,
+    driverSkipped: false,
+    createdAtMs: Date.now(),
+    isSimulated: true,
+  };
 }
 
 function formatClockTime(ms: number): string {
@@ -350,328 +285,6 @@ function sanitizeTelHref(rawPhone: string): string {
   return digits.length >= 6 ? `tel:${digits}` : 'tel:112';
 }
 
-function buildGoogleMapsNavUrl(trip: SharedDriverDispatch, stepIndex: number): string {
-  const target =
-    stepIndex < 3
-      ? `${trip.pickupLat},${trip.pickupLng}`
-      : `${trip.hospitalName}${trip.hospitalAddress ? `, ${trip.hospitalAddress}` : ''}`;
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(target)}&travelmode=driving`;
-}
-
-// Lightweight Google Maps street polyline renderer (strictly #38BDF8 electric blue, zero pink/orange)
-const DriverStreetPolyline: React.FC<{
-  origin: LatLngPoint;
-  destination: LatLngPoint;
-}> = ({ origin, destination }) => {
-  const map = useMap();
-  const routesLib = useMapsLibrary('routes');
-  const polyRef = useRef<google.maps.Polyline | null>(null);
-
-  useEffect(() => {
-    if (!map || !routesLib) return;
-    let cancelled = false;
-
-    const service = new routesLib.DirectionsService();
-    service.route(
-      {
-        origin,
-        destination,
-        travelMode: google.maps.TravelMode.DRIVING,
-      },
-      (result, status) => {
-        if (cancelled) return;
-        if (polyRef.current) {
-          polyRef.current.setMap(null);
-          polyRef.current = null;
-        }
-        const route = result?.routes?.[0];
-        if (status === google.maps.DirectionsStatus.OK && route) {
-          const path = route.overview_path ?? [];
-          polyRef.current = new google.maps.Polyline({
-            path,
-            strokeColor: '#38BDF8',
-            strokeOpacity: 0.94,
-            strokeWeight: 4.5,
-            map,
-          });
-          if (route.bounds) {
-            map.fitBounds(route.bounds, { top: 44, bottom: 56, left: 32, right: 32 });
-          }
-        } else {
-          // Straight fallback segment if Directions quota is unavailable
-          polyRef.current = new google.maps.Polyline({
-            path: [origin, destination],
-            strokeColor: '#38BDF8',
-            strokeOpacity: 0.8,
-            strokeWeight: 3.5,
-            map,
-          });
-          const bounds = new google.maps.LatLngBounds();
-          bounds.extend(origin);
-          bounds.extend(destination);
-          map.fitBounds(bounds, { top: 48, bottom: 58, left: 36, right: 36 });
-        }
-      }
-    );
-
-    return () => {
-      cancelled = true;
-      if (polyRef.current) {
-        polyRef.current.setMap(null);
-        polyRef.current = null;
-      }
-    };
-  }, [map, routesLib, origin.lat, origin.lng, destination.lat, destination.lng]);
-
-  return null;
-};
-
-interface DriverStreetMapCardProps {
-  trip: SharedDriverDispatch;
-  stepIndex: number;
-  unitCode: string;
-}
-
-const DriverStreetMapCard: React.FC<DriverStreetMapCardProps> = ({
-  trip,
-  stepIndex,
-  unitCode,
-}) => {
-  const mapGlowFilterId = useId();
-  const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
-  const targetPoint: LatLngPoint = useMemo(
-    () => ({
-      lat: trip.pickupLat,
-      lng: trip.pickupLng,
-    }),
-    [trip.pickupLat, trip.pickupLng]
-  );
-
-  // Offset unit origin slightly nearby on street level when destination is Mumbai/Bengaluru/Pune
-  const unitStreetOrigin: LatLngPoint = useMemo(
-    () => ({
-      lat: trip.pickupLat - 0.012,
-      lng: trip.pickupLng - 0.011,
-    }),
-    [trip.pickupLat, trip.pickupLng]
-  );
-
-  const navUrl = useMemo(() => buildGoogleMapsNavUrl(trip, stepIndex), [trip, stepIndex]);
-
-  return (
-    <section
-      aria-label="Live street-level Google Maps route preview"
-      className="resq-fade-up lg:col-span-6 rounded-[26px] p-[4px]"
-      style={{
-        background:
-          'linear-gradient(145deg, rgba(255,255,255,0.58) 0%, rgba(30,41,59,0.18) 44%, rgba(15,23,42,0.34) 100%)',
-        backdropFilter: 'blur(10px)',
-        WebkitBackdropFilter: 'blur(10px)',
-        border: '1px solid rgba(255,255,255,0.62)',
-        boxShadow:
-          '0 14px 32px -10px rgba(15,23,42,0.28), inset 0 1px 0 rgba(255,255,255,0.7)',
-      }}
-    >
-      <div className="relative overflow-hidden rounded-[22px] bg-[#0D1117] p-[2px]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{ opacity: 0.55 }}
-        >
-          <div
-            className="resq-driver-prism-spin"
-            style={{
-              position: 'absolute',
-              left: '50%',
-              top: '50%',
-              width: '155%',
-              minWidth: '520px',
-              aspectRatio: '1 / 1',
-              background: DRIVER_MAP_PRISM_GRADIENT,
-            }}
-          />
-        </div>
-
-        <div
-          className="relative z-10 overflow-hidden rounded-[20px] bg-[#080A0E] text-white"
-          style={{
-            boxShadow:
-              'inset 0 0 0 1px rgba(255,255,255,0.12), inset 0 1px 0 rgba(255,255,255,0.2)',
-          }}
-        >
-          {/* Street-Level Map Viewport */}
-          <div className="relative h-[220px] sm:h-[250px] w-full overflow-hidden">
-            {googleMapsApiKey ? (
-              <APIProvider
-                apiKey={googleMapsApiKey}
-                libraries={['routes']}
-                language="en"
-                region="IN"
-              >
-                <GoogleMap
-                  defaultCenter={targetPoint}
-                  defaultZoom={14}
-                  colorScheme="DARK"
-                  renderingType={RenderingType.RASTER}
-                  gestureHandling="greedy"
-                  disableDefaultUI={true}
-                  clickableIcons={false}
-                  backgroundColor="#07090E"
-                  internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-                  style={{ width: '100%', height: '100%', backgroundColor: '#07090E' }}
-                >
-                  <DriverStreetPolyline
-                    origin={unitStreetOrigin}
-                    destination={targetPoint}
-                  />
-                  <HtmlMapMarker position={unitStreetOrigin} zIndex={90}>
-                    <div className="flex items-center gap-1 rounded-full border border-white/40 bg-[#0B0F17]/95 px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
-                      <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-                      <span>{unitCode}</span>
-                    </div>
-                  </HtmlMapMarker>
-                  <HtmlMapMarker position={targetPoint} zIndex={100}>
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E11920]/25">
-                      <div className="h-3 w-3 rounded-full border-2 border-white bg-[#E11920] shadow-md" />
-                    </div>
-                  </HtmlMapMarker>
-                </GoogleMap>
-              </APIProvider>
-            ) : (
-              /* Crisp Street-Level Tactical SVG Fallback when Maps key is not present */
-              <svg
-                viewBox="0 0 360 150"
-                preserveAspectRatio="xMidYMid slice"
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full"
-              >
-                <defs>
-                  <filter
-                    id={mapGlowFilterId}
-                    filterUnits="userSpaceOnUse"
-                    x="-40"
-                    y="-40"
-                    width="440"
-                    height="230"
-                  >
-                    <feGaussianBlur stdDeviation="1.4" />
-                  </filter>
-                </defs>
-                <rect width="360" height="150" fill="#07090E" />
-                {DARK_CITY_BLOCKS.map((block, idx) => (
-                  <rect
-                    key={idx}
-                    x={block.x}
-                    y={block.y}
-                    width={block.w}
-                    height={block.h}
-                    rx="2"
-                    fill={block.fill}
-                  />
-                ))}
-                <path
-                  d="M 52 108 Q 145 96 196 64 T 308 42"
-                  fill="none"
-                  stroke="#38BDF8"
-                  strokeWidth="7.5"
-                  strokeOpacity="0.25"
-                  strokeLinecap="round"
-                  filter={`url(#${mapGlowFilterId})`}
-                />
-                <path
-                  d="M 52 108 Q 145 96 196 64 T 308 42"
-                  fill="none"
-                  stroke="#38BDF8"
-                  strokeWidth="3.2"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M 52 108 Q 145 96 196 64 T 308 42"
-                  fill="none"
-                  stroke="#E0F2FE"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  pathLength={100}
-                  strokeDasharray="16 84"
-                  className="resq-driver-route-pulse"
-                />
-                {(() => {
-                  const markerCoords = [
-                    { x: 64, y: 106 },
-                    { x: 162, y: 80 },
-                    { x: 224, y: 54 },
-                    { x: 284, y: 45 },
-                  ][stepIndex] ?? { x: 64, y: 106 };
-                  return (
-                    <g transform={`translate(${markerCoords.x}, ${markerCoords.y})`}>
-                      <circle r="14" fill="rgba(225,25,32,0.3)" />
-                      <circle
-                        r="7"
-                        fill="#E11920"
-                        stroke="#FFFFFF"
-                        strokeWidth="2.2"
-                      />
-                    </g>
-                  );
-                })()}
-                <g transform="translate(308, 42)">
-                  <circle r="11" fill="rgba(56,189,248,0.26)" />
-                  <circle
-                    r="5.5"
-                    fill="#38BDF8"
-                    stroke="#FFFFFF"
-                    strokeWidth="2"
-                  />
-                </g>
-              </svg>
-            )}
-
-            {/* Top HUD Pills */}
-            <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/75 px-3 py-1 text-[12px] font-semibold text-sky-300 backdrop-blur-sm">
-                <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="tabular-nums">
-                  {trip.distanceKm} km · {trip.etaMinutes} min
-                </span>
-              </span>
-              <span className="rounded-full border border-white/15 bg-black/75 px-3 py-1 text-[12px] font-bold tabular-nums text-white backdrop-blur-sm">
-                {trip.fareLabel}
-              </span>
-            </div>
-
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#080A0E] via-[#080A0E]/65 to-transparent"
-            />
-          </div>
-
-          {/* Street Target Footer + One-Tap Open in Google Maps Navigation */}
-          <div className="relative z-20 flex flex-col gap-3 border-t border-white/10 bg-[#080A0E] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                {stepIndex < 3 ? 'Street pickup target' : 'Hospital drop-off'}
-              </p>
-              <p className="truncate text-[14.5px] font-bold text-white">
-                {stepIndex < 3 ? trip.pickupLabel : trip.hospitalName}
-              </p>
-            </div>
-
-            <a
-              href={navUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[13px] font-bold text-[#0F172A] shadow-md transition-transform hover:bg-slate-100 active:scale-[0.97] whitespace-nowrap"
-            >
-              <span>Open in Google Maps</span>
-              <ExternalLink className="h-4 w-4 text-[#059669]" aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-};
-
 export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   user,
   profile,
@@ -682,8 +295,9 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   const [sharedDispatches, setSharedDispatches] = useState<SharedDriverDispatch[]>(
     () => getSharedDriverDispatches()
   );
-  const [standbyQueue, setStandbyQueue] = useState<SharedDriverDispatch[]>([]);
-  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [standbyRequest, setStandbyRequest] = useState<SharedDriverDispatch | null>(
+    null
+  );
   const [completedTrips, setCompletedTrips] = useState<CompletedDriverTrip[]>(() =>
     getDriverCompletedTrips()
   );
@@ -692,6 +306,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const mainScrollRef = useRef<HTMLElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const mapGlowFilterId = useId();
 
   const unitCode = 'ALS-04';
   const vehiclePlate = 'MH 01 EM 4092';
@@ -727,50 +342,38 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         d.driverStage !== 'completed'
     );
     if (liveAccepted) return liveAccepted;
-    const standbyAccepted = standbyQueue.find(
-      (d) => d.driverAccepted && d.driverStage !== 'completed'
-    );
-    return standbyAccepted ?? null;
-  }, [sharedDispatches, standbyQueue]);
+    if (
+      standbyRequest &&
+      standbyRequest.driverAccepted &&
+      standbyRequest.driverStage !== 'completed'
+    ) {
+      return standbyRequest;
+    }
+    return null;
+  }, [sharedDispatches, standbyRequest]);
 
-  // All non-skipped pending requests available on the 3D Globe Radar
-  const availableRequests = useMemo(() => {
-    if (!isOnline || activeTrip) return [];
-    const livePending = sharedDispatches.filter(
+  // Derive next incoming request waiting for driver acceptance (real user requests first)
+  const incomingRequest = useMemo(() => {
+    if (!isOnline || activeTrip) return null;
+    const livePending = sharedDispatches.find(
       (d) =>
         !d.driverAccepted &&
         !d.driverSkipped &&
         d.status !== 'completed' &&
         d.status !== 'cancelled'
     );
-    const standbyPending = standbyQueue.filter(
-      (d) => !d.driverAccepted && !d.driverSkipped
-    );
-    return [...livePending, ...standbyPending];
-  }, [activeTrip, isOnline, sharedDispatches, standbyQueue]);
-
-  // Currently focused incoming request card (respects globe pill selection)
-  const incomingRequest = useMemo(() => {
-    if (availableRequests.length === 0) return null;
-    if (selectedRequestId) {
-      const matched = availableRequests.find((r) => r.id === selectedRequestId);
-      if (matched) return matched;
+    if (livePending) return livePending;
+    if (
+      standbyRequest &&
+      !standbyRequest.driverAccepted &&
+      !standbyRequest.driverSkipped
+    ) {
+      return standbyRequest;
     }
-    return availableRequests[0];
-  }, [availableRequests, selectedRequestId]);
+    return null;
+  }, [activeTrip, isOnline, sharedDispatches, standbyRequest]);
 
-  // Keep selectedRequestId synchronized with available queue
-  useEffect(() => {
-    if (availableRequests.length === 0) {
-      if (selectedRequestId !== null) setSelectedRequestId(null);
-      return;
-    }
-    if (!selectedRequestId || !availableRequests.some((r) => r.id === selectedRequestId)) {
-      setSelectedRequestId(availableRequests[0].id);
-    }
-  }, [availableRequests, selectedRequestId]);
-
-  // When Online with no real user request queued yet, surface nearby radar dispatches
+  // When Online with no real user request queued yet, gently surface a realistic dispatch card
   useEffect(() => {
     if (!isOnline || activeTrip) return;
     const hasPendingLive = sharedDispatches.some(
@@ -780,29 +383,14 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         d.status !== 'completed' &&
         d.status !== 'cancelled'
     );
-    if (hasPendingLive || standbyQueue.length > 0) return;
+    if (hasPendingLive || standbyRequest) return;
 
     const timer = window.setTimeout(() => {
-      setStandbyQueue(createStandbyQueue());
-    }, 550);
+      setStandbyRequest(createSampleStandbyRequest());
+    }, 650);
 
     return () => window.clearTimeout(timer);
-  }, [activeTrip, isOnline, sharedDispatches, standbyQueue.length]);
-
-  const globeMarkers: GlobeDispatchMarker[] = useMemo(
-    () =>
-      availableRequests.map((req) => ({
-        id: req.id,
-        lat: req.pickupLat,
-        lng: req.pickupLng,
-        tier: req.tier,
-        fareLabel: req.fareLabel,
-        etaMinutes: req.etaMinutes,
-        title: req.pickupLabel,
-        isLive: !req.isSimulated,
-      })),
-    [availableRequests]
-  );
+  }, [activeTrip, isOnline, sharedDispatches, standbyRequest]);
 
   const showToastMessage = useCallback((msg: string) => {
     setTripToast(msg);
@@ -819,8 +407,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     setIsOnline((prev) => {
       const next = !prev;
       if (!next && !activeTrip) {
-        setStandbyQueue([]);
-        setSelectedRequestId(null);
+        setStandbyRequest(null);
       }
       return next;
     });
@@ -828,18 +415,12 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
   const handleAcceptDispatch = (req: SharedDriverDispatch) => {
     if (req.isSimulated) {
-      setStandbyQueue((prev) =>
-        prev.map((item) =>
-          item.id === req.id
-            ? {
-                ...item,
-                status: 'assigned',
-                driverAccepted: true,
-                driverStage: 'accepted',
-              }
-            : item
-        )
-      );
+      setStandbyRequest({
+        ...req,
+        status: 'assigned',
+        driverAccepted: true,
+        driverStage: 'accepted',
+      });
       return;
     }
 
@@ -863,11 +444,10 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
   const handleSkipDispatch = (req: SharedDriverDispatch) => {
     if (req.isSimulated) {
-      setStandbyQueue((prev) =>
-        prev.map((item) =>
-          item.id === req.id ? { ...item, driverSkipped: true } : item
-        )
-      );
+      setStandbyRequest({
+        ...req,
+        driverSkipped: true,
+      });
       return;
     }
     const updatedList = updateSharedDriverDispatch(req.id, (prev) => ({
@@ -899,7 +479,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
       setCompletedTrips(recordDriverCompletedTrip(completedRecord));
 
       if (trip.isSimulated) {
-        setStandbyQueue((prev) => prev.filter((item) => item.id !== trip.id));
+        setStandbyRequest(null);
       } else {
         const updatedList = updateSharedDriverDispatch(trip.id, (prev) => ({
           ...prev,
@@ -928,17 +508,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
           : 'assigned';
 
     if (trip.isSimulated) {
-      setStandbyQueue((prev) =>
-        prev.map((item) =>
-          item.id === trip.id
-            ? {
-                ...item,
-                status: mappedFirestoreStatus,
-                driverStage: nextStage,
-              }
-            : item
-        )
-      );
+      setStandbyRequest({
+        ...trip,
+        status: mappedFirestoreStatus,
+        driverStage: nextStage,
+      });
     } else {
       const updatedList = updateSharedDriverDispatch(trip.id, (prev) => ({
         ...prev,
@@ -1003,6 +577,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
           className="h-full w-full"
           xmlns="http://www.w3.org/2000/svg"
         >
+          {/* Subtle architectural city block footprints */}
           <g fill="rgba(15, 23, 42, 0.042)" stroke="rgba(255, 255, 255, 0.28)" strokeWidth="1">
             <rect x="34" y="42" width="118" height="72" rx="10" />
             <rect x="174" y="34" width="142" height="80" rx="10" />
@@ -1036,11 +611,13 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
             <rect x="832" y="416" width="148" height="88" rx="10" />
           </g>
 
+          {/* Subtle green campus / park footprints */}
           <g fill="rgba(5, 150, 105, 0.045)">
             <rect x="352" y="156" width="92" height="78" rx="10" />
             <rect x="840" y="284" width="132" height="90" rx="10" />
           </g>
 
+          {/* Arterial road corridors (soft translucent white + faint slate edge) */}
           <g fill="none" strokeLinecap="round">
             <path
               d="M0 132H1200M0 260H1200M0 398H1200"
@@ -1063,6 +640,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
               stroke="rgba(15, 23, 42, 0.05)"
               strokeWidth="1"
             />
+            {/* Diagonal expressway corridor */}
             <path
               d="M-40 330 Q 420 268 740 162 T 1240 88"
               stroke="rgba(56, 189, 248, 0.16)"
@@ -1070,6 +648,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
             />
           </g>
 
+          {/* Subtle drifting traffic / telemetry route dots */}
           <g>
             <circle
               cx="236"
@@ -1096,6 +675,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
             />
           </g>
 
+          {/* Gentle ALS-04 radar ping node on the city grid */}
           <g transform="translate(818, 132)">
             <circle r="34" fill="rgba(225, 25, 32, 0.05)" />
             <circle
@@ -1191,7 +771,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         </header>
 
         {/* Main Content Body */}
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3.5 px-4 pt-3 pb-6 sm:px-6">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-3.5 pb-6 sm:px-6">
           {tripToast && (
             <div
               role="status"
@@ -1204,14 +784,182 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
           {activeTab === 'requests' ? (
             <>
-              {/* Active Trip State — Seamless Street-Level Google Maps + Step Progression */}
+              {/* Active Trip State */}
               {activeTrip && activeStepMeta ? (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-                  <DriverStreetMapCard
-                    trip={activeTrip}
-                    stepIndex={activeStepMeta.index}
-                    unitCode={unitCode}
-                  />
+                  {/* Left Column (Desktop) / Top (Mobile): Double-Stepped Smoked-Glass Live Map Preview */}
+                  <section
+                    aria-label="Live trip route preview"
+                    className="lg:col-span-6 rounded-[26px] p-[4px]"
+                    style={{
+                      background:
+                        'linear-gradient(145deg, rgba(255,255,255,0.58) 0%, rgba(30,41,59,0.18) 44%, rgba(15,23,42,0.34) 100%)',
+                      backdropFilter: 'blur(10px)',
+                      WebkitBackdropFilter: 'blur(10px)',
+                      border: '1px solid rgba(255,255,255,0.62)',
+                      boxShadow:
+                        '0 14px 32px -10px rgba(15,23,42,0.28), inset 0 1px 0 rgba(255,255,255,0.7)',
+                    }}
+                  >
+                    <div className="relative overflow-hidden rounded-[22px] bg-[#0D1117] p-[2px]">
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0"
+                        style={{ opacity: 0.55 }}
+                      >
+                        <div
+                          className="resq-driver-prism-spin"
+                          style={{
+                            position: 'absolute',
+                            left: '50%',
+                            top: '50%',
+                            width: '155%',
+                            minWidth: '520px',
+                            aspectRatio: '1 / 1',
+                            background: DRIVER_MAP_PRISM_GRADIENT,
+                          }}
+                        />
+                      </div>
+
+                      <div
+                        className="relative z-10 overflow-hidden rounded-[20px] bg-[#080A0E] p-4 text-white"
+                        style={{
+                          boxShadow:
+                            'inset 0 0 0 1px rgba(255,255,255,0.12), inset 0 1px 0 rgba(255,255,255,0.2)',
+                        }}
+                      >
+                        <svg
+                          viewBox="0 0 360 150"
+                          preserveAspectRatio="xMidYMid slice"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 h-full w-full"
+                        >
+                          <defs>
+                            <filter
+                              id={mapGlowFilterId}
+                              filterUnits="userSpaceOnUse"
+                              x="-40"
+                              y="-40"
+                              width="440"
+                              height="230"
+                            >
+                              <feGaussianBlur stdDeviation="1.4" />
+                            </filter>
+                          </defs>
+                          <rect width="360" height="150" fill="#07090E" />
+                          {DARK_CITY_BLOCKS.map((block, idx) => (
+                            <rect
+                              key={idx}
+                              x={block.x}
+                              y={block.y}
+                              width={block.w}
+                              height={block.h}
+                              rx="2"
+                              fill={block.fill}
+                            />
+                          ))}
+                          {/* Subtle electric blue tactical route + light pulse */}
+                          <path
+                            d="M 52 108 Q 145 96 196 64 T 308 42"
+                            fill="none"
+                            stroke="#38BDF8"
+                            strokeWidth="7.5"
+                            strokeOpacity="0.25"
+                            strokeLinecap="round"
+                            filter={`url(#${mapGlowFilterId})`}
+                          />
+                          <path
+                            d="M 52 108 Q 145 96 196 64 T 308 42"
+                            fill="none"
+                            stroke="#38BDF8"
+                            strokeWidth="3.2"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M 52 108 Q 145 96 196 64 T 308 42"
+                            fill="none"
+                            stroke="#E0F2FE"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            pathLength={100}
+                            strokeDasharray="16 84"
+                            className="resq-driver-route-pulse"
+                          />
+                          {/* Unit Pin moving across step progress */}
+                          {(() => {
+                            const markerCoords = [
+                              { x: 64, y: 106 },
+                              { x: 162, y: 80 },
+                              { x: 224, y: 54 },
+                              { x: 284, y: 45 },
+                            ][activeStepMeta.index] ?? { x: 64, y: 106 };
+                            return (
+                              <g transform={`translate(${markerCoords.x}, ${markerCoords.y})`}>
+                                <circle r="14" fill="rgba(225,25,32,0.3)" />
+                                <circle
+                                  r="7"
+                                  fill="#E11920"
+                                  stroke="#FFFFFF"
+                                  strokeWidth="2.2"
+                                />
+                              </g>
+                            );
+                          })()}
+                          {/* Destination Pin */}
+                          <g transform="translate(308, 42)">
+                            <circle r="11" fill="rgba(56,189,248,0.26)" />
+                            <circle
+                              r="5.5"
+                              fill="#38BDF8"
+                              stroke="#FFFFFF"
+                              strokeWidth="2"
+                            />
+                          </g>
+                        </svg>
+
+                        <div className="relative z-10 flex min-h-[148px] flex-col justify-between">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1 text-[12px] font-semibold text-sky-300 backdrop-blur-sm">
+                              <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span className="tabular-nums">
+                                {activeTrip.distanceKm} km · {activeTrip.etaMinutes} min
+                              </span>
+                            </span>
+                            <span className="rounded-full border border-white/15 bg-black/70 px-3 py-1 text-[12px] font-bold tabular-nums text-white backdrop-blur-sm">
+                              {activeTrip.fareLabel}
+                            </span>
+                          </div>
+
+                          <div className="mt-10 flex items-end justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-300">
+                                {activeStepMeta.index < 3 ? 'Pickup target' : 'Hospital drop-off'}
+                              </p>
+                              <p className="truncate text-[15px] font-bold text-white">
+                                {activeStepMeta.index < 3
+                                  ? activeTrip.pickupLabel
+                                  : activeTrip.hospitalName}
+                              </p>
+                            </div>
+
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                                activeStepMeta.index < 3
+                                  ? `${activeTrip.pickupLat},${activeTrip.pickupLng}`
+                                  : activeTrip.hospitalName
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 text-[12.5px] font-bold text-[#0F172A] shadow-md transition-transform active:scale-[0.97] whitespace-nowrap"
+                            >
+                              <span>Open Maps</span>
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
 
                   {/* Right Column (Desktop) / Bottom (Mobile): Frosted Active Trip Controls */}
                   <section
@@ -1239,6 +987,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         </span>
                       </div>
 
+                      {/* 4-Step Progress Bar */}
                       <div aria-hidden="true" className="mt-3 grid grid-cols-4 gap-1.5">
                         {TRIP_STEPS.map((stepItem, idx) => (
                           <div
@@ -1289,6 +1038,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                           </a>
                         </div>
 
+                        {/* Vertical mini-route connector */}
                         <div className="border-t border-slate-200/80 pt-3">
                           <div className="flex items-stretch gap-3">
                             <div className="flex flex-col items-center py-1" aria-hidden="true">
@@ -1354,6 +1104,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                   }}
                 >
                   <div className="rounded-[26px] bg-white/88 p-6 sm:p-8 backdrop-blur-xl">
+                    {/* Resting SVG Ambulance Silhouette + Concentric Radar Rings */}
                     <div className="flex items-center justify-between gap-4">
                       <div className="relative flex h-20 w-24 items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/90 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
                         <svg
@@ -1364,6 +1115,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         >
                           <circle cx="48" cy="34" r="30" stroke="rgba(15,23,42,0.07)" strokeWidth="1" />
                           <circle cx="48" cy="34" r="20" stroke="rgba(15,23,42,0.10)" strokeWidth="1" strokeDasharray="3 3" />
+                          {/* Resting Ambulance Unit Silhouette */}
                           <path
                             d="M16 40V27C16 24.8 17.8 23 20 23H53C55.2 23 57 24.8 57 27V44H18C16.9 44 16 43.1 16 42Z"
                             fill="#0F172A"
@@ -1376,13 +1128,16 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                             d="M60 32H67.5L71.2 37.5H60V32Z"
                             fill="#CBD5E1"
                           />
+                          {/* Roof Lightbar */}
                           <rect x="44" y="19.5" width="9" height="3.5" rx="1.75" fill="#E11920" />
+                          {/* Medical Cross */}
                           <path
                             d="M35.5 29V38M31 33.5H40"
                             stroke="#E11920"
                             strokeWidth="2.8"
                             strokeLinecap="round"
                           />
+                          {/* Wheels */}
                           <circle cx="29" cy="45.5" r="5.2" fill="#334155" stroke="#FFFFFF" strokeWidth="1.8" />
                           <circle cx="66" cy="45.5" r="5.2" fill="#334155" stroke="#FFFFFF" strokeWidth="1.8" />
                         </svg>
@@ -1439,247 +1194,231 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                     </button>
                   </div>
                 </section>
-              ) : (
-                /* Online & Browsing — Prominent 3D Globe Dispatch Radar + Floating Compact Frosted Card */
-                <div className="mx-auto flex w-full max-w-4xl flex-col gap-3.5 lg:grid lg:grid-cols-12 lg:items-start">
-                  <div className="lg:col-span-7">
-                    <DriverGlobeMap
-                      unitCode={unitCode}
-                      unitLocation={DRIVER_UNIT_COORDS}
-                      requests={globeMarkers}
-                      selectedRequestId={incomingRequest?.id ?? null}
-                      onSelectRequest={(id) => setSelectedRequestId(id)}
-                      isOnline={isOnline}
+              ) : incomingRequest ? (
+                /* Online — Hero Incoming Dispatch Card (Frosted Prism-Bordered Glass) */
+                <section
+                  aria-label="Incoming dispatch request"
+                  className="mx-auto w-full max-w-2xl rounded-[30px] p-[4px]"
+                  style={{
+                    background:
+                      'linear-gradient(155deg, rgba(225,25,32,0.34) 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)',
+                    border: '1px solid rgba(255,255,255,0.78)',
+                    boxShadow:
+                      '0 -6px 26px -10px rgba(225,25,32,0.28), 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)',
+                  }}
+                >
+                  <div className="relative overflow-hidden rounded-[26px] bg-white/92 backdrop-blur-xl">
+                    {/* Subtle red urgency ambient glow on top edge */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-20"
+                      style={{
+                        background:
+                          'radial-gradient(85% 100% at 50% 0%, rgba(225,25,32,0.11) 0%, transparent 100%)',
+                      }}
                     />
-                  </div>
 
-                  <div className="lg:col-span-5">
-                    {incomingRequest ? (
-                      <section
-                        aria-label="Incoming dispatch request"
-                        className="w-full rounded-[28px] p-[4px]"
+                    {/* Smooth 15-second top progress countdown bar */}
+                    <div
+                      aria-hidden="true"
+                      className="relative h-1.5 w-full overflow-hidden bg-slate-200/75"
+                    >
+                      <div
+                        key={incomingRequest.id}
+                        className="resq-driver-countdown-bar h-full w-full"
                         style={{
                           background:
-                            'linear-gradient(155deg, rgba(225,25,32,0.34) 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)',
-                          border: '1px solid rgba(255,255,255,0.78)',
-                          boxShadow:
-                            '0 -6px 24px -10px rgba(225,25,32,0.24), 0 20px 42px -14px rgba(15,23,42,0.22), inset 0 1px 0 rgba(255,255,255,0.88)',
+                            'linear-gradient(90deg, #B91C1C 0%, #E11920 65%, #EF4444 100%)',
                         }}
-                      >
-                        <div className="relative overflow-hidden rounded-[24px] bg-white/90 backdrop-blur-xl">
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-x-0 top-0 h-16"
-                            style={{
-                              background:
-                                'radial-gradient(85% 100% at 50% 0%, rgba(225,25,32,0.11) 0%, transparent 100%)',
-                            }}
-                          />
+                      />
+                    </div>
 
-                          {/* Smooth 15-second top freshness countdown bar */}
-                          <div
-                            aria-hidden="true"
-                            className="relative h-1.5 w-full overflow-hidden bg-slate-200/75"
+                    <div className="relative z-10 p-5 sm:p-7">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-3 py-1 text-[12px] font-bold ${
+                              TIER_BADGE_META[incomingRequest.tier].badgeClass
+                            }`}
                           >
-                            <div
-                              key={incomingRequest.id}
-                              className="resq-driver-countdown-bar h-full w-full"
-                              style={{
-                                background:
-                                  'linear-gradient(90deg, #B91C1C 0%, #E11920 65%, #EF4444 100%)',
-                              }}
+                            {TIER_BADGE_META[incomingRequest.tier].short}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50/90 px-2.5 py-0.5 text-[12px] font-bold text-[#B91C1C]">
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 rounded-full bg-[#E11920]"
                             />
-                          </div>
-
-                          <div className="relative z-10 p-4 sm:p-5">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold ${
-                                    TIER_BADGE_META[incomingRequest.tier].badgeClass
-                                  }`}
-                                >
-                                  {TIER_BADGE_META[incomingRequest.tier].short}
-                                </span>
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50/90 px-2.5 py-0.5 text-[11.5px] font-bold text-[#B91C1C]">
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-1.5 w-1.5 rounded-full bg-[#E11920]"
-                                  />
-                                  <span>
-                                    {incomingRequest.isSimulated
-                                      ? 'Nearby Request'
-                                      : 'Live Patient'}
-                                  </span>
-                                </span>
-                              </div>
-
-                              <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#64748B] tabular-nums">
-                                {availableRequests.length > 1
-                                  ? `${availableRequests.findIndex((r) => r.id === incomingRequest.id) + 1}/${availableRequests.length} active`
-                                  : `Unit ${unitCode}`}
-                              </span>
-                            </div>
-
-                            {/* Compact Recessed Metric Tiles: DISTANCE · ETA · FARE */}
-                            <div className="mt-3 grid grid-cols-3 gap-2">
-                              <div className="rounded-xl border border-slate-200/80 bg-slate-100/75 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
-                                  Distance
-                                </p>
-                                <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#0F172A]">
-                                  {incomingRequest.distanceKm} km
-                                </p>
-                              </div>
-
-                              <div className="rounded-xl border border-red-200/70 bg-red-50/75 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(225,25,32,0.06)]">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#991B1B]">
-                                  ETA
-                                </p>
-                                <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#E11920]">
-                                  {incomingRequest.etaMinutes} min
-                                </p>
-                              </div>
-
-                              <div className="rounded-xl border border-emerald-200/75 bg-emerald-50/75 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(5,150,105,0.06)]">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#065F46]">
-                                  Fare
-                                </p>
-                                <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#059669]">
-                                  {incomingRequest.fareLabel}
-                                </p>
-                              </div>
-                            </div>
-
-                            {/* Compact Pickup & Drop-off Vertical Mini-Route Connector */}
-                            <div className="mt-3.5 flex items-stretch gap-3">
-                              <div className="flex flex-col items-center py-1" aria-hidden="true">
-                                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E11920] ring-4 ring-red-500/15" />
-                                <span className="my-1 w-px flex-1 border-l-2 border-dotted border-slate-300" />
-                                <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-[#0F172A] ring-4 ring-slate-900/10" />
-                              </div>
-
-                              <div className="min-w-0 flex-1 space-y-2">
-                                <div>
-                                  <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
-                                    Pickup Location
-                                  </p>
-                                  <h2 className="mt-0.5 line-clamp-2 text-[16px] font-bold leading-snug text-[#0F172A]">
-                                    {incomingRequest.pickupLabel}
-                                  </h2>
-                                </div>
-
-                                <div>
-                                  <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
-                                    Drop-off Hospital
-                                  </p>
-                                  <p className="mt-0.5 truncate text-[13.5px] font-semibold text-[#334155]">
-                                    {incomingRequest.hospitalName}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Compact Patient Row + Emerald Circular Call Button (48x48) */}
-                            <div className="mt-3.5 flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-100/70 px-3.5 py-2.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
-                                  <UserCheck className="h-4.5 w-4.5" aria-hidden="true" />
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="truncate text-[14.5px] font-bold text-[#0F172A]">
-                                    {incomingRequest.patientName}
-                                  </p>
-                                  {incomingRequest.bloodGroup &&
-                                  incomingRequest.bloodGroup !== 'Unknown' ? (
-                                    <span className="mt-0.5 inline-flex items-center rounded-full border border-red-200/85 bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-[#B91C1C]">
-                                      Blood {incomingRequest.bloodGroup}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[12px] font-medium text-[#475569]">
-                                      Ready for pickup
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              <a
-                                href={sanitizeTelHref(incomingRequest.patientPhone)}
-                                aria-label={`Call ${incomingRequest.patientName}`}
-                                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
-                                style={{
-                                  background:
-                                    'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
-                                  boxShadow:
-                                    'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
-                                }}
-                              >
-                                <PhoneCall className="h-5 w-5" aria-hidden="true" />
-                              </a>
-                            </div>
-
-                            {/* Tactile Primary Accept + Frosted Skip Pill Underneath */}
-                            <div className="mt-4 flex flex-col gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleAcceptDispatch(incomingRequest)}
-                                className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl px-5 text-[15.5px] font-extrabold uppercase tracking-[0.06em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
-                                style={{
-                                  background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
-                                  boxShadow:
-                                    'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 26px -8px rgba(225,25,32,0.38), 0 6px 16px -4px rgba(15,23,42,0.32)',
-                                }}
-                              >
-                                <span>ACCEPT DISPATCH</span>
-                                <ArrowRight className="h-5 w-5 text-[#E11920]" aria-hidden="true" />
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleSkipDispatch(incomingRequest)}
-                                className="flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-white/70 px-5 text-[14px] font-semibold text-[#475569] backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0F172A] active:scale-[0.98] cursor-pointer"
-                              >
-                                Skip
-                              </button>
-                            </div>
-                          </div>
+                            <span>
+                              {incomingRequest.isSimulated
+                                ? 'Nearby Request'
+                                : 'Live Patient Request'}
+                            </span>
+                          </span>
                         </div>
-                      </section>
-                    ) : (
-                      /* Online — Waiting for Requests (Compact Frosted Card beside/below 3D Globe) */
-                      <section
-                        aria-label="Listening for dispatch requests"
-                        className="w-full rounded-[28px] p-[4px]"
-                        style={{
-                          background:
-                            'linear-gradient(145deg, rgba(255,255,255,0.78) 0%, rgba(148,163,184,0.26) 52%, rgba(255,255,255,0.62) 100%)',
-                          border: '1px solid rgba(255,255,255,0.75)',
-                          boxShadow:
-                            '0 16px 38px -14px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.85)',
-                        }}
-                      >
-                        <div className="rounded-[24px] bg-white/88 p-6 text-center backdrop-blur-xl">
-                          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200/80 bg-emerald-50/90 text-[#059669] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
-                            <Radio className="h-6 w-6" aria-hidden="true" />
-                          </div>
-                          <h2 className="mt-3.5 font-[family-name:var(--font-display)] text-[19px] font-bold text-[#0F172A]">
-                            Listening for nearby dispatches
-                          </h2>
-                          <p className="mt-1.5 text-[13.5px] text-[#475569]">
-                            Unit {unitCode} is online on the 3D radar. New patient requests will pin here automatically.
+
+                        <span className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#64748B] tabular-nums">
+                          Unit {unitCode}
+                        </span>
+                      </div>
+
+                      {/* Recessed Softly-Tinted Metric Tiles: DISTANCE · ETA · FARE */}
+                      <div className="mt-4 grid grid-cols-3 gap-2.5">
+                        <div className="rounded-2xl border border-slate-200/80 bg-slate-100/75 px-3 py-3 text-center shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
+                          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
+                            Distance
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => setStandbyQueue(createStandbyQueue())}
-                            className="mt-4 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-slate-200/90 bg-white/75 px-5 text-[14px] font-semibold text-[#0F172A] backdrop-blur-sm transition-colors hover:bg-white active:scale-[0.98] cursor-pointer"
-                          >
-                            <span>Refresh Nearby Queue</span>
-                          </button>
+                          <p className="mt-1 text-[18px] font-extrabold tabular-nums text-[#0F172A]">
+                            {incomingRequest.distanceKm} km
+                          </p>
                         </div>
-                      </section>
-                    )}
+
+                        <div className="rounded-2xl border border-red-200/70 bg-red-50/75 px-3 py-3 text-center shadow-[inset_0_1px_2px_rgba(225,25,32,0.06)]">
+                          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#991B1B]">
+                            ETA
+                          </p>
+                          <p className="mt-1 text-[18px] font-extrabold tabular-nums text-[#E11920]">
+                            {incomingRequest.etaMinutes} min
+                          </p>
+                        </div>
+
+                        <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/75 px-3 py-3 text-center shadow-[inset_0_1px_2px_rgba(5,150,105,0.06)]">
+                          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#065F46]">
+                            Fare
+                          </p>
+                          <p className="mt-1 text-[18px] font-extrabold tabular-nums text-[#059669]">
+                            {incomingRequest.fareLabel}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Pickup Location & Drop-off Hospital with vertical mini-route connector */}
+                      <div className="mt-5 flex items-stretch gap-3.5">
+                        <div className="flex flex-col items-center py-1.5" aria-hidden="true">
+                          <span className="h-3 w-3 shrink-0 rounded-full bg-[#E11920] ring-4 ring-red-500/15" />
+                          <span className="my-1.5 w-px flex-1 border-l-2 border-dotted border-slate-300" />
+                          <span className="h-3 w-3 shrink-0 rounded-[3px] bg-[#0F172A] ring-4 ring-slate-900/10" />
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-3">
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                              Pickup Location
+                            </p>
+                            <h2 className="mt-0.5 text-[18px] sm:text-[20px] font-bold leading-snug text-[#0F172A]">
+                              {incomingRequest.pickupLabel}
+                            </h2>
+                          </div>
+
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                              Drop-off Hospital
+                            </p>
+                            <p className="mt-0.5 text-[14.5px] font-semibold text-[#334155]">
+                              {incomingRequest.hospitalName}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Patient Row + Crisp Emerald-Gradient Circular Call Button (48x48) */}
+                      <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-100/70 px-4 py-3 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
+                            <UserCheck className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-[15.5px] font-bold text-[#0F172A]">
+                              {incomingRequest.patientName}
+                            </p>
+                            <div className="mt-0.5 flex items-center gap-1.5">
+                              {incomingRequest.bloodGroup &&
+                              incomingRequest.bloodGroup !== 'Unknown' ? (
+                                <span className="inline-flex items-center rounded-full border border-red-200/85 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#B91C1C]">
+                                  Blood {incomingRequest.bloodGroup}
+                                </span>
+                              ) : (
+                                <span className="text-[12.5px] font-medium text-[#475569]">
+                                  Patient ready for pickup
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <a
+                          href={sanitizeTelHref(incomingRequest.patientPhone)}
+                          aria-label={`Call ${incomingRequest.patientName}`}
+                          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
+                          style={{
+                            background:
+                              'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
+                            boxShadow:
+                              'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
+                          }}
+                        >
+                          <PhoneCall className="h-5 w-5" aria-hidden="true" />
+                        </a>
+                      </div>
+
+                      {/* Tactile Primary Accept + Frosted Skip Pill Underneath */}
+                      <div className="mt-5 flex flex-col gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleAcceptDispatch(incomingRequest)}
+                          className="flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[16px] font-extrabold uppercase tracking-[0.06em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
+                          style={{
+                            background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                            boxShadow:
+                              'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -8px rgba(225,25,32,0.38), 0 6px 16px -4px rgba(15,23,42,0.32)',
+                          }}
+                        >
+                          <span>ACCEPT DISPATCH</span>
+                          <ArrowRight className="h-5 w-5 text-[#E11920]" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleSkipDispatch(incomingRequest)}
+                          className="flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-white/70 px-5 text-[14.5px] font-semibold text-[#475569] backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0F172A] active:scale-[0.98] cursor-pointer"
+                        >
+                          Skip
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                </section>
+              ) : (
+                /* Online — Waiting for Requests (Double-Stepped Frosted Glass Card) */
+                <section
+                  aria-label="Listening for dispatch requests"
+                  className="mx-auto w-full max-w-2xl rounded-[30px] p-[4px]"
+                  style={{
+                    background:
+                      'linear-gradient(145deg, rgba(255,255,255,0.78) 0%, rgba(148,163,184,0.26) 52%, rgba(255,255,255,0.62) 100%)',
+                    border: '1px solid rgba(255,255,255,0.75)',
+                    boxShadow:
+                      '0 16px 38px -14px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.85)',
+                  }}
+                >
+                  <div className="rounded-[26px] bg-white/88 p-6 sm:p-8 text-center backdrop-blur-xl">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-200/80 bg-emerald-50/90 text-[#059669] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                      <Radio className="h-7 w-7" aria-hidden="true" />
+                    </div>
+                    <h2 className="mt-4 font-[family-name:var(--font-display)] text-[21px] font-bold text-[#0F172A]">
+                      Listening for nearby dispatches
+                    </h2>
+                    <p className="mt-1.5 text-[14px] text-[#475569]">
+                      Unit {unitCode} is online. New requests from patients or the dispatch grid will appear here right away.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setStandbyRequest(createSampleStandbyRequest())}
+                      className="mt-5 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-slate-200/90 bg-white/75 px-5 text-[14px] font-semibold text-[#0F172A] backdrop-blur-sm transition-colors hover:bg-white active:scale-[0.98] cursor-pointer"
+                    >
+                      <span>Refresh Nearby Queue</span>
+                    </button>
+                  </div>
+                </section>
               )}
             </>
           ) : (
