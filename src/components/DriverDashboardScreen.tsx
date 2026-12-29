@@ -31,6 +31,7 @@ import {
 } from '../services/portalRole';
 import type { UserPrivateProfile } from '../services/userProfileService';
 import type { AmbulanceTierId } from '../types/dispatch';
+import { AcceptDispatchTransition } from './AcceptDispatchTransition';
 import { BrandHeader } from './BrandHeader';
 
 interface DriverDashboardScreenProps {
@@ -559,12 +560,15 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   } | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+  const [pendingAcceptDispatch, setPendingAcceptDispatch] =
+    useState<SharedDriverDispatch | null>(null);
   const mainScrollRef = useRef<HTMLElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const swapTimerRef = useRef<number | null>(null);
   const enterTimerRef = useRef<number | null>(null);
   const lastPoolIndexRef = useRef<number | null>(null);
   const isAdvancingRef = useRef<boolean>(false);
+  const pendingAcceptRef = useRef<SharedDriverDispatch | null>(null);
   const mapGlowFilterId = useId();
 
   const unitCode = 'ALS-04';
@@ -751,14 +755,14 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     setSecondsLeft(REQUEST_COUNTDOWN_SECONDS);
   }, [incomingRequest?.id]);
 
-  // Real 15s -> 0s countdown timer
+  // Real 15s -> 0s countdown timer (paused while accept transition plays)
   useEffect(() => {
-    if (!incomingRequest || activeTrip || !isOnline) return;
+    if (!incomingRequest || activeTrip || !isOnline || pendingAcceptDispatch) return;
     const interval = window.setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [activeTrip, incomingRequest?.id, isOnline]);
+  }, [activeTrip, incomingRequest?.id, isOnline, pendingAcceptDispatch]);
 
   // Auto-cycle to next randomized request when timer reaches 0
   useEffect(() => {
@@ -767,13 +771,22 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
       incomingRequest &&
       !activeTrip &&
       isOnline &&
+      !pendingAcceptDispatch &&
       !isAdvancingRef.current
     ) {
       cycleToNextDispatch(incomingRequest);
     }
-  }, [activeTrip, cycleToNextDispatch, incomingRequest, isOnline, secondsLeft]);
+  }, [
+    activeTrip,
+    cycleToNextDispatch,
+    incomingRequest,
+    isOnline,
+    pendingAcceptDispatch,
+    secondsLeft,
+  ]);
 
   const handleToggleOnline = () => {
+    if (pendingAcceptRef.current) return;
     clearSwapTimers();
     setCardTransition('idle');
     setIsOnline((prev) => {
@@ -786,39 +799,62 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     });
   };
 
-  const handleAcceptDispatch = (req: SharedDriverDispatch) => {
-    clearSwapTimers();
-    setCardTransition('idle');
+  const commitAcceptedDispatch = useCallback(
+    (req: SharedDriverDispatch) => {
+      clearSwapTimers();
+      setCardTransition('idle');
 
-    if (req.isSimulated) {
-      setStandbyRequest({
-        ...req,
+      if (req.isSimulated) {
+        setStandbyRequest({
+          ...req,
+          status: 'assigned',
+          driverAccepted: true,
+          driverStage: 'accepted',
+        });
+        return;
+      }
+
+      const updatedList = updateSharedDriverDispatch(req.id, (prev) => ({
+        ...prev,
         status: 'assigned',
         driverAccepted: true,
+        driverSkipped: false,
         driverStage: 'accepted',
-      });
-      return;
-    }
+      }));
+      setSharedDispatches(updatedList);
 
-    const updatedList = updateSharedDriverDispatch(req.id, (prev) => ({
-      ...prev,
-      status: 'assigned',
-      driverAccepted: true,
-      driverSkipped: false,
-      driverStage: 'accepted',
-    }));
-    setSharedDispatches(updatedList);
+      if (req.uid === user.uid) {
+        updateDispatchLifecycle(user.uid, req.id, {
+          status: 'assigned',
+          unitCode,
+          vehiclePlate,
+        }).catch(() => {});
+      }
+    },
+    [clearSwapTimers, unitCode, user.uid, vehiclePlate]
+  );
 
-    if (req.uid === user.uid) {
-      updateDispatchLifecycle(user.uid, req.id, {
-        status: 'assigned',
-        unitCode,
-        vehiclePlate,
-      }).catch(() => {});
-    }
+  const handleAcceptDispatch = (req: SharedDriverDispatch) => {
+    if (pendingAcceptRef.current) return;
+    clearSwapTimers();
+    setCardTransition('idle');
+    pendingAcceptRef.current = req;
+    setPendingAcceptDispatch(req);
   };
 
+  const handleAcceptMidpointSwap = useCallback(() => {
+    const req = pendingAcceptRef.current;
+    if (!req) return;
+    commitAcceptedDispatch(req);
+  }, [commitAcceptedDispatch]);
+
+  const handleAcceptTransitionComplete = useCallback(() => {
+    pendingAcceptRef.current = null;
+    setPendingAcceptDispatch(null);
+  }, []);
+
   const handleSkipDispatch = (req: SharedDriverDispatch) => {
+    if (pendingAcceptRef.current) return;
     cycleToNextDispatch(req);
   };
 
@@ -1802,8 +1838,9 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       <div className="mt-3 flex flex-col gap-1.5">
                         <button
                           type="button"
+                          disabled={Boolean(pendingAcceptDispatch)}
                           onClick={() => handleAcceptDispatch(incomingRequest)}
-                          className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[15.5px] font-extrabold uppercase tracking-[0.06em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
+                          className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[15.5px] font-extrabold uppercase tracking-[0.06em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
                           style={{
                             background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
                             boxShadow:
@@ -1816,8 +1853,9 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
                         <button
                           type="button"
+                          disabled={Boolean(pendingAcceptDispatch)}
                           onClick={() => handleSkipDispatch(incomingRequest)}
-                          className="flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-white/70 px-5 text-[14px] font-semibold text-[#475569] backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0F172A] active:scale-[0.98] cursor-pointer"
+                          className="flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-white/70 px-5 text-[14px] font-semibold text-[#475569] backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0F172A] active:scale-[0.98] disabled:pointer-events-none cursor-pointer"
                         >
                           Skip
                         </button>
@@ -2072,6 +2110,13 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
           </nav>
         </div>
       </main>
+
+      {pendingAcceptDispatch && (
+        <AcceptDispatchTransition
+          onMidpointSwap={handleAcceptMidpointSwap}
+          onComplete={handleAcceptTransitionComplete}
+        />
+      )}
     </div>
   );
 };
