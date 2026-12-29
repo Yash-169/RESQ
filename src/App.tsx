@@ -5,6 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeScreen, type HomeSubView } from './components/HomeScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { PostLoginLoader } from './components/PostLoginLoader';
+import { ResqLaunchSequence } from './components/ResqLaunchSequence';
 import { ResqPinIntro } from './components/ResqPinIntro';
 import { auth } from './firebase';
 import {
@@ -33,6 +34,7 @@ export default function App() {
   const [profile, setProfile] = useState<UserPrivateProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [skippedOnboarding, setSkippedOnboarding] = useState(false);
+  const [launchComplete, setLaunchComplete] = useState(false);
   const [hasPlayedIntro, setHasPlayedIntro] = useState(false);
   const [portalRole, setPortalRole] = useState<PortalRole>(() =>
     readStoredPortalRole()
@@ -103,13 +105,26 @@ export default function App() {
   const showHomeScreen =
     isVerifiedSignedIn && !loadingProfile && (Boolean(profile) || skippedOnboarding);
 
+  const handleLaunchComplete = useCallback(() => {
+    setLaunchComplete(true);
+  }, []);
+
   const handleIntroComplete = useCallback(() => {
     setHasPlayedIntro(true);
   }, []);
 
   return (
     <ErrorBoundary>
-      {ready && !hasPlayedIntro && (
+      {!launchComplete && !hasPlayedIntro && (
+        <ResqLaunchSequence onComplete={handleLaunchComplete} />
+      )}
+      {!hasPlayedIntro && !launchComplete && ready && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[9998] bg-[#CFD8E3] bg-[linear-gradient(180deg,#CFD8E3_0%,#DDE4EE_55%,#C8D3E0_100%)]"
+        />
+      )}
+      {launchComplete && ready && !hasPlayedIntro && (
         <ResqPinIntro
           backdrop="slate-mist"
           speed="balanced"
