@@ -4,6 +4,10 @@ import { signOut } from 'firebase/auth';
 import { LogOut } from 'lucide-react';
 import { auth } from '../firebase';
 import {
+  portalRoleToProfileMode,
+  type PortalRole,
+} from '../services/portalRole';
+import {
   saveUserPrivateProfile,
   type BloodGroup,
   type UserPrivateProfile,
@@ -22,6 +26,7 @@ interface AuthenticatedProfileProps {
   user: User;
   profile: UserPrivateProfile | null;
   loadingProfile: boolean;
+  portalRole?: PortalRole;
   onProfileSaved: (saved: UserPrivateProfile) => void;
   onSkipOnboarding?: () => void;
 }
@@ -30,6 +35,7 @@ export const AuthenticatedProfile: React.FC<AuthenticatedProfileProps> = ({
   user,
   profile,
   loadingProfile,
+  portalRole = 'user',
   onProfileSaved,
   onSkipOnboarding,
 }) => {
@@ -103,7 +109,7 @@ export const AuthenticatedProfile: React.FC<AuthenticatedProfileProps> = ({
         email: user.email || '',
         countryCode,
         phoneNumber: cleanPhone,
-        profileMode: profile?.profileMode || 'patient',
+        profileMode: profile?.profileMode || portalRoleToProfileMode(portalRole),
         bloodGroup,
         emergencyContact: sanitizeText(emergencyContact, 80),
       };
@@ -315,7 +321,7 @@ export const AuthenticatedProfile: React.FC<AuthenticatedProfileProps> = ({
                   onClick={onSkipOnboarding}
                   className="h-11 flex-1 rounded-xl bg-[#1B1B1E] text-[14px] font-medium text-zinc-300 hover:bg-[#27272A] hover:text-white cursor-pointer"
                 >
-                  Skip to map
+                  {portalRole === 'driver' ? 'Continue to unit' : 'Skip to map'}
                 </button>
               )
             )}

@@ -20,6 +20,10 @@ import type {
   PickupLocationMeta,
 } from '../types/dispatch';
 import { sanitizeText } from '../utils/validation';
+import {
+  publishUserDispatchForDriver,
+  syncUserDispatchLifecycleForDriver,
+} from './portalRole';
 
 export const TIER_CATALOG: Record<AmbulanceTierId, AmbulanceTier> = {
   bls: {
@@ -169,7 +173,9 @@ export async function createDispatchRecord(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    return { ...payload, createdAtMs: Date.now() };
+    const createdRecord: DispatchRecord = { ...payload, createdAtMs: Date.now() };
+    publishUserDispatchForDriver(createdRecord);
+    return createdRecord;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -207,6 +213,10 @@ export async function updateDispatchLifecycle(
 
   try {
     await updateDoc(doc(db, 'users', uid, 'dispatches', dispatchId), updateBody);
+    syncUserDispatchLifecycleForDriver(dispatchId, {
+      status: patch.status,
+      etaSeconds: patch.etaSeconds,
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

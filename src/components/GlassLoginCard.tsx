@@ -1,26 +1,50 @@
 import React from 'react';
 import type { User } from 'firebase/auth';
+import type { PortalRole } from '../services/portalRole';
 import type { UserPrivateProfile } from '../services/userProfileService';
 import { AuthenticatedProfile } from './AuthenticatedProfile';
 import { LoginForm, type AuthViewMode } from './LoginForm';
 import { ResqPinLoaderMark } from './PostLoginLoader';
 
-const HEADER_COPY: Record<AuthViewMode, { title: string; subtitle: string }> = {
-  login: {
-    title: 'What’s your email?',
-    subtitle: 'Sign in to request emergency ambulance dispatch.',
+const HEADER_COPY: Record<
+  PortalRole,
+  Record<AuthViewMode, { title: string; subtitle: string }>
+> = {
+  user: {
+    login: {
+      title: 'What’s your email?',
+      subtitle: 'Sign in to request emergency ambulance dispatch.',
+    },
+    signup: {
+      title: 'Create your account',
+      subtitle: 'Save your mobile number for faster paramedic coordination.',
+    },
+    forgot: {
+      title: 'Reset password',
+      subtitle: 'We’ll send a reset link to your email address.',
+    },
+    'verify-email': {
+      title: 'Check your inbox',
+      subtitle: 'Confirm your email address to activate your account.',
+    },
   },
-  signup: {
-    title: 'Create your account',
-    subtitle: 'Save your mobile number for faster paramedic coordination.',
-  },
-  forgot: {
-    title: 'Reset password',
-    subtitle: 'We’ll send a reset link to your email address.',
-  },
-  'verify-email': {
-    title: 'Check your inbox',
-    subtitle: 'Confirm your email address to activate your account.',
+  driver: {
+    login: {
+      title: 'Driver sign in',
+      subtitle: 'Sign in to go online and accept live ambulance dispatches.',
+    },
+    signup: {
+      title: 'Register unit crew',
+      subtitle: 'Create your ambulance driver account to receive live requests.',
+    },
+    forgot: {
+      title: 'Reset password',
+      subtitle: 'We’ll send a reset link to your driver email address.',
+    },
+    'verify-email': {
+      title: 'Check your inbox',
+      subtitle: 'Confirm your email address to activate your driver portal.',
+    },
   },
 };
 
@@ -29,6 +53,7 @@ interface GlassLoginCardProps {
   currentUser: User | null;
   mode: AuthViewMode;
   onModeChange: (nextMode: AuthViewMode) => void;
+  portalRole: PortalRole;
   profile: UserPrivateProfile | null;
   loadingProfile: boolean;
   onProfileSaved: (saved: UserPrivateProfile) => void;
@@ -41,6 +66,7 @@ export const GlassLoginCard: React.FC<GlassLoginCardProps> = ({
   currentUser,
   mode,
   onModeChange,
+  portalRole,
   profile,
   loadingProfile,
   onProfileSaved,
@@ -70,6 +96,7 @@ export const GlassLoginCard: React.FC<GlassLoginCardProps> = ({
           user={currentUser}
           profile={profile}
           loadingProfile={loadingProfile}
+          portalRole={portalRole}
           onProfileSaved={onProfileSaved}
           onSkipOnboarding={onSkipOnboarding}
         />
@@ -77,9 +104,11 @@ export const GlassLoginCard: React.FC<GlassLoginCardProps> = ({
     );
   }
 
+  const copy = HEADER_COPY[portalRole][mode];
+
   return (
     <section
-      key={mode}
+      key={`${portalRole}-${mode}`}
       aria-labelledby="resq-login-heading"
       className="resq-fade-up w-full"
     >
@@ -88,16 +117,17 @@ export const GlassLoginCard: React.FC<GlassLoginCardProps> = ({
           id="resq-login-heading"
           className="font-[family-name:var(--font-display)] text-[24px] font-semibold tracking-tight text-white"
         >
-          {HEADER_COPY[mode].title}
+          {copy.title}
         </h1>
         <p className="mt-1.5 text-[14px] text-zinc-400">
-          {HEADER_COPY[mode].subtitle}
+          {copy.subtitle}
         </p>
       </div>
 
       <LoginForm
         mode={mode}
         onModeChange={onModeChange}
+        portalRole={portalRole}
         unverifiedUser={currentUser}
         onVerificationComplete={onVerificationComplete}
       />

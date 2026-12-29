@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import { DriverDashboardScreen } from './components/DriverDashboardScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeScreen, type HomeSubView } from './components/HomeScreen';
 import { LoginScreen } from './components/LoginScreen';
@@ -7,7 +8,16 @@ import { PostLoginLoader } from './components/PostLoginLoader';
 import { ResqPinIntro } from './components/ResqPinIntro';
 import { auth } from './firebase';
 import {
+  hasStoredPortalRole,
+  portalRoleToProfileMode,
+  profileModeToPortalRole,
+  readStoredPortalRole,
+  writeStoredPortalRole,
+  type PortalRole,
+} from './services/portalRole';
+import {
   fetchUserPrivateProfile,
+  saveUserPrivateProfile,
   type UserPrivateProfile,
 } from './services/userProfileService';
 import type { AmbulanceTierId } from './types/dispatch';
@@ -24,6 +34,9 @@ export default function App() {
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [skippedOnboarding, setSkippedOnboarding] = useState(false);
   const [hasPlayedIntro, setHasPlayedIntro] = useState(false);
+  const [portalRole, setPortalRole] = useState<PortalRole>(() =>
+    readStoredPortalRole()
+  );
   const [homeView, setHomeView] = useState<HomeSubView>('home');
   const [selectedTier, setSelectedTier] = useState<AmbulanceTierId>('als');
 
@@ -42,11 +55,21 @@ export default function App() {
     };
   }, []);
 
+  const handlePortalRoleChange = useCallback((nextRole: PortalRole) => {
+    setPortalRole(nextRole);
+    writeStoredPortalRole(nextRole);
+  }, []);
+
   const loadProfileForUser = async (user: User) => {
     setLoadingProfile(true);
     try {
       const fetched = await fetchUserPrivateProfile(user.uid);
       setProfile(fetched);
+      if (fetched && !hasStoredPortalRole()) {
+        const derivedRole = profileModeToPortalRole(fetched.profileMode);
+        setPortalRole(derivedRole);
+        writeStoredPortalRole(derivedRole);
+      }
     } catch (err) {
       console.error('Failed to load user profile:', err);
       setProfile(null);
@@ -131,23 +154,49 @@ export default function App() {
           {!ready ? (
             <PostLoginLoader />
           ) : showHomeScreen && currentUser ? (
-            <HomeScreen
-              user={currentUser}
-              profile={profile}
-              loadingProfile={loadingProfile}
-              onProfileSaved={(saved) => setProfile(saved)}
-              activeView={homeView}
-              onNavigate={setHomeView}
-              selectedTier={selectedTier}
-              onSelectTier={setSelectedTier}
-            />
+            portalRole === 'driver' ? (
+              <DriverDashboardScreen
+                user={currentUser}
+                profile={profile}
+                onSwitchToUserMode={() => {
+                  handlePortalRoleChange('user');
+                  setHomeView('home');
+                  if (profile && profile.profileMode !== 'patient') {
+                    const updatedProfile: UserPrivateProfile = {
+                      ...profile,
+                      profileMode: portalRoleToProfileMode('user'),
+                    };
+                    setProfile(updatedProfile);
+                    saveUserPrivateProfile(updatedProfile, true).catch(() => {});
+                  }
+                }}
+              />
+            ) : (
+              <HomeScreen
+                user={currentUser}
+                profile={profile}
+                loadingProfile={loadingProfile}
+                onProfileSaved={(saved) => setProfile(saved)}
+                activeView={homeView}
+                onNavigate={setHomeView}
+                selectedTier={selectedTier}
+                onSelectTier={setSelectedTier}
+              />
+            )
           ) : (
             <LoginScreen
               authReady={authReady}
               currentUser={currentUser}
               profile={profile}
               loadingProfile={loadingProfile}
-              onProfileSaved={(saved) => setProfile(saved)}
+              portalRole={portalRole}
+              onPortalRoleChange={handlePortalRoleChange}
+              onProfileSaved={(saved) => {
+                setProfile(saved);
+                if (saved.profileMode === 'responder') {
+                  handlePortalRoleChange('driver');
+                }
+              }}
               onSkipOnboarding={() => setSkippedOnboarding(true)}
               onVerificationComplete={async () => {
                 if (auth.currentUser && auth.currentUser.emailVerified) {

@@ -18,6 +18,10 @@ import {
   GOOGLE_CLIENT_ID,
   googleProvider,
 } from '../firebase';
+import {
+  portalRoleToProfileMode,
+  type PortalRole,
+} from '../services/portalRole';
 import { saveUserPrivateProfile } from '../services/userProfileService';
 import {
   loadGoogleIdentityServices,
@@ -37,6 +41,7 @@ export type AuthViewMode = 'login' | 'signup' | 'forgot' | 'verify-email';
 interface LoginFormProps {
   mode: AuthViewMode;
   onModeChange: (nextMode: AuthViewMode) => void;
+  portalRole?: PortalRole;
   unverifiedUser: User | null;
   onVerificationComplete: () => Promise<void>;
 }
@@ -49,6 +54,7 @@ type NoticeState = {
 export const LoginForm: React.FC<LoginFormProps> = ({
   mode,
   onModeChange,
+  portalRole = 'user',
   unverifiedUser,
   onVerificationComplete,
 }) => {
@@ -271,7 +277,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             fullName: cleanName,
             countryCode,
             phoneNumber: cleanPhone,
-            profileMode: 'patient',
+            profileMode: portalRoleToProfileMode(portalRole),
           })
         );
       } catch {
@@ -376,6 +382,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             fullName: string;
             countryCode: string;
             phoneNumber: string;
+            profileMode?: 'patient' | 'responder' | 'hospital';
           };
           await saveUserPrivateProfile(
             {
@@ -384,7 +391,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
               email: auth.currentUser.email || '',
               countryCode: parsed.countryCode,
               phoneNumber: parsed.phoneNumber,
-              profileMode: 'patient',
+              profileMode:
+                parsed.profileMode ?? portalRoleToProfileMode(portalRole),
               bloodGroup: 'Unknown',
               emergencyContact: '',
             },
