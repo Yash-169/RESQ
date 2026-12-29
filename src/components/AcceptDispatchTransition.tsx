@@ -43,11 +43,11 @@ const TRANSITION_STYLES = `
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   34.92% {
-    transform: translate3d(7vw, 0, 0);
+    transform: translate3d(5vw, 0, 0);
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
   45.08% {
-    transform: translate3d(14vw, 0, 0);
+    transform: translate3d(11vw, 0, 0);
     animation-timing-function: ease-out;
   }
   50.79% {
@@ -56,7 +56,7 @@ const TRANSITION_STYLES = `
   }
   74.60%,
   100% {
-    transform: translate3d(58vw, 0, 0);
+    transform: translate3d(calc(50vw + 210px), 0, 0);
   }
 }
 
@@ -147,39 +147,40 @@ const TRANSITION_STYLES = `
     opacity: 1;
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  63.00% {
-    transform: translate3d(-16px, -2px, 0) scale(1.42, 1.28);
+  66.00% {
+    transform: translate3d(-18px, -2px, 0) scale(1.48, 1.32);
     opacity: 1;
   }
   74.60%,
   100% {
-    transform: translate3d(-16px, -2px, 0) scale(1.45, 1.3);
+    transform: translate3d(-18px, -2px, 0) scale(1.52, 1.34);
     opacity: 0;
   }
 }
 
-@keyframes resqAcceptRedFlood {
+@keyframes resqAcceptWakeWall {
   0%,
-  50.40% {
-    transform: translate3d(-50%, -50%, 0) scale(0.001);
-    opacity: 0;
+  36.00% {
+    transform: translate3d(calc(-100% - 140px), 0, 0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   }
   50.79% {
-    transform: translate3d(-50%, -50%, 0) scale(0.035);
+    transform: translate3d(-50%, 0, 0);
     opacity: 1;
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
   74.60% {
-    transform: translate3d(-50%, -50%, 0) scale(1);
+    transform: translate3d(0%, 0, 0);
     opacity: 1;
   }
   80.95% {
-    transform: translate3d(-50%, -50%, 0) scale(1);
+    transform: translate3d(0%, 0, 0);
     opacity: 1;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   100% {
-    transform: translate3d(-50%, -50%, 0) scale(1);
+    transform: translate3d(0%, 0, 0);
     opacity: 0;
   }
 }
@@ -193,39 +194,6 @@ const TRANSITION_STYLES = `
   50% {
     transform: scale(1.26);
     opacity: 0.42;
-  }
-}
-
-@keyframes resqAcceptMidpointBadge {
-  0%,
-  70.00% {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.96);
-  }
-  75.50% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  84.00% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  94.00%,
-  100% {
-    opacity: 0;
-    transform: translate3d(0, -4px, 0) scale(0.98);
-  }
-}
-
-@keyframes resqAcceptBadgeDot {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.8);
   }
 }
 
@@ -264,22 +232,14 @@ const TRANSITION_STYLES = `
   animation: resqAcceptSwoosh 3150ms linear forwards;
   will-change: transform, opacity;
 }
-.resq-accept-red-flood {
-  animation: resqAcceptRedFlood 3150ms linear forwards;
+.resq-accept-wake-wall {
+  animation: resqAcceptWakeWall 3150ms linear forwards;
   will-change: transform, opacity;
 }
 .resq-accept-siren-halo {
   transform-box: fill-box;
   transform-origin: center;
   animation: resqAcceptSirenHalo 560ms ease-in-out infinite;
-  will-change: transform, opacity;
-}
-.resq-accept-midpoint-badge {
-  animation: resqAcceptMidpointBadge 3150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
-}
-.resq-accept-badge-dot {
-  animation: resqAcceptBadgeDot 800ms ease-in-out infinite;
   will-change: transform, opacity;
 }
 .resq-accept-reduced {
@@ -340,12 +300,7 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
         className="pointer-events-auto fixed inset-0 z-[9999]"
       >
         <style>{TRANSITION_STYLES}</style>
-        <div className="resq-accept-reduced flex h-full w-full items-center justify-center bg-[#E11920]">
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-white/35 bg-white/15 px-4 py-2 text-[14px] font-bold tracking-[0.04em] text-white backdrop-blur-sm">
-            <span className="h-2 w-2 rounded-full bg-white" />
-            <span>ALS-04 · En Route</span>
-          </div>
-        </div>
+        <div className="resq-accept-reduced h-full w-full bg-[#E11920]" />
       </div>
     );
   }
@@ -357,9 +312,9 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
     >
       <style>{TRANSITION_STYLES}</style>
 
-      {/* Soft Frosted Light Scrim (0.00s - 2.35s, hides cleanly behind solid red flood) */}
+      {/* Soft Frosted Light Scrim (0.00s - 2.35s, fades out cleanly once solid red covers 100%) */}
       <div
-        className="resq-accept-scrim absolute inset-0"
+        className="resq-accept-scrim absolute inset-0 z-0"
         style={{
           backgroundColor: 'rgba(248, 250, 252, 0.88)',
           backdropFilter: 'blur(4px)',
@@ -367,8 +322,23 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
         }}
       />
 
-      {/* Mid-Height Horizontal Lane Stage (~52vh) */}
-      <div className="pointer-events-none absolute inset-x-0 top-[52vh] -translate-y-1/2 flex items-center justify-center">
+      {/* Connected Signal-Red Wake Wall: sweeps left-to-right right behind the ambulance's rear tire */}
+      <div className="resq-accept-wake-wall pointer-events-none fixed inset-y-0 left-0 z-10 w-full bg-[#E11920]">
+        <svg
+          viewBox="0 0 130 900"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute top-0 left-[calc(100%-2px)] h-full w-[132px]"
+          fill="none"
+        >
+          <path
+            d="M 0 0 L 28 0 C 66 180 18 320 96 435 C 132 488 128 525 84 575 C 24 645 72 770 22 900 L 0 900 Z"
+            fill="#E11920"
+          />
+        </svg>
+      </div>
+
+      {/* Mid-Height Horizontal Lane Stage (~52vh), riding cleanly at the crest of the red wake */}
+      <div className="pointer-events-none absolute inset-x-0 top-[52vh] z-20 -translate-y-1/2 flex items-center justify-center">
         <div className="resq-accept-van-track relative flex flex-col items-center">
           {/* Ambulance + Solid Signal-Red Smoke / Splash Swoosh Assembly */}
           <div className="relative flex items-end">
@@ -469,19 +439,6 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
               filter: 'blur(4px)',
             }}
           />
-        </div>
-      </div>
-
-      {/* Expanding Signal-Red Flood Circle -> Full-Screen Solid #E11920 -> Smooth Clean Reveal */}
-      <div
-        className="resq-accept-red-flood pointer-events-none absolute left-1/2 top-[52vh] h-[240vmax] w-[240vmax] rounded-full bg-[#E11920]"
-      />
-
-      {/* Minimal Centered White Badge During Solid Signal-Red Midpoint Hold */}
-      <div className="pointer-events-none fixed inset-0 flex items-center justify-center">
-        <div className="resq-accept-midpoint-badge inline-flex items-center gap-2.5 rounded-full border border-white/35 bg-white/15 px-4 py-2 text-[14px] font-bold tracking-[0.04em] text-white backdrop-blur-sm">
-          <span className="resq-accept-badge-dot h-2 w-2 rounded-full bg-white" />
-          <span>ALS-04 · En Route</span>
         </div>
       </div>
     </div>
