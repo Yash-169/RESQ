@@ -666,12 +666,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     return deriveCardMetaForDispatch(incomingRequest, standbyMeta);
   }, [incomingRequest, standbyMeta]);
 
-  const liveQueueCount = useMemo(() => {
-    if (!isOnline) return 0;
-    if (activeTrip) return livePendingRequests.length + 1;
-    return Math.max(livePendingRequests.length + (standbyRequest ? 1 : 0), 3);
-  }, [activeTrip, isOnline, livePendingRequests.length, standbyRequest]);
-
   // When Online with no real user request queued yet, gently surface a randomized standby request
   useEffect(() => {
     if (!isOnline || activeTrip) return;
@@ -1098,7 +1092,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
               ? '0 1px 0 rgba(15, 23, 42, 0.06), 0 10px 26px -12px rgba(15, 23, 42, 0.16)'
               : '0 4px 16px -12px rgba(15, 23, 42, 0.1)',
           }}
-          className="sticky top-0 z-30 w-full shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 lg:pt-[max(1.1rem,env(safe-area-inset-top))] transition-[background-color,box-shadow] duration-200"
+          className="sticky top-0 z-30 w-full shrink-0 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 lg:pt-[max(0.9rem,env(safe-area-inset-top))] transition-[background-color,box-shadow] duration-200"
         >
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2.5 px-4 sm:px-6">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -1114,102 +1108,84 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={handleToggleOnline}
-              aria-pressed={isOnline}
-              style={
-                isOnline
-                  ? {
-                      background: 'linear-gradient(180deg, #059669 0%, #047857 100%)',
-                      boxShadow:
-                        'inset 0 1px 0 rgba(255,255,255,0.28), 0 8px 20px -5px rgba(5,150,105,0.52)',
-                    }
-                  : {
-                      background: 'rgba(255, 255, 255, 0.78)',
-                      boxShadow:
-                        'inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 12px -4px rgba(15,23,42,0.14)',
-                    }
-              }
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full px-4 text-[13px] font-bold tracking-wide whitespace-nowrap transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] ${
-                isOnline
-                  ? 'text-white border border-emerald-400/40 focus-visible:ring-[#059669]'
-                  : 'border border-white/80 text-[#334155] backdrop-blur-md hover:bg-white focus-visible:ring-slate-900'
-              }`}
+            {/* Smoked-Mist Eclipse Online / Offline Toggle */}
+            <div
+              className="inline-flex shrink-0 items-center rounded-full p-[3px] backdrop-blur-md"
+              style={{
+                backgroundColor: 'rgba(15, 23, 42, 0.06)',
+                border: '1px solid rgba(255, 255, 255, 0.72)',
+                boxShadow: 'inset 0 1px 2px rgba(15, 23, 42, 0.08)',
+              }}
             >
-              <span className="relative flex h-2.5 w-2.5 items-center justify-center" aria-hidden="true">
-                {isOnline && (
-                  <span className="resq-driver-ping-ring absolute inset-0 rounded-full bg-emerald-200" />
-                )}
-                <span
-                  className={`relative h-2.5 w-2.5 rounded-full ${
-                    isOnline ? 'bg-white shadow-[0_0_6px_rgba(255,255,255,0.85)]' : 'bg-slate-400'
-                  }`}
-                />
-              </span>
-              <span>{isOnline ? 'Online' : 'Offline'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={handleToggleOnline}
+                aria-pressed={isOnline}
+                style={
+                  isOnline
+                    ? {
+                        background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                        boxShadow:
+                          'inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 14px -4px rgba(15,23,42,0.34)',
+                      }
+                    : {
+                        background: 'rgba(255, 255, 255, 0.72)',
+                        boxShadow:
+                          'inset 0 1px 0 rgba(255,255,255,0.88), 0 2px 8px -3px rgba(15,23,42,0.12)',
+                      }
+                }
+                className={`inline-flex min-h-[38px] items-center gap-2 rounded-full px-3.5 text-[12.5px] font-bold tracking-wide whitespace-nowrap transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] ${
+                  isOnline
+                    ? 'text-white border border-white/15 focus-visible:ring-[#0F172A]'
+                    : 'text-[#475569] border border-white/75 hover:bg-white/90 focus-visible:ring-slate-900'
+                }`}
+              >
+                <span className="relative flex h-2 w-2 items-center justify-center" aria-hidden="true">
+                  {isOnline && (
+                    <span className="resq-driver-ping-ring absolute inset-0 rounded-full bg-[#10B981]" />
+                  )}
+                  <span
+                    className={`relative h-2 w-2 rounded-full ${
+                      isOnline
+                        ? 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.85)]'
+                        : 'bg-slate-400'
+                    }`}
+                  />
+                </span>
+                <span>{isOnline ? 'Online' : 'Offline'}</span>
+              </button>
+            </div>
           </div>
         </header>
 
-        {/* Main Content Body */}
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3.5 px-4 pt-2.5 pb-6 sm:px-6">
-          {/* Slim Live Telemetry Bar directly under header */}
+        {/* Floating Non-Shifting Pill Toast */}
+        {tripToast && (
           <div
-            aria-label="Unit terminal telemetry"
-            className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 rounded-2xl border border-white/75 bg-white/55 px-3.5 py-2 text-[11.5px] sm:text-[12px] font-semibold tabular-nums text-[#334155] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_6px_18px_-10px_rgba(15,23,42,0.14)]"
+            role="status"
+            className="pointer-events-none fixed inset-x-4 top-[62px] z-40 flex justify-center"
           >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-[#059669] shadow-[0_0_6px_rgba(5,150,105,0.65)]"
-              />
-              <span className="truncate text-[#0F172A]">GPS Locked</span>
-            </div>
-
-            <span className="text-slate-300" aria-hidden="true">
-              |
-            </span>
-
-            <span className="truncate text-[#475569]">
-              Queue:{' '}
-              <strong className="font-bold text-[#0F172A]">
-                {isOnline ? `${liveQueueCount} live` : 'Paused'}
-              </strong>
-            </span>
-
-            <span className="text-slate-300" aria-hidden="true">
-              |
-            </span>
-
-            <span className="truncate text-[#475569]">
-              Today:{' '}
-              <strong className="font-bold text-[#059669]">
-                {todayStats.earningsLabel}
-              </strong>
-            </span>
-          </div>
-
-          {tripToast && (
             <div
-              role="status"
-              className={`resq-fade-up mx-auto flex w-full max-w-2xl items-center justify-center gap-2 rounded-full border px-4 py-2 text-[13px] font-semibold backdrop-blur-md ${
+              className={`resq-fade-up inline-flex items-center justify-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] font-semibold backdrop-blur-md ${
                 tripToast.tone === 'success'
-                  ? 'border-emerald-200/90 bg-emerald-50/92 text-emerald-950 shadow-[0_8px_20px_-8px_rgba(5,150,105,0.28)]'
-                  : 'border-slate-300/80 bg-[#0F172A]/90 text-white shadow-[0_10px_24px_-8px_rgba(15,23,42,0.38)]'
+                  ? 'border-emerald-200/90 bg-emerald-50/95 text-emerald-950 shadow-[0_10px_24px_-8px_rgba(5,150,105,0.32)]'
+                  : 'border-slate-300/70 bg-[#0F172A]/92 text-white shadow-[0_10px_24px_-8px_rgba(15,23,42,0.42)]'
               }`}
             >
               {tripToast.tone === 'success' ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
               ) : (
                 <Clock className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
               )}
               <span>{tripToast.message}</span>
             </div>
-          )}
+          </div>
+        )}
+
+        {/* Main Content Body */}
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-4 pt-1.5 pb-2.5 sm:px-6">
 
           {activeTab === 'requests' ? (
-            <>
+            <div className="my-auto w-full">
               {/* Active Trip State */}
               {activeTrip && activeStepMeta ? (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
@@ -1663,7 +1639,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       />
                     </div>
 
-                    <div className="relative z-10 p-5 sm:p-6">
+                    <div className="relative z-10 p-4 sm:p-5">
                       {/* Card Header Depth: Tier + Priority + Monospace Dispatch ID + Live 15s->0s Counter */}
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -1699,63 +1675,63 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       </div>
 
                       {/* Recessed Softly-Tinted Metric Tiles: DISTANCE · ETA · FARE */}
-                      <div className="mt-4 grid grid-cols-3 gap-2.5">
-                        <div className="rounded-2xl border border-slate-200/80 bg-slate-100/75 px-3 py-3 text-center shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
-                          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        <div className="rounded-2xl border border-slate-200/80 bg-slate-100/75 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
+                          <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
                             Distance
                           </p>
-                          <p className="mt-1 text-[18px] font-extrabold tabular-nums text-[#0F172A]">
+                          <p className="mt-0.5 text-[16.5px] font-extrabold tabular-nums text-[#0F172A]">
                             {incomingRequest.distanceKm} km
                           </p>
                         </div>
 
-                        <div className="rounded-2xl border border-red-200/70 bg-red-50/75 px-3 py-3 text-center shadow-[inset_0_1px_2px_rgba(225,25,32,0.06)]">
-                          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#991B1B]">
+                        <div className="rounded-2xl border border-red-200/70 bg-red-50/75 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(225,25,32,0.06)]">
+                          <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#991B1B]">
                             ETA
                           </p>
-                          <p className="mt-1 text-[18px] font-extrabold tabular-nums text-[#E11920]">
+                          <p className="mt-0.5 text-[16.5px] font-extrabold tabular-nums text-[#E11920]">
                             {incomingRequest.etaMinutes} min
                           </p>
                         </div>
 
-                        <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/75 px-3 py-3 text-center shadow-[inset_0_1px_2px_rgba(5,150,105,0.06)]">
-                          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#065F46]">
+                        <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/75 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(5,150,105,0.06)]">
+                          <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#065F46]">
                             Fare
                           </p>
-                          <p className="mt-1 text-[18px] font-extrabold tabular-nums text-[#059669]">
+                          <p className="mt-0.5 text-[16.5px] font-extrabold tabular-nums text-[#059669]">
                             {incomingRequest.fareLabel}
                           </p>
                         </div>
                       </div>
 
                       {/* Pickup Location & Drop-off Hospital with vertical mini-route connector */}
-                      <div className="mt-4 flex items-stretch gap-3.5">
-                        <div className="flex flex-col items-center py-1.5" aria-hidden="true">
-                          <span className="h-3 w-3 shrink-0 rounded-full bg-[#E11920] ring-4 ring-red-500/15" />
-                          <span className="my-1.5 w-px flex-1 border-l-2 border-dotted border-slate-300" />
-                          <span className="h-3 w-3 shrink-0 rounded-[3px] bg-[#0F172A] ring-4 ring-slate-900/10" />
+                      <div className="mt-3 flex items-stretch gap-3">
+                        <div className="flex flex-col items-center py-1" aria-hidden="true">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E11920] ring-4 ring-red-500/15" />
+                          <span className="my-1 w-px flex-1 border-l-2 border-dotted border-slate-300" />
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-[#0F172A] ring-4 ring-slate-900/10" />
                         </div>
 
-                        <div className="min-w-0 flex-1 space-y-2.5">
+                        <div className="min-w-0 flex-1 space-y-2">
                           <div>
-                            <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
                               Pickup Location
                             </p>
-                            <h2 className="mt-0.5 text-[18px] sm:text-[19px] font-bold leading-snug text-[#0F172A]">
+                            <h2 className="mt-0.5 text-[16.5px] sm:text-[18px] font-bold leading-snug text-[#0F172A]">
                               {incomingRequest.pickupLabel}
                             </h2>
                           </div>
 
                           <div>
-                            <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
                               Drop-off Hospital
                             </p>
-                            <p className="mt-0.5 text-[14.5px] font-semibold text-[#334155]">
+                            <p className="mt-0.5 text-[14px] font-semibold text-[#334155]">
                               {incomingRequest.hospitalName}
                             </p>
 
                             {/* 2 Ultra-Compact Scene / Prep Chips */}
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                               {incomingCardMeta.sceneTags.map((tag) => (
                                 <span
                                   key={tag}
@@ -1770,23 +1746,23 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       </div>
 
                       {/* Patient Row + Crisp Emerald-Gradient Circular Call Button (48x48) */}
-                      <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-100/70 px-4 py-3 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
-                            <UserCheck className="h-5 w-5" aria-hidden="true" />
+                      <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-100/70 px-3.5 py-2.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
+                            <UserCheck className="h-4.5 w-4.5" aria-hidden="true" />
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-[15.5px] font-bold text-[#0F172A]">
+                            <p className="truncate text-[15px] font-bold text-[#0F172A]">
                               {incomingRequest.patientName}
                             </p>
                             <div className="mt-0.5 flex items-center gap-1.5">
                               {incomingRequest.bloodGroup &&
                               incomingRequest.bloodGroup !== 'Unknown' ? (
-                                <span className="inline-flex items-center rounded-full border border-red-200/85 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#B91C1C]">
+                                <span className="inline-flex items-center rounded-full border border-red-200/85 bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-[#B91C1C]">
                                   Blood {incomingRequest.bloodGroup}
                                 </span>
                               ) : (
-                                <span className="text-[12.5px] font-medium text-[#475569]">
+                                <span className="text-[12px] font-medium text-[#475569]">
                                   Patient ready for pickup
                                 </span>
                               )}
@@ -1797,7 +1773,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         <a
                           href={sanitizeTelHref(incomingRequest.patientPhone)}
                           aria-label={`Call ${incomingRequest.patientName}`}
-                          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
                           style={{
                             background:
                               'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
@@ -1805,16 +1781,16 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                               'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
                           }}
                         >
-                          <PhoneCall className="h-5 w-5" aria-hidden="true" />
+                          <PhoneCall className="h-4.5 w-4.5" aria-hidden="true" />
                         </a>
                       </div>
 
                       {/* Tactile Primary Accept + Frosted Skip Pill Underneath */}
-                      <div className="mt-4 flex flex-col gap-2">
+                      <div className="mt-3 flex flex-col gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleAcceptDispatch(incomingRequest)}
-                          className="flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[16px] font-extrabold uppercase tracking-[0.06em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
+                          className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[15.5px] font-extrabold uppercase tracking-[0.06em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
                           style={{
                             background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
                             boxShadow:
@@ -1828,7 +1804,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSkipDispatch(incomingRequest)}
-                          className="flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-white/70 px-5 text-[14.5px] font-semibold text-[#475569] backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0F172A] active:scale-[0.98] cursor-pointer"
+                          className="flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-white/70 px-5 text-[14px] font-semibold text-[#475569] backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0F172A] active:scale-[0.98] cursor-pointer"
                         >
                           Skip
                         </button>
@@ -1875,7 +1851,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                   </div>
                 </section>
               )}
-            </>
+            </div>
           ) : (
             /* Tab 2: Today's Trips + Earnings + Switch / Sign Out */
             <div className="mx-auto w-full max-w-3xl space-y-4">
@@ -2023,7 +1999,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
             boxShadow:
               'inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 -10px 30px -12px rgba(15, 23, 42, 0.16)',
           }}
-          className="sticky bottom-0 z-30 mt-auto shrink-0 rounded-t-[26px] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className="sticky bottom-0 z-30 mt-auto shrink-0 rounded-t-[26px] px-4 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]"
         >
           <nav
             aria-label="Driver navigation"
