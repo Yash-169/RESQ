@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { signOut, type User } from 'firebase/auth';
 import {
   ArrowRight,
@@ -6,7 +6,6 @@ import {
   ClipboardList,
   ExternalLink,
   LogOut,
-  MapPin,
   Navigation,
   PhoneCall,
   Power,
@@ -41,6 +40,154 @@ interface DriverDashboardScreenProps {
 
 type DriverTab = 'requests' | 'trips';
 
+const DRIVER_COCKPIT_STYLES = `
+@keyframes resqDriverCountdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes resqDriverPingRing {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.72;
+  }
+  75% {
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(2.45);
+    opacity: 0;
+  }
+}
+@keyframes resqDriverRadarExpand {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes resqDriverTrafficDrift {
+  0% {
+    opacity: 0.18;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translate3d(18px, 0, 0);
+  }
+  100% {
+    opacity: 0.18;
+    transform: translate3d(36px, 0, 0);
+  }
+}
+@keyframes resqDriverPrismSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+@keyframes resqDriverRoutePulse {
+  0% {
+    stroke-dashoffset: 18;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.92;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  92%,
+  100% {
+    stroke-dashoffset: -102;
+    opacity: 0;
+  }
+}
+.resq-driver-countdown-bar {
+  transform-origin: left center;
+  animation: resqDriverCountdown 15s linear forwards;
+  will-change: transform;
+}
+.resq-driver-ping-ring {
+  animation: resqDriverPingRing 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+.resq-driver-radar-ring {
+  animation: resqDriverRadarExpand 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+.resq-driver-traffic-dot {
+  animation: resqDriverTrafficDrift 7.5s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+.resq-driver-prism-spin {
+  animation: resqDriverPrismSpin 14s linear infinite;
+  will-change: transform;
+}
+.resq-driver-route-pulse {
+  animation: resqDriverRoutePulse 3.2s linear infinite;
+  will-change: stroke-dashoffset, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .resq-driver-countdown-bar {
+    animation: none !important;
+    transform: scaleX(1) !important;
+  }
+  .resq-driver-ping-ring,
+  .resq-driver-radar-ring {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .resq-driver-traffic-dot,
+  .resq-driver-route-pulse {
+    animation: none !important;
+  }
+  .resq-driver-prism-spin {
+    animation: none !important;
+    transform: translate(-50%, -50%) rotate(-24deg) !important;
+  }
+}
+`;
+
+const DRIVER_MAP_PRISM_GRADIENT =
+  'conic-gradient(from 0deg, rgba(255,255,255,0.14) 0deg, transparent 28deg, rgba(56,189,248,0.68) 72deg, #38BDF8 90deg, #FFFFFF 106deg, rgba(225,25,32,0.72) 124deg, transparent 154deg, rgba(255,255,255,0.14) 196deg, rgba(56,189,248,0.62) 248deg, #38BDF8 266deg, #FFFFFF 282deg, rgba(225,25,32,0.72) 304deg, transparent 336deg, rgba(255,255,255,0.14) 360deg)';
+
+const DARK_CITY_BLOCKS: ReadonlyArray<{ x: number; y: number; w: number; h: number; fill: string }> = [
+  { x: 10, y: 8, w: 44, h: 20, fill: '#151A22' },
+  { x: 68, y: 8, w: 72, h: 20, fill: '#191F29' },
+  { x: 154, y: 8, w: 72, h: 20, fill: '#1D2430' },
+  { x: 240, y: 8, w: 64, h: 20, fill: '#151A22' },
+  { x: 318, y: 8, w: 34, h: 20, fill: '#191F29' },
+  { x: 10, y: 40, w: 44, h: 32, fill: '#191F29' },
+  { x: 68, y: 40, w: 72, h: 32, fill: '#1D2430' },
+  { x: 154, y: 40, w: 72, h: 32, fill: '#151A22' },
+  { x: 240, y: 40, w: 64, h: 32, fill: '#212936' },
+  { x: 318, y: 40, w: 34, h: 32, fill: '#151A22' },
+  { x: 10, y: 84, w: 44, h: 28, fill: '#1D2430' },
+  { x: 68, y: 84, w: 72, h: 28, fill: '#151A22' },
+  { x: 154, y: 84, w: 72, h: 28, fill: '#191F29' },
+  { x: 240, y: 84, w: 64, h: 28, fill: '#151A22' },
+  { x: 318, y: 84, w: 34, h: 28, fill: '#1D2430' },
+  { x: 10, y: 124, w: 44, h: 20, fill: '#151A22' },
+  { x: 68, y: 124, w: 72, h: 20, fill: '#191F29' },
+  { x: 154, y: 124, w: 72, h: 20, fill: '#1D2430' },
+  { x: 240, y: 124, w: 64, h: 20, fill: '#191F29' },
+  { x: 318, y: 124, w: 34, h: 20, fill: '#151A22' },
+];
+
 const TIER_BADGE_META: Record<
   AmbulanceTierId,
   { short: string; label: string; badgeClass: string }
@@ -48,17 +195,17 @@ const TIER_BADGE_META: Record<
   bls: {
     short: 'BLS',
     label: 'Basic Support',
-    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200/90',
+    badgeClass: 'bg-sky-50/90 text-sky-800 border-sky-200/90',
   },
   als: {
     short: 'Cardiac ALS',
     label: 'Cardiac ALS',
-    badgeClass: 'bg-red-50 text-[#B91C1C] border-red-200/90',
+    badgeClass: 'bg-red-50/90 text-[#B91C1C] border-red-200/90',
   },
   icu: {
     short: 'ICU',
     label: 'Critical ICU',
-    badgeClass: 'bg-slate-900 text-white border-slate-800',
+    badgeClass: 'bg-[#0F172A] text-white border-slate-800',
   },
 };
 
@@ -159,6 +306,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const mainScrollRef = useRef<HTMLElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const mapGlowFilterId = useId();
 
   const unitCode = 'ALS-04';
   const vehiclePlate = 'MH 01 EM 4092';
@@ -416,34 +564,134 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
   return (
     <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#CFD8E3] bg-[linear-gradient(180deg,#CFD8E3_0%,#DDE4EE_55%,#C8D3E0_100%)] text-[#0F172A]">
-      {/* Architectural Daylight City Street-Grid Backdrop */}
+      <style>{DRIVER_COCKPIT_STYLES}</style>
+
+      {/* Living Mini-City Backdrop: soft slate-mist city blocks, arterial roads, traffic dots, and ALS-04 radar ping */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.45)_42%,transparent_72%)] [-webkit-mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.45)_42%,transparent_72%)]"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.58)_46%,rgba(0,0,0,0.16)_78%,transparent_96%)] [-webkit-mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.58)_46%,rgba(0,0,0,0.16)_78%,transparent_96%)]"
       >
-        <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <pattern
-              id="resq-driver-street-grid"
-              width="96"
-              height="96"
-              patternUnits="userSpaceOnUse"
-            >
-              <path
-                d="M32 0V96M64 0V96M0 32H96M0 64H96"
-                fill="none"
-                stroke="rgba(15, 23, 42, 0.045)"
-                strokeWidth="0.75"
-              />
-              <path
-                d="M96 0H0V96"
-                fill="none"
-                stroke="rgba(15, 23, 42, 0.07)"
-                strokeWidth="1"
-              />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#resq-driver-street-grid)" />
+        <svg
+          viewBox="0 0 1200 760"
+          preserveAspectRatio="xMidYMin slice"
+          className="h-full w-full"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* Subtle architectural city block footprints */}
+          <g fill="rgba(15, 23, 42, 0.042)" stroke="rgba(255, 255, 255, 0.28)" strokeWidth="1">
+            <rect x="34" y="42" width="118" height="72" rx="10" />
+            <rect x="174" y="34" width="142" height="80" rx="10" />
+            <rect x="344" y="48" width="108" height="66" rx="10" />
+            <rect x="480" y="36" width="164" height="78" rx="12" />
+            <rect x="676" y="44" width="128" height="70" rx="10" />
+            <rect x="832" y="38" width="148" height="76" rx="10" />
+            <rect x="1008" y="46" width="146" height="68" rx="10" />
+
+            <rect x="42" y="148" width="110" height="94" rx="12" />
+            <rect x="174" y="148" width="142" height="94" rx="12" />
+            <rect x="344" y="148" width="108" height="94" rx="12" />
+            <rect x="480" y="148" width="164" height="94" rx="12" />
+            <rect x="676" y="148" width="128" height="94" rx="12" />
+            <rect x="832" y="148" width="148" height="94" rx="12" />
+            <rect x="1008" y="148" width="146" height="94" rx="12" />
+
+            <rect x="34" y="276" width="118" height="106" rx="12" />
+            <rect x="174" y="276" width="142" height="106" rx="12" />
+            <rect x="344" y="276" width="108" height="106" rx="12" />
+            <rect x="480" y="276" width="164" height="106" rx="12" />
+            <rect x="676" y="276" width="128" height="106" rx="12" />
+            <rect x="832" y="276" width="148" height="106" rx="12" />
+            <rect x="1008" y="276" width="146" height="106" rx="12" />
+
+            <rect x="48" y="416" width="104" height="88" rx="10" />
+            <rect x="174" y="416" width="142" height="88" rx="10" />
+            <rect x="344" y="416" width="108" height="88" rx="10" />
+            <rect x="480" y="416" width="164" height="88" rx="10" />
+            <rect x="676" y="416" width="128" height="88" rx="10" />
+            <rect x="832" y="416" width="148" height="88" rx="10" />
+          </g>
+
+          {/* Subtle green campus / park footprints */}
+          <g fill="rgba(5, 150, 105, 0.045)">
+            <rect x="352" y="156" width="92" height="78" rx="10" />
+            <rect x="840" y="284" width="132" height="90" rx="10" />
+          </g>
+
+          {/* Arterial road corridors (soft translucent white + faint slate edge) */}
+          <g fill="none" strokeLinecap="round">
+            <path
+              d="M0 132H1200M0 260H1200M0 398H1200"
+              stroke="rgba(255, 255, 255, 0.42)"
+              strokeWidth="10"
+            />
+            <path
+              d="M0 132H1200M0 260H1200M0 398H1200"
+              stroke="rgba(15, 23, 42, 0.06)"
+              strokeWidth="1.2"
+              strokeDasharray="6 8"
+            />
+            <path
+              d="M162 0V680M330 0V680M466 0V680M660 0V680M818 0V680M994 0V680"
+              stroke="rgba(255, 255, 255, 0.36)"
+              strokeWidth="8"
+            />
+            <path
+              d="M162 0V680M330 0V680M466 0V680M660 0V680M818 0V680M994 0V680"
+              stroke="rgba(15, 23, 42, 0.05)"
+              strokeWidth="1"
+            />
+            {/* Diagonal expressway corridor */}
+            <path
+              d="M-40 330 Q 420 268 740 162 T 1240 88"
+              stroke="rgba(56, 189, 248, 0.16)"
+              strokeWidth="4.5"
+            />
+          </g>
+
+          {/* Subtle drifting traffic / telemetry route dots */}
+          <g>
+            <circle
+              cx="236"
+              cy="132"
+              r="3.2"
+              fill="#0F172A"
+              className="resq-driver-traffic-dot"
+            />
+            <circle
+              cx="536"
+              cy="260"
+              r="3.5"
+              fill="#38BDF8"
+              className="resq-driver-traffic-dot"
+              style={{ animationDelay: '-2.6s' }}
+            />
+            <circle
+              cx="742"
+              cy="132"
+              r="3"
+              fill="#059669"
+              className="resq-driver-traffic-dot"
+              style={{ animationDelay: '-4.2s' }}
+            />
+          </g>
+
+          {/* Gentle ALS-04 radar ping node on the city grid */}
+          <g transform="translate(818, 132)">
+            <circle r="34" fill="rgba(225, 25, 32, 0.05)" />
+            <circle
+              r="18"
+              fill="none"
+              stroke={isOnline ? 'rgba(225, 25, 32, 0.42)' : 'rgba(100, 116, 139, 0.35)'}
+              strokeWidth="1.5"
+              className={isOnline ? 'resq-driver-radar-ring' : undefined}
+            />
+            <circle
+              r="5.5"
+              fill={isOnline ? '#E11920' : '#64748B'}
+              stroke="#FFFFFF"
+              strokeWidth="2"
+            />
+          </g>
         </svg>
       </div>
 
@@ -455,31 +703,31 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         }}
         className="no-scrollbar relative z-10 flex flex-1 min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain"
       >
-        {/* Frosted Sticky Driver Header */}
+        {/* Sleek Frosted Glass Top Bar */}
         <header
           style={{
             backgroundColor: isHeaderScrolled
-              ? 'rgba(221, 228, 238, 0.48)'
-              : 'rgba(215, 224, 235, 0.14)',
-            backdropFilter: isHeaderScrolled
-              ? 'blur(12px) saturate(145%)'
-              : 'blur(4px)',
-            WebkitBackdropFilter: isHeaderScrolled
-              ? 'blur(12px) saturate(145%)'
-              : 'blur(4px)',
-            borderBottom: isHeaderScrolled
-              ? '1px solid rgba(255, 255, 255, 0.48)'
-              : '1px solid transparent',
+              ? 'rgba(221, 228, 238, 0.62)'
+              : 'rgba(221, 228, 238, 0.36)',
+            backdropFilter: 'blur(14px) saturate(150%)',
+            WebkitBackdropFilter: 'blur(14px) saturate(150%)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.6)',
             boxShadow: isHeaderScrolled
-              ? '0 1px 0 rgba(15, 23, 42, 0.06), 0 8px 24px -10px rgba(15, 23, 42, 0.12)'
-              : 'none',
+              ? '0 1px 0 rgba(15, 23, 42, 0.06), 0 10px 26px -12px rgba(15, 23, 42, 0.16)'
+              : '0 4px 16px -12px rgba(15, 23, 42, 0.1)',
           }}
-          className="sticky top-0 z-30 w-full shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 lg:pt-[max(1.1rem,env(safe-area-inset-top))] transition-[background-color,border-color,box-shadow,backdrop-filter] duration-200"
+          className="sticky top-0 z-30 w-full shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 lg:pt-[max(1.1rem,env(safe-area-inset-top))] transition-[background-color,box-shadow] duration-200"
         >
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2.5 px-4 sm:px-6">
             <div className="flex items-center gap-2.5 min-w-0">
               <BrandHeader variant="light" size="prominent" />
-              <span className="rounded-full border border-slate-300/75 bg-white/80 px-2.5 py-0.5 text-[11.5px] font-bold tracking-wide tabular-nums text-[#0F172A] shadow-xs whitespace-nowrap">
+              <span
+                className="inline-flex items-center rounded-full border border-white/40 bg-[#0F172A]/85 px-2.5 py-0.5 text-[11px] font-bold tracking-[0.06em] tabular-nums text-white backdrop-blur-sm whitespace-nowrap"
+                style={{
+                  boxShadow:
+                    'inset 0 1px 0 rgba(255,255,255,0.22), 0 3px 10px -3px rgba(15,23,42,0.28)',
+                }}
+              >
                 {unitCode}
               </span>
             </div>
@@ -488,29 +736,46 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
               type="button"
               onClick={handleToggleOnline}
               aria-pressed={isOnline}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-bold tracking-wide whitespace-nowrap transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] ${
+              style={
                 isOnline
-                  ? 'bg-[#059669] text-white shadow-[0_6px_18px_-4px_rgba(5,150,105,0.5)] hover:bg-[#047857] focus-visible:ring-[#059669]'
-                  : 'border border-slate-300/90 bg-white/90 text-[#334155] shadow-sm hover:bg-white focus-visible:ring-slate-900'
+                  ? {
+                      background: 'linear-gradient(180deg, #059669 0%, #047857 100%)',
+                      boxShadow:
+                        'inset 0 1px 0 rgba(255,255,255,0.28), 0 8px 20px -5px rgba(5,150,105,0.52)',
+                    }
+                  : {
+                      background: 'rgba(255, 255, 255, 0.78)',
+                      boxShadow:
+                        'inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 12px -4px rgba(15,23,42,0.14)',
+                    }
+              }
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full px-4 text-[13px] font-bold tracking-wide whitespace-nowrap transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] ${
+                isOnline
+                  ? 'text-white border border-emerald-400/40 focus-visible:ring-[#059669]'
+                  : 'border border-white/80 text-[#334155] backdrop-blur-md hover:bg-white focus-visible:ring-slate-900'
               }`}
             >
-              <span
-                aria-hidden="true"
-                className={`h-2.5 w-2.5 rounded-full ${
-                  isOnline ? 'bg-white' : 'bg-slate-400'
-                }`}
-              />
+              <span className="relative flex h-2.5 w-2.5 items-center justify-center" aria-hidden="true">
+                {isOnline && (
+                  <span className="resq-driver-ping-ring absolute inset-0 rounded-full bg-emerald-200" />
+                )}
+                <span
+                  className={`relative h-2.5 w-2.5 rounded-full ${
+                    isOnline ? 'bg-white shadow-[0_0_6px_rgba(255,255,255,0.85)]' : 'bg-slate-400'
+                  }`}
+                />
+              </span>
               <span>{isOnline ? 'Online' : 'Offline'}</span>
             </button>
           </div>
         </header>
 
         {/* Main Content Body */}
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-3 pb-6 sm:px-6">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-3.5 pb-6 sm:px-6">
           {tripToast && (
             <div
               role="status"
-              className="resq-fade-up flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 text-[13.5px] font-semibold text-emerald-900 shadow-sm"
+              className="resq-fade-up flex items-center gap-2.5 rounded-2xl border border-emerald-200/90 bg-emerald-50/90 px-4 py-3 text-[13.5px] font-semibold text-emerald-950 shadow-[0_8px_20px_-8px_rgba(5,150,105,0.28)] backdrop-blur-md"
             >
               <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#059669]" aria-hidden="true" />
               <span>{tripToast}</span>
@@ -522,408 +787,637 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
               {/* Active Trip State */}
               {activeTrip && activeStepMeta ? (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-                  {/* Left Column (Desktop) / Top (Mobile): Live Map Preview */}
+                  {/* Left Column (Desktop) / Top (Mobile): Double-Stepped Smoked-Glass Live Map Preview */}
                   <section
                     aria-label="Live trip route preview"
-                    className="lg:col-span-6 rounded-[26px] border border-white/60 bg-white/80 p-2 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.18)] backdrop-blur-md"
+                    className="lg:col-span-6 rounded-[26px] p-[4px]"
+                    style={{
+                      background:
+                        'linear-gradient(145deg, rgba(255,255,255,0.58) 0%, rgba(30,41,59,0.18) 44%, rgba(15,23,42,0.34) 100%)',
+                      backdropFilter: 'blur(10px)',
+                      WebkitBackdropFilter: 'blur(10px)',
+                      border: '1px solid rgba(255,255,255,0.62)',
+                      boxShadow:
+                        '0 14px 32px -10px rgba(15,23,42,0.28), inset 0 1px 0 rgba(255,255,255,0.7)',
+                    }}
                   >
-                    <div className="relative overflow-hidden rounded-[20px] bg-[#080A0E] p-4 text-white">
-                      <svg
-                        viewBox="0 0 360 150"
-                        preserveAspectRatio="xMidYMid slice"
+                    <div className="relative overflow-hidden rounded-[22px] bg-[#0D1117] p-[2px]">
+                      <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 h-full w-full opacity-90"
+                        className="pointer-events-none absolute inset-0"
+                        style={{ opacity: 0.55 }}
                       >
-                        <rect width="360" height="150" fill="#07090E" />
-                        <g stroke="#171E2B" strokeWidth="1.2">
-                          <path d="M0 34H360M0 78H360M0 118H360" />
-                          <path d="M62 0V150M148 0V150M234 0V150M312 0V150" />
-                        </g>
-                        {/* Route glow & path */}
-                        <path
-                          d="M 52 108 Q 145 96 196 64 T 308 42"
-                          fill="none"
-                          stroke="#38BDF8"
-                          strokeWidth="7"
-                          strokeOpacity="0.24"
-                          strokeLinecap="round"
+                        <div
+                          className="resq-driver-prism-spin"
+                          style={{
+                            position: 'absolute',
+                            left: '50%',
+                            top: '50%',
+                            width: '155%',
+                            minWidth: '520px',
+                            aspectRatio: '1 / 1',
+                            background: DRIVER_MAP_PRISM_GRADIENT,
+                          }}
                         />
-                        <path
-                          d="M 52 108 Q 145 96 196 64 T 308 42"
-                          fill="none"
-                          stroke="#38BDF8"
-                          strokeWidth="3.2"
-                          strokeLinecap="round"
-                        />
-                        {/* Unit Pin moving across step progress */}
-                        {(() => {
-                          const markerCoords = [
-                            { x: 64, y: 106 },
-                            { x: 162, y: 80 },
-                            { x: 224, y: 54 },
-                            { x: 284, y: 45 },
-                          ][activeStepMeta.index] ?? { x: 64, y: 106 };
-                          return (
-                            <g transform={`translate(${markerCoords.x}, ${markerCoords.y})`}>
-                              <circle r="13" fill="rgba(225,25,32,0.28)" />
-                              <circle
-                                r="7"
-                                fill="#E11920"
-                                stroke="#FFFFFF"
-                                strokeWidth="2.2"
-                              />
-                            </g>
-                          );
-                        })()}
-                        {/* Destination Pin */}
-                        <g transform="translate(308, 42)">
-                          <circle r="10" fill="rgba(56,189,248,0.25)" />
-                          <circle
-                            r="5"
-                            fill="#38BDF8"
-                            stroke="#FFFFFF"
-                            strokeWidth="2"
+                      </div>
+
+                      <div
+                        className="relative z-10 overflow-hidden rounded-[20px] bg-[#080A0E] p-4 text-white"
+                        style={{
+                          boxShadow:
+                            'inset 0 0 0 1px rgba(255,255,255,0.12), inset 0 1px 0 rgba(255,255,255,0.2)',
+                        }}
+                      >
+                        <svg
+                          viewBox="0 0 360 150"
+                          preserveAspectRatio="xMidYMid slice"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 h-full w-full"
+                        >
+                          <defs>
+                            <filter
+                              id={mapGlowFilterId}
+                              filterUnits="userSpaceOnUse"
+                              x="-40"
+                              y="-40"
+                              width="440"
+                              height="230"
+                            >
+                              <feGaussianBlur stdDeviation="1.4" />
+                            </filter>
+                          </defs>
+                          <rect width="360" height="150" fill="#07090E" />
+                          {DARK_CITY_BLOCKS.map((block, idx) => (
+                            <rect
+                              key={idx}
+                              x={block.x}
+                              y={block.y}
+                              width={block.w}
+                              height={block.h}
+                              rx="2"
+                              fill={block.fill}
+                            />
+                          ))}
+                          {/* Subtle electric blue tactical route + light pulse */}
+                          <path
+                            d="M 52 108 Q 145 96 196 64 T 308 42"
+                            fill="none"
+                            stroke="#38BDF8"
+                            strokeWidth="7.5"
+                            strokeOpacity="0.25"
+                            strokeLinecap="round"
+                            filter={`url(#${mapGlowFilterId})`}
                           />
-                        </g>
-                      </svg>
+                          <path
+                            d="M 52 108 Q 145 96 196 64 T 308 42"
+                            fill="none"
+                            stroke="#38BDF8"
+                            strokeWidth="3.2"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M 52 108 Q 145 96 196 64 T 308 42"
+                            fill="none"
+                            stroke="#E0F2FE"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            pathLength={100}
+                            strokeDasharray="16 84"
+                            className="resq-driver-route-pulse"
+                          />
+                          {/* Unit Pin moving across step progress */}
+                          {(() => {
+                            const markerCoords = [
+                              { x: 64, y: 106 },
+                              { x: 162, y: 80 },
+                              { x: 224, y: 54 },
+                              { x: 284, y: 45 },
+                            ][activeStepMeta.index] ?? { x: 64, y: 106 };
+                            return (
+                              <g transform={`translate(${markerCoords.x}, ${markerCoords.y})`}>
+                                <circle r="14" fill="rgba(225,25,32,0.3)" />
+                                <circle
+                                  r="7"
+                                  fill="#E11920"
+                                  stroke="#FFFFFF"
+                                  strokeWidth="2.2"
+                                />
+                              </g>
+                            );
+                          })()}
+                          {/* Destination Pin */}
+                          <g transform="translate(308, 42)">
+                            <circle r="11" fill="rgba(56,189,248,0.26)" />
+                            <circle
+                              r="5.5"
+                              fill="#38BDF8"
+                              stroke="#FFFFFF"
+                              strokeWidth="2"
+                            />
+                          </g>
+                        </svg>
 
-                      <div className="relative z-10 flex min-h-[144px] flex-col justify-between">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 border border-white/15 px-3 py-1 text-[12px] font-semibold text-sky-300 backdrop-blur-sm">
-                            <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>
-                              {activeTrip.distanceKm} km · {activeTrip.etaMinutes} min
+                        <div className="relative z-10 flex min-h-[148px] flex-col justify-between">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1 text-[12px] font-semibold text-sky-300 backdrop-blur-sm">
+                              <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span className="tabular-nums">
+                                {activeTrip.distanceKm} km · {activeTrip.etaMinutes} min
+                              </span>
                             </span>
-                          </span>
-                          <span className="rounded-full bg-black/70 border border-white/15 px-3 py-1 text-[12px] font-bold tabular-nums text-white backdrop-blur-sm">
-                            {activeTrip.fareLabel}
-                          </span>
-                        </div>
-
-                        <div className="mt-10 flex items-end justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-300">
-                              {activeStepMeta.index < 3 ? 'Pickup target' : 'Hospital drop-off'}
-                            </p>
-                            <p className="truncate text-[15px] font-bold text-white">
-                              {activeStepMeta.index < 3
-                                ? activeTrip.pickupLabel
-                                : activeTrip.hospitalName}
-                            </p>
+                            <span className="rounded-full border border-white/15 bg-black/70 px-3 py-1 text-[12px] font-bold tabular-nums text-white backdrop-blur-sm">
+                              {activeTrip.fareLabel}
+                            </span>
                           </div>
 
-                          <a
-                            href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-                              activeStepMeta.index < 3
-                                ? `${activeTrip.pickupLat},${activeTrip.pickupLng}`
-                                : activeTrip.hospitalName
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 text-[12.5px] font-bold text-[#0F172A] shadow-md transition-transform active:scale-[0.97] whitespace-nowrap"
-                          >
-                            <span>Open Maps</span>
-                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                          </a>
+                          <div className="mt-10 flex items-end justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-300">
+                                {activeStepMeta.index < 3 ? 'Pickup target' : 'Hospital drop-off'}
+                              </p>
+                              <p className="truncate text-[15px] font-bold text-white">
+                                {activeStepMeta.index < 3
+                                  ? activeTrip.pickupLabel
+                                  : activeTrip.hospitalName}
+                              </p>
+                            </div>
+
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                                activeStepMeta.index < 3
+                                  ? `${activeTrip.pickupLat},${activeTrip.pickupLng}`
+                                  : activeTrip.hospitalName
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 text-[12.5px] font-bold text-[#0F172A] shadow-md transition-transform active:scale-[0.97] whitespace-nowrap"
+                            >
+                              <span>Open Maps</span>
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                            </a>
+                          </div>
                         </div>
                       </div>
                     </div>
                   </section>
 
-                  {/* Right Column (Desktop) / Bottom (Mobile): Active Trip Controls */}
+                  {/* Right Column (Desktop) / Bottom (Mobile): Frosted Active Trip Controls */}
                   <section
                     aria-label="Active trip progress"
-                    className="lg:col-span-6 rounded-[26px] border border-white/85 bg-white p-5 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.14)]"
+                    className="lg:col-span-6 rounded-[28px] p-[4px]"
+                    style={{
+                      background:
+                        'linear-gradient(145deg, rgba(255,255,255,0.78) 0%, rgba(148,163,184,0.28) 52%, rgba(255,255,255,0.62) 100%)',
+                      border: '1px solid rgba(255,255,255,0.72)',
+                      boxShadow:
+                        '0 16px 36px -14px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.82)',
+                    }}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold ${
-                          TIER_BADGE_META[activeTrip.tier].badgeClass
-                        }`}
+                    <div className="rounded-[24px] bg-white/92 p-5 backdrop-blur-xl">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold ${
+                            TIER_BADGE_META[activeTrip.tier].badgeClass
+                          }`}
+                        >
+                          {TIER_BADGE_META[activeTrip.tier].short}
+                        </span>
+                        <span className="rounded-full border border-slate-200/80 bg-slate-100/90 px-2.5 py-0.5 text-[12px] font-semibold tabular-nums text-[#475569]">
+                          Step {activeStepMeta.index + 1} of 4
+                        </span>
+                      </div>
+
+                      {/* 4-Step Progress Bar */}
+                      <div aria-hidden="true" className="mt-3 grid grid-cols-4 gap-1.5">
+                        {TRIP_STEPS.map((stepItem, idx) => (
+                          <div
+                            key={stepItem.stage}
+                            className={`h-2 rounded-full transition-colors ${
+                              idx <= activeStepMeta.index
+                                ? 'bg-[#E11920] shadow-[0_0_8px_rgba(225,25,32,0.35)]'
+                                : 'bg-slate-200/85'
+                            }`}
+                          />
+                        ))}
+                      </div>
+
+                      <h2 className="mt-4 font-[family-name:var(--font-display)] text-[19px] font-bold tracking-tight text-[#0F172A]">
+                        {activeStepMeta.step.statusTitle}
+                      </h2>
+
+                      <div className="mt-4 space-y-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-4 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#64748B]">
+                              Patient
+                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                              <p className="truncate text-[16px] font-bold text-[#0F172A]">
+                                {activeTrip.patientName}
+                              </p>
+                              {activeTrip.bloodGroup && activeTrip.bloodGroup !== 'Unknown' && (
+                                <span className="inline-flex items-center rounded-full border border-red-200/80 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#B91C1C]">
+                                  Blood {activeTrip.bloodGroup}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <a
+                            href={sanitizeTelHref(activeTrip.patientPhone)}
+                            aria-label={`Call ${activeTrip.patientName}`}
+                            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
+                            style={{
+                              background:
+                                'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
+                              boxShadow:
+                                'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
+                            }}
+                          >
+                            <PhoneCall className="h-5 w-5" aria-hidden="true" />
+                          </a>
+                        </div>
+
+                        {/* Vertical mini-route connector */}
+                        <div className="border-t border-slate-200/80 pt-3">
+                          <div className="flex items-stretch gap-3">
+                            <div className="flex flex-col items-center py-1" aria-hidden="true">
+                              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E11920] ring-4 ring-red-500/15" />
+                              <span className="my-1 w-px flex-1 border-l-2 border-dotted border-slate-300" />
+                              <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-[#0F172A] ring-4 ring-slate-900/10" />
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-2.5 text-[13.5px]">
+                              <div>
+                                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                                  Pickup
+                                </p>
+                                <p className="font-semibold leading-snug text-[#0F172A]">
+                                  {activeTrip.pickupLabel}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                                  Hospital Drop-off
+                                </p>
+                                <p className="font-semibold leading-snug text-[#0F172A]">
+                                  {activeTrip.hospitalName}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Single Big Trip Progression CTA */}
+                      <button
+                        type="button"
+                        onClick={() => handleAdvanceTripStage(activeTrip)}
+                        className="mt-4 flex min-h-[56px] w-full items-center justify-between rounded-2xl px-5 text-[16px] font-bold text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
+                        style={{
+                          background:
+                            activeStepMeta.index === 3
+                              ? 'linear-gradient(180deg, #059669 0%, #047857 100%)'
+                              : 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                          boxShadow:
+                            activeStepMeta.index === 3
+                              ? 'inset 0 1px 0 rgba(255,255,255,0.24), 0 12px 26px -6px rgba(5,150,105,0.4)'
+                              : 'inset 0 1px 0 rgba(255,255,255,0.2), 0 12px 26px -6px rgba(15,23,42,0.32)',
+                        }}
                       >
-                        {TIER_BADGE_META[activeTrip.tier].short}
-                      </span>
-                      <span className="text-[12.5px] font-semibold tabular-nums text-[#475569]">
-                        Step {activeStepMeta.index + 1} of 4
-                      </span>
+                        <span>{activeStepMeta.step.actionLabel}</span>
+                        <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </section>
+                </div>
+              ) : !isOnline ? (
+                /* Offline State — Calm Double-Stepped Frosted Glass Card */
+                <section
+                  aria-label="Driver offline status"
+                  className="mx-auto w-full max-w-2xl rounded-[30px] p-[4px]"
+                  style={{
+                    background:
+                      'linear-gradient(145deg, rgba(255,255,255,0.78) 0%, rgba(148,163,184,0.26) 52%, rgba(255,255,255,0.62) 100%)',
+                    border: '1px solid rgba(255,255,255,0.75)',
+                    boxShadow:
+                      '0 18px 40px -14px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.85)',
+                  }}
+                >
+                  <div className="rounded-[26px] bg-white/88 p-6 sm:p-8 backdrop-blur-xl">
+                    {/* Resting SVG Ambulance Silhouette + Concentric Radar Rings */}
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="relative flex h-20 w-24 items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/90 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
+                        <svg
+                          viewBox="0 0 96 68"
+                          className="h-16 w-20"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <circle cx="48" cy="34" r="30" stroke="rgba(15,23,42,0.07)" strokeWidth="1" />
+                          <circle cx="48" cy="34" r="20" stroke="rgba(15,23,42,0.10)" strokeWidth="1" strokeDasharray="3 3" />
+                          {/* Resting Ambulance Unit Silhouette */}
+                          <path
+                            d="M16 40V27C16 24.8 17.8 23 20 23H53C55.2 23 57 24.8 57 27V44H18C16.9 44 16 43.1 16 42Z"
+                            fill="#0F172A"
+                          />
+                          <path
+                            d="M57 29H68.5C70.2 29 71.8 29.9 72.7 31.4L77.2 38.6C77.7 39.4 78 40.3 78 41.3V44H57V29Z"
+                            fill="#1E293B"
+                          />
+                          <path
+                            d="M60 32H67.5L71.2 37.5H60V32Z"
+                            fill="#CBD5E1"
+                          />
+                          {/* Roof Lightbar */}
+                          <rect x="44" y="19.5" width="9" height="3.5" rx="1.75" fill="#E11920" />
+                          {/* Medical Cross */}
+                          <path
+                            d="M35.5 29V38M31 33.5H40"
+                            stroke="#E11920"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                          />
+                          {/* Wheels */}
+                          <circle cx="29" cy="45.5" r="5.2" fill="#334155" stroke="#FFFFFF" strokeWidth="1.8" />
+                          <circle cx="66" cy="45.5" r="5.2" fill="#334155" stroke="#FFFFFF" strokeWidth="1.8" />
+                        </svg>
+                      </div>
+
+                      <div className="text-right">
+                        <span className="inline-flex items-center rounded-full border border-slate-200/90 bg-slate-100/90 px-3 py-1 text-[12px] font-bold tracking-wide tabular-nums text-[#334155]">
+                          {vehiclePlate}
+                        </span>
+                        <p className="mt-1.5 text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#64748B]">
+                          Standby · Shift Paused
+                        </p>
+                      </div>
                     </div>
 
-                    {/* 4-Step Progress Bar */}
+                    <h1 className="mt-5 font-[family-name:var(--font-display)] text-[24px] sm:text-[26px] font-bold tracking-tight text-[#0F172A]">
+                      Ready to start shift, {driverName.split(' ')[0]}?
+                    </h1>
+                    <p className="mt-2 text-[14.5px] leading-relaxed text-[#475569]">
+                      You are currently offline. Go online to receive nearby emergency and scheduled ambulance requests.
+                    </p>
+
+                    <div className="mt-5 grid grid-cols-2 gap-2.5">
+                      <div className="rounded-2xl border border-slate-200/80 bg-slate-100/75 px-4 py-3 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                          Today’s Trips
+                        </p>
+                        <p className="mt-0.5 text-[18px] font-extrabold tabular-nums text-[#0F172A]">
+                          {todayStats.count}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/75 px-4 py-3 shadow-[inset_0_1px_2px_rgba(5,150,105,0.06)]">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#047857]">
+                          Today’s Earnings
+                        </p>
+                        <p className="mt-0.5 text-[18px] font-extrabold tabular-nums text-[#059669]">
+                          {todayStats.earningsLabel}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsOnline(true)}
+                      className="mt-6 flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[16px] font-bold text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
+                      style={{
+                        background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                        boxShadow:
+                          'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 26px -6px rgba(15,23,42,0.32)',
+                      }}
+                    >
+                      <Power className="h-5 w-5 text-[#22C55E]" aria-hidden="true" />
+                      <span>Go Online to Receive Requests</span>
+                    </button>
+                  </div>
+                </section>
+              ) : incomingRequest ? (
+                /* Online — Hero Incoming Dispatch Card (Frosted Prism-Bordered Glass) */
+                <section
+                  aria-label="Incoming dispatch request"
+                  className="mx-auto w-full max-w-2xl rounded-[30px] p-[4px]"
+                  style={{
+                    background:
+                      'linear-gradient(155deg, rgba(225,25,32,0.34) 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)',
+                    border: '1px solid rgba(255,255,255,0.78)',
+                    boxShadow:
+                      '0 -6px 26px -10px rgba(225,25,32,0.28), 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)',
+                  }}
+                >
+                  <div className="relative overflow-hidden rounded-[26px] bg-white/92 backdrop-blur-xl">
+                    {/* Subtle red urgency ambient glow on top edge */}
                     <div
                       aria-hidden="true"
-                      className="mt-3 grid grid-cols-4 gap-1.5"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-20"
+                      style={{
+                        background:
+                          'radial-gradient(85% 100% at 50% 0%, rgba(225,25,32,0.11) 0%, transparent 100%)',
+                      }}
+                    />
+
+                    {/* Smooth 15-second top progress countdown bar */}
+                    <div
+                      aria-hidden="true"
+                      className="relative h-1.5 w-full overflow-hidden bg-slate-200/75"
                     >
-                      {TRIP_STEPS.map((stepItem, idx) => (
-                        <div
-                          key={stepItem.stage}
-                          className={`h-2 rounded-full transition-colors ${
-                            idx <= activeStepMeta.index
-                              ? 'bg-[#E11920]'
-                              : 'bg-slate-200'
-                          }`}
-                        />
-                      ))}
+                      <div
+                        key={incomingRequest.id}
+                        className="resq-driver-countdown-bar h-full w-full"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, #B91C1C 0%, #E11920 65%, #EF4444 100%)',
+                        }}
+                      />
                     </div>
 
-                    <h2 className="mt-4 font-[family-name:var(--font-display)] text-[19px] font-bold tracking-tight text-[#0F172A]">
-                      {activeStepMeta.step.statusTitle}
-                    </h2>
+                    <div className="relative z-10 p-5 sm:p-7">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-3 py-1 text-[12px] font-bold ${
+                              TIER_BADGE_META[incomingRequest.tier].badgeClass
+                            }`}
+                          >
+                            {TIER_BADGE_META[incomingRequest.tier].short}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50/90 px-2.5 py-0.5 text-[12px] font-bold text-[#B91C1C]">
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 rounded-full bg-[#E11920]"
+                            />
+                            <span>
+                              {incomingRequest.isSimulated
+                                ? 'Nearby Request'
+                                : 'Live Patient Request'}
+                            </span>
+                          </span>
+                        </div>
 
-                    <div className="mt-4 space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/85 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                            Patient
+                        <span className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#64748B] tabular-nums">
+                          Unit {unitCode}
+                        </span>
+                      </div>
+
+                      {/* Recessed Softly-Tinted Metric Tiles: DISTANCE · ETA · FARE */}
+                      <div className="mt-4 grid grid-cols-3 gap-2.5">
+                        <div className="rounded-2xl border border-slate-200/80 bg-slate-100/75 px-3 py-3 text-center shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
+                          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
+                            Distance
                           </p>
-                          <p className="truncate text-[16px] font-bold text-[#0F172A]">
-                            {activeTrip.patientName}
-                            {activeTrip.bloodGroup && activeTrip.bloodGroup !== 'Unknown'
-                              ? ` · ${activeTrip.bloodGroup}`
-                              : ''}
+                          <p className="mt-1 text-[18px] font-extrabold tabular-nums text-[#0F172A]">
+                            {incomingRequest.distanceKm} km
                           </p>
                         </div>
 
+                        <div className="rounded-2xl border border-red-200/70 bg-red-50/75 px-3 py-3 text-center shadow-[inset_0_1px_2px_rgba(225,25,32,0.06)]">
+                          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#991B1B]">
+                            ETA
+                          </p>
+                          <p className="mt-1 text-[18px] font-extrabold tabular-nums text-[#E11920]">
+                            {incomingRequest.etaMinutes} min
+                          </p>
+                        </div>
+
+                        <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/75 px-3 py-3 text-center shadow-[inset_0_1px_2px_rgba(5,150,105,0.06)]">
+                          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#065F46]">
+                            Fare
+                          </p>
+                          <p className="mt-1 text-[18px] font-extrabold tabular-nums text-[#059669]">
+                            {incomingRequest.fareLabel}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Pickup Location & Drop-off Hospital with vertical mini-route connector */}
+                      <div className="mt-5 flex items-stretch gap-3.5">
+                        <div className="flex flex-col items-center py-1.5" aria-hidden="true">
+                          <span className="h-3 w-3 shrink-0 rounded-full bg-[#E11920] ring-4 ring-red-500/15" />
+                          <span className="my-1.5 w-px flex-1 border-l-2 border-dotted border-slate-300" />
+                          <span className="h-3 w-3 shrink-0 rounded-[3px] bg-[#0F172A] ring-4 ring-slate-900/10" />
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-3">
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                              Pickup Location
+                            </p>
+                            <h2 className="mt-0.5 text-[18px] sm:text-[20px] font-bold leading-snug text-[#0F172A]">
+                              {incomingRequest.pickupLabel}
+                            </h2>
+                          </div>
+
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                              Drop-off Hospital
+                            </p>
+                            <p className="mt-0.5 text-[14.5px] font-semibold text-[#334155]">
+                              {incomingRequest.hospitalName}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Patient Row + Crisp Emerald-Gradient Circular Call Button (48x48) */}
+                      <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-100/70 px-4 py-3 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
+                            <UserCheck className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-[15.5px] font-bold text-[#0F172A]">
+                              {incomingRequest.patientName}
+                            </p>
+                            <div className="mt-0.5 flex items-center gap-1.5">
+                              {incomingRequest.bloodGroup &&
+                              incomingRequest.bloodGroup !== 'Unknown' ? (
+                                <span className="inline-flex items-center rounded-full border border-red-200/85 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#B91C1C]">
+                                  Blood {incomingRequest.bloodGroup}
+                                </span>
+                              ) : (
+                                <span className="text-[12.5px] font-medium text-[#475569]">
+                                  Patient ready for pickup
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
                         <a
-                          href={sanitizeTelHref(activeTrip.patientPhone)}
-                          aria-label={`Call ${activeTrip.patientName}`}
-                          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#059669] text-white shadow-[0_6px_16px_-4px_rgba(5,150,105,0.45)] transition-transform hover:bg-[#047857] active:scale-[0.96]"
+                          href={sanitizeTelHref(incomingRequest.patientPhone)}
+                          aria-label={`Call ${incomingRequest.patientName}`}
+                          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
+                          style={{
+                            background:
+                              'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
+                            boxShadow:
+                              'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
+                          }}
                         >
                           <PhoneCall className="h-5 w-5" aria-hidden="true" />
                         </a>
                       </div>
 
-                      <div className="border-t border-slate-200/80 pt-3 space-y-2 text-[13.5px]">
-                        <div className="flex items-start gap-2">
-                          <MapPin
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[#E11920]"
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0">
-                            <span className="font-semibold text-[#475569]">Pickup: </span>
-                            <span className="font-semibold text-[#0F172A]">
-                              {activeTrip.pickupLabel}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-2">
-                          <ShieldCheck
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]"
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0">
-                            <span className="font-semibold text-[#475569]">Hospital: </span>
-                            <span className="font-semibold text-[#0F172A]">
-                              {activeTrip.hospitalName}
-                            </span>
-                          </div>
-                        </div>
+                      {/* Tactile Primary Accept + Frosted Skip Pill Underneath */}
+                      <div className="mt-5 flex flex-col gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleAcceptDispatch(incomingRequest)}
+                          className="flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[16px] font-extrabold uppercase tracking-[0.06em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
+                          style={{
+                            background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                            boxShadow:
+                              'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -8px rgba(225,25,32,0.38), 0 6px 16px -4px rgba(15,23,42,0.32)',
+                          }}
+                        >
+                          <span>ACCEPT DISPATCH</span>
+                          <ArrowRight className="h-5 w-5 text-[#E11920]" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleSkipDispatch(incomingRequest)}
+                          className="flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-white/70 px-5 text-[14.5px] font-semibold text-[#475569] backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0F172A] active:scale-[0.98] cursor-pointer"
+                        >
+                          Skip
+                        </button>
                       </div>
                     </div>
-
-                    {/* Single Big Trip Progression CTA */}
-                    <button
-                      type="button"
-                      onClick={() => handleAdvanceTripStage(activeTrip)}
-                      className="mt-4 flex min-h-[56px] w-full items-center justify-between rounded-2xl px-5 text-[16px] font-bold text-white transition-all duration-150 hover:brightness-110 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
-                      style={{
-                        background:
-                          activeStepMeta.index === 3
-                            ? 'linear-gradient(180deg, #059669 0%, #047857 100%)'
-                            : 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
-                        boxShadow:
-                          'inset 0 1px 0 rgba(255,255,255,0.2), 0 10px 24px -6px rgba(15,23,42,0.28)',
-                      }}
-                    >
-                      <span>{activeStepMeta.step.actionLabel}</span>
-                      <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    </button>
-                  </section>
-                </div>
-              ) : !isOnline ? (
-                /* Offline State */
-                <section
-                  aria-label="Driver offline status"
-                  className="mx-auto w-full max-w-2xl rounded-[28px] border border-white/85 bg-white p-6 sm:p-8 shadow-[0_16px_38px_-14px_rgba(15,23,42,0.16)]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-[#334155]">
-                      <Truck className="h-6 w-6" aria-hidden="true" />
-                    </div>
-                    <span className="text-[13px] font-semibold tabular-nums text-[#475569]">
-                      {vehiclePlate}
-                    </span>
-                  </div>
-
-                  <h1 className="mt-5 font-[family-name:var(--font-display)] text-[24px] sm:text-[26px] font-bold tracking-tight text-[#0F172A]">
-                    Ready to start shift, {driverName.split(' ')[0]}?
-                  </h1>
-                  <p className="mt-2 text-[14.5px] leading-relaxed text-[#475569]">
-                    You are currently offline. Go online to receive nearby emergency and scheduled ambulance requests.
-                  </p>
-
-                  <div className="mt-5 flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-3 text-[13.5px] font-semibold tabular-nums text-[#334155]">
-                    <span>Today: {todayStats.count} trips</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{todayStats.earningsLabel} earned</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsOnline(true)}
-                    className="mt-6 flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[16px] font-bold text-white transition-all duration-150 hover:brightness-110 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
-                    style={{
-                      background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
-                      boxShadow:
-                        'inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 24px -6px rgba(15,23,42,0.28)',
-                    }}
-                  >
-                    <Power className="h-5 w-5 text-[#22C55E]" aria-hidden="true" />
-                    <span>Go Online to Receive Requests</span>
-                  </button>
-                </section>
-              ) : incomingRequest ? (
-                /* Online — Incoming Dispatch Request Card */
-                <section
-                  aria-label="Incoming dispatch request"
-                  className="mx-auto w-full max-w-2xl rounded-[28px] border border-red-200/80 bg-white p-5 sm:p-7 shadow-[0_18px_42px_-12px_rgba(225,25,32,0.2),0_4px_14px_rgba(15,23,42,0.08)]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-3 py-1 text-[12px] font-bold ${
-                          TIER_BADGE_META[incomingRequest.tier].badgeClass
-                        }`}
-                      >
-                        {TIER_BADGE_META[incomingRequest.tier].short}
-                      </span>
-                      <span className="text-[12.5px] font-semibold text-[#E11920]">
-                        {incomingRequest.isSimulated ? 'Nearby Request' : 'Live Patient Request'}
-                      </span>
-                    </div>
-
-                    <span className="text-[19px] font-extrabold tabular-nums text-[#0F172A]">
-                      {incomingRequest.fareLabel}
-                    </span>
-                  </div>
-
-                  {/* Distance & ETA Big Daylight Strip */}
-                  <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-3 text-center">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                        Distance
-                      </p>
-                      <p className="mt-0.5 text-[17px] font-extrabold tabular-nums text-[#0F172A]">
-                        {incomingRequest.distanceKm} km
-                      </p>
-                    </div>
-                    <div className="border-x border-slate-200/90">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                        ETA
-                      </p>
-                      <p className="mt-0.5 text-[17px] font-extrabold tabular-nums text-[#E11920]">
-                        {incomingRequest.etaMinutes} min
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                        Fare
-                      </p>
-                      <p className="mt-0.5 text-[17px] font-extrabold tabular-nums text-[#059669]">
-                        {incomingRequest.fareLabel}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Pickup & Hospital Info */}
-                  <div className="mt-4 space-y-3">
-                    <div>
-                      <p className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                        Pickup Location
-                      </p>
-                      <h2 className="mt-0.5 text-[18px] sm:text-[20px] font-bold leading-snug text-[#0F172A]">
-                        {incomingRequest.pickupLabel}
-                      </h2>
-                      <p className="mt-1 text-[13.5px] font-medium text-[#475569]">
-                        Drop-off: {incomingRequest.hospitalName}
-                      </p>
-                    </div>
-
-                    {/* Patient + Call Quick Button */}
-                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/90 px-4 py-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#0F172A]">
-                          <UserCheck className="h-5 w-5" aria-hidden="true" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-[15px] font-bold text-[#0F172A]">
-                            {incomingRequest.patientName}
-                          </p>
-                          <p className="truncate text-[12.5px] font-medium text-[#475569]">
-                            {incomingRequest.bloodGroup &&
-                            incomingRequest.bloodGroup !== 'Unknown'
-                              ? `Blood ${incomingRequest.bloodGroup}`
-                              : 'Patient ready for pickup'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <a
-                        href={sanitizeTelHref(incomingRequest.patientPhone)}
-                        aria-label={`Call ${incomingRequest.patientName}`}
-                        className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#059669] text-white shadow-[0_6px_16px_-4px_rgba(5,150,105,0.45)] transition-transform hover:bg-[#047857] active:scale-[0.96]"
-                      >
-                        <PhoneCall className="h-5 w-5" aria-hidden="true" />
-                      </a>
-                    </div>
-                  </div>
-
-                  {/* Primary Accept + Subtle Skip */}
-                  <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-                    <button
-                      type="button"
-                      onClick={() => handleAcceptDispatch(incomingRequest)}
-                      className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl px-5 text-[16px] font-extrabold tracking-[0.03em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
-                      style={{
-                        background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
-                        boxShadow:
-                          'inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 24px -6px rgba(15,23,42,0.28)',
-                      }}
-                    >
-                      <span>ACCEPT DISPATCH</span>
-                      <ArrowRight className="h-5 w-5 text-[#E11920]" aria-hidden="true" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSkipDispatch(incomingRequest)}
-                      className="flex min-h-[52px] sm:min-w-[112px] items-center justify-center rounded-2xl border border-slate-300/90 bg-slate-100/80 px-5 text-[14.5px] font-semibold text-[#475569] transition-colors hover:bg-slate-200/80 hover:text-[#0F172A] active:scale-[0.98] cursor-pointer"
-                    >
-                      Skip
-                    </button>
                   </div>
                 </section>
               ) : (
-                /* Online — Waiting for Requests (after skip or while scanning) */
+                /* Online — Waiting for Requests (Double-Stepped Frosted Glass Card) */
                 <section
                   aria-label="Listening for dispatch requests"
-                  className="mx-auto w-full max-w-2xl rounded-[28px] border border-white/85 bg-white p-6 sm:p-8 text-center shadow-[0_14px_34px_-12px_rgba(15,23,42,0.14)]"
+                  className="mx-auto w-full max-w-2xl rounded-[30px] p-[4px]"
+                  style={{
+                    background:
+                      'linear-gradient(145deg, rgba(255,255,255,0.78) 0%, rgba(148,163,184,0.26) 52%, rgba(255,255,255,0.62) 100%)',
+                    border: '1px solid rgba(255,255,255,0.75)',
+                    boxShadow:
+                      '0 16px 38px -14px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.85)',
+                  }}
                 >
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-[#059669]">
-                    <Radio className="h-7 w-7" aria-hidden="true" />
+                  <div className="rounded-[26px] bg-white/88 p-6 sm:p-8 text-center backdrop-blur-xl">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-200/80 bg-emerald-50/90 text-[#059669] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                      <Radio className="h-7 w-7" aria-hidden="true" />
+                    </div>
+                    <h2 className="mt-4 font-[family-name:var(--font-display)] text-[21px] font-bold text-[#0F172A]">
+                      Listening for nearby dispatches
+                    </h2>
+                    <p className="mt-1.5 text-[14px] text-[#475569]">
+                      Unit {unitCode} is online. New requests from patients or the dispatch grid will appear here right away.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setStandbyRequest(createSampleStandbyRequest())}
+                      className="mt-5 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-slate-200/90 bg-white/75 px-5 text-[14px] font-semibold text-[#0F172A] backdrop-blur-sm transition-colors hover:bg-white active:scale-[0.98] cursor-pointer"
+                    >
+                      <span>Refresh Nearby Queue</span>
+                    </button>
                   </div>
-                  <h2 className="mt-4 font-[family-name:var(--font-display)] text-[21px] font-bold text-[#0F172A]">
-                    Listening for nearby dispatches
-                  </h2>
-                  <p className="mt-1.5 text-[14px] text-[#475569]">
-                    Unit {unitCode} is online. New requests from patients or the dispatch grid will appear here right away.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setStandbyRequest(createSampleStandbyRequest())}
-                    className="mt-5 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-slate-50 px-5 text-[14px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-100 active:scale-[0.98] cursor-pointer"
-                  >
-                    <span>Refresh Nearby Queue</span>
-                  </button>
                 </section>
               )}
             </>
@@ -931,97 +1425,133 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
             /* Tab 2: Today's Trips + Earnings + Switch / Sign Out */
             <div className="mx-auto w-full max-w-3xl space-y-4">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-[24px] border border-white/85 bg-white p-5 shadow-[0_12px_28px_-12px_rgba(15,23,42,0.14)]">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                    Today’s Trips
-                  </p>
-                  <p className="mt-1 font-[family-name:var(--font-display)] text-[30px] font-extrabold tabular-nums text-[#0F172A]">
-                    {todayStats.count}
-                  </p>
+                <div
+                  className="rounded-[24px] p-[3px]"
+                  style={{
+                    background:
+                      'linear-gradient(145deg, rgba(255,255,255,0.78) 0%, rgba(148,163,184,0.24) 100%)',
+                    border: '1px solid rgba(255,255,255,0.72)',
+                    boxShadow: '0 12px 28px -12px rgba(15,23,42,0.16)',
+                  }}
+                >
+                  <div className="rounded-[21px] bg-white/90 p-5 backdrop-blur-xl">
+                    <p className="text-[11.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                      Today’s Trips
+                    </p>
+                    <p className="mt-1 font-[family-name:var(--font-display)] text-[30px] font-extrabold tabular-nums text-[#0F172A]">
+                      {todayStats.count}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="rounded-[24px] border border-white/85 bg-white p-5 shadow-[0_12px_28px_-12px_rgba(15,23,42,0.14)]">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                    Today’s Earnings
-                  </p>
-                  <p className="mt-1 font-[family-name:var(--font-display)] text-[30px] font-extrabold tabular-nums text-[#059669]">
-                    {todayStats.earningsLabel}
-                  </p>
+                <div
+                  className="rounded-[24px] p-[3px]"
+                  style={{
+                    background:
+                      'linear-gradient(145deg, rgba(255,255,255,0.78) 0%, rgba(16,185,129,0.2) 100%)',
+                    border: '1px solid rgba(255,255,255,0.72)',
+                    boxShadow: '0 12px 28px -12px rgba(15,23,42,0.16)',
+                  }}
+                >
+                  <div className="rounded-[21px] bg-white/90 p-5 backdrop-blur-xl">
+                    <p className="text-[11.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                      Today’s Earnings
+                    </p>
+                    <p className="mt-1 font-[family-name:var(--font-display)] text-[30px] font-extrabold tabular-nums text-[#059669]">
+                      {todayStats.earningsLabel}
+                    </p>
+                  </div>
                 </div>
               </div>
 
               <section
                 aria-label="Completed trips history"
-                className="rounded-[26px] border border-white/85 bg-white p-5 shadow-[0_12px_28px_-12px_rgba(15,23,42,0.12)]"
+                className="rounded-[26px] p-[3px]"
+                style={{
+                  background:
+                    'linear-gradient(145deg, rgba(255,255,255,0.78) 0%, rgba(148,163,184,0.24) 100%)',
+                  border: '1px solid rgba(255,255,255,0.72)',
+                  boxShadow: '0 12px 28px -12px rgba(15,23,42,0.14)',
+                }}
               >
-                <h2 className="text-[15px] font-bold text-[#0F172A]">
-                  Recent completed trips
-                </h2>
-                {completedTrips.length === 0 ? (
-                  <p className="mt-3 text-[13.5px] text-[#64748B]">
-                    No trips completed yet today. Go online on the Requests tab to accept a dispatch.
-                  </p>
-                ) : (
-                  <ul className="mt-3 divide-y divide-slate-100">
-                    {completedTrips.slice(0, 8).map((trip) => (
-                      <li
-                        key={trip.id}
-                        className="flex items-center justify-between gap-3 py-3.5"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-[14.5px] font-semibold text-[#0F172A]">
-                            {trip.pickupLabel}
-                          </p>
-                          <p className="truncate text-[12.5px] text-[#64748B]">
-                            {trip.hospitalName} · {TIER_BADGE_META[trip.tier].short} ·{' '}
-                            {formatClockTime(trip.completedAtMs)}
-                          </p>
-                        </div>
-                        <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#059669]">
-                          {trip.fareLabel}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <div className="rounded-[23px] bg-white/90 p-5 backdrop-blur-xl">
+                  <h2 className="text-[15px] font-bold text-[#0F172A]">
+                    Recent completed trips
+                  </h2>
+                  {completedTrips.length === 0 ? (
+                    <p className="mt-3 text-[13.5px] text-[#64748B]">
+                      No trips completed yet today. Go online on the Requests tab to accept a dispatch.
+                    </p>
+                  ) : (
+                    <ul className="mt-3 divide-y divide-slate-200/70">
+                      {completedTrips.slice(0, 8).map((trip) => (
+                        <li
+                          key={trip.id}
+                          className="flex items-center justify-between gap-3 py-3.5"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-[14.5px] font-semibold text-[#0F172A]">
+                              {trip.pickupLabel}
+                            </p>
+                            <p className="truncate text-[12.5px] text-[#64748B]">
+                              {trip.hospitalName} · {TIER_BADGE_META[trip.tier].short} ·{' '}
+                              {formatClockTime(trip.completedAtMs)}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#059669]">
+                            {trip.fareLabel}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </section>
 
               {/* Easy Testing Role Switch & Sign Out */}
               <section
                 aria-label="Account and portal mode"
-                className="rounded-[26px] border border-white/85 bg-white p-5 shadow-[0_12px_28px_-12px_rgba(15,23,42,0.12)] space-y-3"
+                className="rounded-[26px] p-[3px]"
+                style={{
+                  background:
+                    'linear-gradient(145deg, rgba(255,255,255,0.78) 0%, rgba(148,163,184,0.24) 100%)',
+                  border: '1px solid rgba(255,255,255,0.72)',
+                  boxShadow: '0 12px 28px -12px rgba(15,23,42,0.14)',
+                }}
               >
-                <div>
-                  <p className="text-[14.5px] font-bold text-[#0F172A]">{driverName}</p>
-                  <p className="text-[12.5px] text-[#64748B]">
-                    {user.email} · Unit {unitCode}
-                  </p>
-                </div>
+                <div className="space-y-3 rounded-[23px] bg-white/90 p-5 backdrop-blur-xl">
+                  <div>
+                    <p className="text-[14.5px] font-bold text-[#0F172A]">{driverName}</p>
+                    <p className="text-[12.5px] text-[#64748B]">
+                      {user.email} · Unit {unitCode}
+                    </p>
+                  </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={onSwitchToUserMode}
-                    className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-4 text-[14.5px] font-bold text-white transition-all duration-150 hover:brightness-110 active:scale-[0.985] cursor-pointer"
-                    style={{
-                      background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
-                      boxShadow:
-                        'inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 16px -4px rgba(15,23,42,0.22)',
-                    }}
-                  >
-                    <ShieldCheck className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-                    <span>Switch to User mode</span>
-                  </button>
+                  <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={onSwitchToUserMode}
+                      className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-4 text-[14.5px] font-bold text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer"
+                      style={{
+                        background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                        boxShadow:
+                          'inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 18px -5px rgba(15,23,42,0.28)',
+                      }}
+                    >
+                      <ShieldCheck className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+                      <span>Switch to User mode</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    disabled={signingOut}
-                    className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-slate-100 px-4 text-[14.5px] font-bold text-[#0F172A] transition-colors hover:bg-slate-200 active:scale-[0.985] disabled:opacity-60 cursor-pointer"
-                  >
-                    <LogOut className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-                    <span>{signingOut ? 'Signing out…' : 'Sign Out'}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      disabled={signingOut}
+                      className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-slate-200/90 bg-white/75 px-4 text-[14.5px] font-bold text-[#0F172A] backdrop-blur-sm transition-colors hover:bg-white active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                    >
+                      <LogOut className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+                      <span>{signingOut ? 'Signing out…' : 'Sign Out'}</span>
+                    </button>
+                  </div>
                 </div>
               </section>
             </div>
@@ -1031,26 +1561,35 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         {/* Frosted Glassmorphism 2-Tab Bottom Dock */}
         <div
           style={{
-            backgroundColor: 'rgba(221, 228, 238, 0.72)',
-            backdropFilter: 'blur(14px) saturate(150%)',
-            WebkitBackdropFilter: 'blur(14px) saturate(150%)',
-            borderTop: '1px solid rgba(255, 255, 255, 0.68)',
+            backgroundColor: 'rgba(221, 228, 238, 0.68)',
+            backdropFilter: 'blur(16px) saturate(160%)',
+            WebkitBackdropFilter: 'blur(16px) saturate(160%)',
+            borderTop: '1px solid rgba(255, 255, 255, 0.72)',
             boxShadow:
-              '0 -1px 0 rgba(15, 23, 42, 0.05), 0 -10px 28px -12px rgba(15, 23, 42, 0.14)',
+              'inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 -10px 30px -12px rgba(15, 23, 42, 0.16)',
           }}
           className="sticky bottom-0 z-30 mt-auto shrink-0 rounded-t-[26px] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
           <nav
             aria-label="Driver navigation"
-            className="mx-auto grid max-w-md grid-cols-2 gap-2"
+            className="mx-auto grid max-w-md grid-cols-2 gap-2 rounded-[20px] border border-white/65 bg-white/40 p-1.5 backdrop-blur-md shadow-[inset_0_1px_1px_rgba(255,255,255,0.65)]"
           >
             <button
               type="button"
               onClick={() => setActiveTab('requests')}
               aria-current={activeTab === 'requests' ? 'page' : undefined}
-              className={`relative flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-4 text-[14.5px] font-bold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] ${
+              style={
                 activeTab === 'requests'
-                  ? 'bg-[#0F172A] text-white shadow-[0_6px_16px_-4px_rgba(15,23,42,0.3)]'
+                  ? {
+                      background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                      boxShadow:
+                        'inset 0 1px 0 rgba(255,255,255,0.2), 0 8px 18px -5px rgba(15,23,42,0.34)',
+                    }
+                  : undefined
+              }
+              className={`relative flex min-h-[48px] items-center justify-center gap-2 rounded-[15px] px-4 text-[14.5px] font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] ${
+                activeTab === 'requests'
+                  ? 'text-white'
                   : 'text-[#334155] hover:bg-white/60'
               }`}
             >
@@ -1059,7 +1598,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
               {(incomingRequest || activeTrip) && activeTab !== 'requests' && (
                 <span
                   aria-label="Active request available"
-                  className="h-2.5 w-2.5 rounded-full bg-[#E11920]"
+                  className="h-2.5 w-2.5 rounded-full bg-[#E11920] shadow-[0_0_6px_rgba(225,25,32,0.55)]"
                 />
               )}
             </button>
@@ -1068,9 +1607,18 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
               type="button"
               onClick={() => setActiveTab('trips')}
               aria-current={activeTab === 'trips' ? 'page' : undefined}
-              className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-4 text-[14.5px] font-bold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] ${
+              style={
                 activeTab === 'trips'
-                  ? 'bg-[#0F172A] text-white shadow-[0_6px_16px_-4px_rgba(15,23,42,0.3)]'
+                  ? {
+                      background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                      boxShadow:
+                        'inset 0 1px 0 rgba(255,255,255,0.2), 0 8px 18px -5px rgba(15,23,42,0.34)',
+                    }
+                  : undefined
+              }
+              className={`flex min-h-[48px] items-center justify-center gap-2 rounded-[15px] px-4 text-[14.5px] font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] ${
+                activeTab === 'trips'
+                  ? 'text-white'
                   : 'text-[#334155] hover:bg-white/60'
               }`}
             >
