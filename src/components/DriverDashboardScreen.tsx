@@ -83,33 +83,6 @@ const DRIVER_COCKPIT_STYLES = `
     opacity: 0;
   }
 }
-@keyframes resqDriverRadarExpand {
-  0% {
-    transform: scale(0.55);
-    opacity: 0.55;
-  }
-  70% {
-    opacity: 0.18;
-  }
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-@keyframes resqDriverTrafficDrift {
-  0% {
-    opacity: 0.18;
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    opacity: 0.55;
-    transform: translate3d(18px, 0, 0);
-  }
-  100% {
-    opacity: 0.18;
-    transform: translate3d(36px, 0, 0);
-  }
-}
 @keyframes resqDriverPrismSpin {
   from {
     transform: translate(-50%, -50%) rotate(0deg);
@@ -144,6 +117,18 @@ const DRIVER_COCKPIT_STYLES = `
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
+}
+@keyframes resqCityUnitHalo {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.24;
+  }
+  50% {
+    transform: scale(1.65);
+    opacity: 0.08;
+  }
+}
 .resq-driver-countdown-bar {
   will-change: width, background-color;
 }
@@ -151,15 +136,14 @@ const DRIVER_COCKPIT_STYLES = `
   animation: resqDriverPingRing 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
   will-change: transform, opacity;
 }
-.resq-driver-radar-ring {
-  animation: resqDriverRadarExpand 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+.resq-city-unit-halo {
+  animation: resqCityUnitHalo 3.2s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
   will-change: transform, opacity;
 }
-.resq-driver-traffic-dot {
-  animation: resqDriverTrafficDrift 7.5s ease-in-out infinite alternate;
-  will-change: transform, opacity;
+.resq-city-static-units {
+  display: none;
 }
 .resq-driver-prism-spin {
   animation: resqDriverPrismSpin 14s linear infinite;
@@ -181,14 +165,23 @@ const DRIVER_COCKPIT_STYLES = `
   .resq-driver-countdown-bar {
     animation: none !important;
   }
-  .resq-driver-ping-ring,
-  .resq-driver-radar-ring {
+  .resq-driver-ping-ring {
     animation: none !important;
     opacity: 0 !important;
   }
-  .resq-driver-traffic-dot,
   .resq-driver-route-pulse {
     animation: none !important;
+  }
+  .resq-city-unit-halo {
+    animation: none !important;
+    transform: none !important;
+    opacity: 0.16 !important;
+  }
+  .resq-city-live-units {
+    display: none;
+  }
+  .resq-city-static-units {
+    display: inline;
   }
   .resq-driver-prism-spin {
     animation: none !important;
@@ -634,6 +627,374 @@ const HomeStyleClockIcon: React.FC<{ className?: string }> = ({ className = 'h-4
   );
 };
 
+interface StreetDistrictSpec {
+  cx: number;
+  cy: number;
+  angleDeg: number;
+  cols: number;
+  rows: number;
+  stepX: number;
+  stepY: number;
+  skipMod?: number;
+}
+
+function buildRotatedStreetCluster(spec: StreetDistrictSpec): string[] {
+  const rad = (spec.angleDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const halfW = ((spec.cols - 1) * spec.stepX) / 2;
+  const halfH = ((spec.rows - 1) * spec.stepY) / 2;
+
+  const project = (lx: number, ly: number): [number, number] => [
+    Math.round((spec.cx + lx * cos - ly * sin) * 10) / 10,
+    Math.round((spec.cy + lx * sin + ly * cos) * 10) / 10,
+  ];
+
+  const paths: string[] = [];
+
+  for (let r = 0; r < spec.rows; r++) {
+    const y = -halfH + r * spec.stepY;
+    const inset = spec.skipMod && r % spec.skipMod === 0 ? spec.stepX * 1.4 : 0;
+    const [x1, y1] = project(-halfW + inset, y);
+    const [x2, y2] = project(halfW - (r % 3 === 1 ? spec.stepX * 0.9 : 0), y);
+    paths.push(`M${x1} ${y1}L${x2} ${y2}`);
+  }
+
+  for (let c = 0; c < spec.cols; c++) {
+    const x = -halfW + c * spec.stepX;
+    const inset = spec.skipMod && c % spec.skipMod === 1 ? spec.stepY * 1.2 : 0;
+    const [x1, y1] = project(x, -halfH + inset);
+    const [x2, y2] = project(x, halfH - (c % 2 === 0 ? spec.stepY * 0.7 : 0));
+    paths.push(`M${x1} ${y1}L${x2} ${y2}`);
+  }
+
+  return paths;
+}
+
+const ARCHITECTURAL_STREET_PATHS: readonly string[] = [
+  // Dense riverbend west-bank urban hub (visible on both mobile & desktop)
+  ...buildRotatedStreetCluster({
+    cx: 500,
+    cy: 470,
+    angleDeg: 28,
+    cols: 11,
+    rows: 10,
+    stepX: 22,
+    stepY: 20,
+    skipMod: 4,
+  }),
+  // Historic north-riverbank terrace streets
+  ...buildRotatedStreetCluster({
+    cx: 590,
+    cy: 195,
+    angleDeg: -22,
+    cols: 10,
+    rows: 8,
+    stepX: 24,
+    stepY: 21,
+    skipMod: 3,
+  }),
+  // East bank dense geometric neighborhood grid
+  ...buildRotatedStreetCluster({
+    cx: 815,
+    cy: 430,
+    angleDeg: -16,
+    cols: 11,
+    rows: 11,
+    stepX: 23,
+    stepY: 22,
+    skipMod: 5,
+  }),
+  // South-central riverside commercial district
+  ...buildRotatedStreetCluster({
+    cx: 530,
+    cy: 790,
+    angleDeg: -31,
+    cols: 10,
+    rows: 9,
+    stepX: 24,
+    stepY: 21,
+    skipMod: 4,
+  }),
+  // Outer west district avenues
+  ...buildRotatedStreetCluster({
+    cx: 245,
+    cy: 580,
+    angleDeg: 18,
+    cols: 9,
+    rows: 10,
+    stepX: 26,
+    stepY: 24,
+    skipMod: 3,
+  }),
+  // Outer east district terraces
+  ...buildRotatedStreetCluster({
+    cx: 1030,
+    cy: 685,
+    angleDeg: 24,
+    cols: 8,
+    rows: 9,
+    stepX: 26,
+    stepY: 23,
+    skipMod: 4,
+  }),
+  // Organic ridge & riverside feeder curves
+  'M 110 140 Q 225 185 335 130 T 520 120',
+  'M 160 220 Q 285 265 405 215',
+  'M 860 110 Q 960 165 1095 140',
+  'M 780 785 Q 890 835 1020 795',
+  'M 140 855 Q 250 790 365 825',
+];
+
+const CITY_RIVER_MAIN_PATH =
+  'M 760 -40 C 745 110, 635 190, 605 295 C 578 390, 685 475, 725 570 C 760 655, 650 760, 630 865 C 618 930, 675 995, 735 1050';
+const CITY_RIVER_BRANCH_PATH =
+  'M 718 552 C 835 585, 960 545, 1240 490';
+
+const CITY_ARTERIAL_ROADS = {
+  riverParkwayForward:
+    'M 705 -40 C 660 135, 555 245, 575 405 C 595 560, 675 685, 615 845 C 585 925, 635 995, 685 1050',
+  riverParkwayReverse:
+    'M 685 1050 C 635 995, 585 925, 615 845 C 675 685, 595 560, 575 405 C 555 245, 660 135, 705 -40',
+  crossExpresswayForward:
+    'M 30 960 C 250 810, 410 675, 535 535 C 655 395, 825 275, 1190 115',
+  crossExpresswayReverse:
+    'M 1190 115 C 825 275, 655 395, 535 535 C 410 675, 250 810, 30 960',
+  westRingForward:
+    'M 425 -40 C 395 180, 445 350, 505 510 C 560 660, 480 840, 415 1050',
+  midtownBridgeForward:
+    'M -40 360 C 225 405, 420 350, 615 410 C 810 468, 995 400, 1240 345',
+  midtownBridgeReverse:
+    'M 1240 345 C 995 400, 810 468, 615 410 C 420 350, 225 405, -40 360',
+} as const;
+
+interface LiveTransportDotSpec {
+  id: string;
+  kind: 'resq' | 'emerald' | 'slate';
+  path: string;
+  dur: string;
+  begin: string;
+  staticX: number;
+  staticY: number;
+}
+
+const CITY_LIVE_TRANSPORT_DOTS: readonly LiveTransportDotSpec[] = [
+  {
+    id: 'resq-parkway',
+    kind: 'resq',
+    path: CITY_ARTERIAL_ROADS.riverParkwayForward,
+    dur: '22s',
+    begin: '-6s',
+    staticX: 579,
+    staticY: 368,
+  },
+  {
+    id: 'resq-express',
+    kind: 'resq',
+    path: CITY_ARTERIAL_ROADS.crossExpresswayForward,
+    dur: '18s',
+    begin: '-10s',
+    staticX: 608,
+    staticY: 462,
+  },
+  {
+    id: 'resq-midtown',
+    kind: 'resq',
+    path: CITY_ARTERIAL_ROADS.midtownBridgeReverse,
+    dur: '25s',
+    begin: '-9s',
+    staticX: 722,
+    staticY: 422,
+  },
+  {
+    id: 'ambient-river-emerald',
+    kind: 'emerald',
+    path: CITY_ARTERIAL_ROADS.riverParkwayReverse,
+    dur: '26s',
+    begin: '-14s',
+    staticX: 648,
+    staticY: 715,
+  },
+  {
+    id: 'ambient-express-slate',
+    kind: 'slate',
+    path: CITY_ARTERIAL_ROADS.crossExpresswayReverse,
+    dur: '20s',
+    begin: '-4s',
+    staticX: 438,
+    staticY: 635,
+  },
+  {
+    id: 'ambient-ring-emerald',
+    kind: 'emerald',
+    path: CITY_ARTERIAL_ROADS.westRingForward,
+    dur: '28s',
+    begin: '-16s',
+    staticX: 486,
+    staticY: 448,
+  },
+];
+
+const LiveCityMapBackdrop: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[#F8FAFC]"
+  >
+    {/* Static Architectural City Grid, River Bend & Arterial Roads */}
+    <svg
+      viewBox="0 0 1200 1000"
+      preserveAspectRatio="xMidYMid slice"
+      className="absolute inset-0 h-full w-full"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {/* Winding River & Tributary */}
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path
+          d={CITY_RIVER_MAIN_PATH}
+          stroke="#E2E8F0"
+          strokeOpacity="0.45"
+          strokeWidth="44"
+        />
+        <path
+          d={CITY_RIVER_BRANCH_PATH}
+          stroke="#E2E8F0"
+          strokeOpacity="0.38"
+          strokeWidth="22"
+        />
+        <path
+          d={CITY_RIVER_MAIN_PATH}
+          stroke="#CBD5E1"
+          strokeOpacity="0.22"
+          strokeWidth="1.1"
+        />
+      </g>
+
+      {/* Fine Intersecting Neighborhood Street Grid */}
+      <g
+        fill="none"
+        stroke="#CBD5E1"
+        strokeOpacity="0.35"
+        strokeWidth="0.7"
+        strokeLinecap="round"
+      >
+        {ARCHITECTURAL_STREET_PATHS.map((d, idx) => (
+          <path key={idx} d={d} />
+        ))}
+      </g>
+
+      {/* Sweeping Curved Arterial Highways & Ring-Roads */}
+      <g fill="none" stroke="#94A3B8" strokeOpacity="0.45" strokeWidth="1.4" strokeLinecap="round">
+        <path d={CITY_ARTERIAL_ROADS.riverParkwayForward} />
+        <path d={CITY_ARTERIAL_ROADS.crossExpresswayForward} />
+        <path d={CITY_ARTERIAL_ROADS.westRingForward} />
+        <path d={CITY_ARTERIAL_ROADS.midtownBridgeForward} />
+      </g>
+
+      {/* Subtle Arterial Roundabout / Interchange Nodes */}
+      <g fill="#F8FAFC" fillOpacity="0.75" stroke="#94A3B8" strokeOpacity="0.4" strokeWidth="1.1">
+        <circle cx="577" cy="398" r="5" />
+        <circle cx="535" cy="535" r="4.5" />
+        <circle cx="676" cy="422" r="4.5" />
+      </g>
+    </svg>
+
+    {/* Soft-White Legibility Veil & Gentle Radial Vignette */}
+    <div
+      className="absolute inset-0"
+      style={{
+        background:
+          'radial-gradient(ellipse 80% 72% at 50% 48%, rgba(248, 250, 252, 0.87) 0%, rgba(248, 250, 252, 0.72) 58%, rgba(248, 250, 252, 0.45) 100%)',
+      }}
+    />
+
+    {/* GPU-Only Calm Roaming Transport Points along Arterial Paths */}
+    <svg
+      viewBox="0 0 1200 1000"
+      preserveAspectRatio="xMidYMid slice"
+      className="absolute inset-0 h-full w-full"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g className="resq-city-live-units">
+        {CITY_LIVE_TRANSPORT_DOTS.map((unit) => (
+          <g key={unit.id}>
+            {unit.kind === 'resq' ? (
+              <>
+                <circle
+                  r="8"
+                  fill="#E11920"
+                  fillOpacity="0.2"
+                  className="resq-city-unit-halo"
+                />
+                <circle
+                  r="3.2"
+                  fill="#E11920"
+                  fillOpacity="0.82"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.85"
+                  strokeWidth="1.1"
+                />
+              </>
+            ) : unit.kind === 'emerald' ? (
+              <circle
+                r="2.6"
+                fill="#10B981"
+                fillOpacity="0.65"
+                stroke="#FFFFFF"
+                strokeOpacity="0.7"
+                strokeWidth="0.9"
+              />
+            ) : (
+              <circle
+                r="2.4"
+                fill="#0F172A"
+                fillOpacity="0.45"
+                stroke="#FFFFFF"
+                strokeOpacity="0.6"
+                strokeWidth="0.8"
+              />
+            )}
+            <animateMotion
+              path={unit.path}
+              dur={unit.dur}
+              begin={unit.begin}
+              repeatCount="indefinite"
+              calcMode="linear"
+            />
+          </g>
+        ))}
+      </g>
+
+      {/* Static Fallback under prefers-reduced-motion: reduce */}
+      <g className="resq-city-static-units">
+        {CITY_LIVE_TRANSPORT_DOTS.map((unit) =>
+          unit.kind === 'resq' ? (
+            <g key={`${unit.id}-static`} transform={`translate(${unit.staticX}, ${unit.staticY})`}>
+              <circle r="7" fill="#E11920" fillOpacity="0.16" />
+              <circle
+                r="3.2"
+                fill="#E11920"
+                fillOpacity="0.8"
+                stroke="#FFFFFF"
+                strokeOpacity="0.85"
+                strokeWidth="1.1"
+              />
+            </g>
+          ) : (
+            <circle
+              key={`${unit.id}-static`}
+              cx={unit.staticX}
+              cy={unit.staticY}
+              r="2.5"
+              fill={unit.kind === 'emerald' ? '#10B981' : '#0F172A'}
+              fillOpacity={unit.kind === 'emerald' ? '0.6' : '0.42'}
+            />
+          )
+        )}
+      </g>
+    </svg>
+  </div>
+);
+
 export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   user,
   profile,
@@ -1073,131 +1434,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   );
 
   return (
-    <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#CFD8E3] bg-[linear-gradient(180deg,#CFD8E3_0%,#DDE4EE_55%,#C8D3E0_100%)] text-[#0F172A]">
+    <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
       <style>{DRIVER_COCKPIT_STYLES}</style>
 
-      {/* Living Mini-City Backdrop: soft slate-mist city blocks, arterial roads, traffic dots, and ALS-04 radar ping */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.58)_46%,rgba(0,0,0,0.16)_78%,transparent_96%)] [-webkit-mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.58)_46%,rgba(0,0,0,0.16)_78%,transparent_96%)]"
-      >
-        <svg
-          viewBox="0 0 1200 760"
-          preserveAspectRatio="xMidYMin slice"
-          className="h-full w-full"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <g fill="rgba(15, 23, 42, 0.042)" stroke="rgba(255, 255, 255, 0.28)" strokeWidth="1">
-            <rect x="34" y="42" width="118" height="72" rx="10" />
-            <rect x="174" y="34" width="142" height="80" rx="10" />
-            <rect x="344" y="48" width="108" height="66" rx="10" />
-            <rect x="480" y="36" width="164" height="78" rx="12" />
-            <rect x="676" y="44" width="128" height="70" rx="10" />
-            <rect x="832" y="38" width="148" height="76" rx="10" />
-            <rect x="1008" y="46" width="146" height="68" rx="10" />
-
-            <rect x="42" y="148" width="110" height="94" rx="12" />
-            <rect x="174" y="148" width="142" height="94" rx="12" />
-            <rect x="344" y="148" width="108" height="94" rx="12" />
-            <rect x="480" y="148" width="164" height="94" rx="12" />
-            <rect x="676" y="148" width="128" height="94" rx="12" />
-            <rect x="832" y="148" width="148" height="94" rx="12" />
-            <rect x="1008" y="148" width="146" height="94" rx="12" />
-
-            <rect x="34" y="276" width="118" height="106" rx="12" />
-            <rect x="174" y="276" width="142" height="106" rx="12" />
-            <rect x="344" y="276" width="108" height="106" rx="12" />
-            <rect x="480" y="276" width="164" height="106" rx="12" />
-            <rect x="676" y="276" width="128" height="106" rx="12" />
-            <rect x="832" y="276" width="148" height="106" rx="12" />
-            <rect x="1008" y="276" width="146" height="106" rx="12" />
-
-            <rect x="48" y="416" width="104" height="88" rx="10" />
-            <rect x="174" y="416" width="142" height="88" rx="10" />
-            <rect x="344" y="416" width="108" height="88" rx="10" />
-            <rect x="480" y="416" width="164" height="88" rx="10" />
-            <rect x="676" y="416" width="128" height="88" rx="10" />
-            <rect x="832" y="416" width="148" height="88" rx="10" />
-          </g>
-
-          <g fill="rgba(5, 150, 105, 0.045)">
-            <rect x="352" y="156" width="92" height="78" rx="10" />
-            <rect x="840" y="284" width="132" height="90" rx="10" />
-          </g>
-
-          <g fill="none" strokeLinecap="round">
-            <path
-              d="M0 132H1200M0 260H1200M0 398H1200"
-              stroke="rgba(255, 255, 255, 0.42)"
-              strokeWidth="10"
-            />
-            <path
-              d="M0 132H1200M0 260H1200M0 398H1200"
-              stroke="rgba(15, 23, 42, 0.06)"
-              strokeWidth="1.2"
-              strokeDasharray="6 8"
-            />
-            <path
-              d="M162 0V680M330 0V680M466 0V680M660 0V680M818 0V680M994 0V680"
-              stroke="rgba(255, 255, 255, 0.36)"
-              strokeWidth="8"
-            />
-            <path
-              d="M162 0V680M330 0V680M466 0V680M660 0V680M818 0V680M994 0V680"
-              stroke="rgba(15, 23, 42, 0.05)"
-              strokeWidth="1"
-            />
-            <path
-              d="M-40 330 Q 420 268 740 162 T 1240 88"
-              stroke="rgba(56, 189, 248, 0.16)"
-              strokeWidth="4.5"
-            />
-          </g>
-
-          <g>
-            <circle
-              cx="236"
-              cy="132"
-              r="3.2"
-              fill="#0F172A"
-              className="resq-driver-traffic-dot"
-            />
-            <circle
-              cx="536"
-              cy="260"
-              r="3.5"
-              fill="#38BDF8"
-              className="resq-driver-traffic-dot"
-              style={{ animationDelay: '-2.6s' }}
-            />
-            <circle
-              cx="742"
-              cy="132"
-              r="3"
-              fill="#059669"
-              className="resq-driver-traffic-dot"
-              style={{ animationDelay: '-4.2s' }}
-            />
-          </g>
-
-          <g transform="translate(818, 132)">
-            <circle r="34" fill="rgba(225, 25, 32, 0.05)" />
-            <circle
-              r="18"
-              fill="none"
-              stroke={isOnline ? 'rgba(225, 25, 32, 0.42)' : 'rgba(100, 116, 139, 0.35)'}
-              strokeWidth="1.5"
-              className={isOnline ? 'resq-driver-radar-ring' : undefined}
-            />
-            <circle
-              r="5.5"
-              fill={isOnline ? '#E11920' : '#64748B'}
-              stroke="#FFFFFF"
-              strokeWidth="2"
-            />
-          </g>
-        </svg>
-      </div>
+      {/* Subtle Living Architectural City-Map & Roaming Transport Network Backdrop */}
+      <LiveCityMapBackdrop />
 
       {/* Scrollable Main Column + Sticky Header & Bottom Dock */}
       <main
