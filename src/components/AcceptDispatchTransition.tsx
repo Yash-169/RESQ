@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface AcceptDispatchTransitionProps {
-  /** Fired once at ~1.55s when the screen is 100% solid signal-red so the Active Trip screen can mount underneath */
+  /** Fired once at ~2.35s when the screen is 100% solid signal-red so the Active Trip screen can mount underneath */
   onMidpointSwap: () => void;
-  /** Fired once at ~2.10s after the red curtain smoothly reveals the live map view */
+  /** Fired once at ~3.15s after the red curtain smoothly reveals the live map view */
   onComplete: () => void;
 }
 
-const MIDPOINT_SWAP_MS = 1550;
-const COMPLETE_MS = 2100;
+const MIDPOINT_SWAP_MS = 2350;
+const COMPLETE_MS = 3150;
 const REDUCED_SWAP_MS = 90;
 const REDUCED_COMPLETE_MS = 190;
 
@@ -17,13 +17,13 @@ const TRANSITION_STYLES = `
   0% {
     opacity: 0;
   }
-  16.67% {
+  14.29% {
     opacity: 1;
   }
-  73.80% {
+  74.60% {
     opacity: 1;
   }
-  74.50%,
+  75.40%,
   100% {
     opacity: 0;
   }
@@ -31,26 +31,30 @@ const TRANSITION_STYLES = `
 
 @keyframes resqAcceptVanTrackX {
   0% {
-    transform: translate3d(calc(-50vw - 180px), 0, 0);
+    transform: translate3d(calc(-50vw - 185px), 0, 0);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  16.67% {
+  17.46% {
     transform: translate3d(-10vw, 0, 0);
+    animation-timing-function: ease-in-out;
   }
-  23.00% {
+  22.86% {
     transform: translate3d(-8vw, 0, 0);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  38.00% {
-    transform: translate3d(8vw, 0, 0);
+  34.92% {
+    transform: translate3d(7vw, 0, 0);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
-  48.00% {
+  45.08% {
+    transform: translate3d(14vw, 0, 0);
+    animation-timing-function: ease-out;
+  }
+  50.79% {
     transform: translate3d(15vw, 0, 0);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  52.00% {
-    transform: translate3d(16vw, 0, 0);
-  }
-  73.80% {
-    transform: translate3d(58vw, 0, 0);
-  }
+  74.60%,
   100% {
     transform: translate3d(58vw, 0, 0);
   }
@@ -60,111 +64,119 @@ const TRANSITION_STYLES = `
   0% {
     transform: translate3d(0, 0, 0) rotate(-3deg) scale(1, 1);
   }
-  16.67% {
+  17.46% {
     transform: translate3d(0, 0, 0) rotate(-2deg) scale(1, 1);
+    animation-timing-function: ease-in;
   }
-  22.50% {
-    transform: translate3d(0, 5px, 0) rotate(2deg) scale(1.05, 0.94);
+  22.86% {
+    transform: translate3d(0, 5px, 0) rotate(2.5deg) scale(1.05, 0.94);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  36.00% {
-    transform: translate3d(0, -24px, 0) rotate(-11deg) scale(0.98, 1.03);
+  34.92% {
+    transform: translate3d(0, -26px, 0) rotate(-11.5deg) scale(0.98, 1.03);
+    animation-timing-function: cubic-bezier(0.55, 0.06, 0.68, 0.19);
   }
-  45.50% {
-    transform: translate3d(0, 3px, 0) rotate(1.5deg) scale(1.05, 0.94);
+  45.08% {
+    transform: translate3d(0, 3.5px, 0) rotate(2deg) scale(1.06, 0.93);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  50.00% {
-    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1, 1);
+  50.79% {
+    transform: translate3d(0, 0, 0) rotate(-2.5deg) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  65.00% {
-    transform: translate3d(0, -6px, 0) rotate(-8deg) scale(1, 1);
+  64.00% {
+    transform: translate3d(0, -7px, 0) rotate(-8deg) scale(1, 1);
   }
-  73.80%,
+  74.60%,
   100% {
-    transform: translate3d(0, -6px, 0) rotate(-8deg) scale(1, 1);
+    transform: translate3d(0, -7px, 0) rotate(-8deg) scale(1, 1);
   }
 }
 
 @keyframes resqAcceptShadowPulse {
   0% {
-    transform: translate3d(0, 0, 0) scaleX(0.95) scaleY(1);
-    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scaleX(0.92) scaleY(1);
+    opacity: 0.65;
   }
-  16.67% {
+  17.46% {
     transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
-    opacity: 0.85;
+    opacity: 0.9;
   }
-  22.50% {
-    transform: translate3d(0, 0, 0) scaleX(1.08) scaleY(1.06);
-    opacity: 0.92;
+  22.86% {
+    transform: translate3d(0, 0, 0) scaleX(1.1) scaleY(1.08);
+    opacity: 1;
   }
-  36.00% {
-    transform: translate3d(0, 0, 0) scaleX(0.64) scaleY(0.75);
-    opacity: 0.34;
+  34.92% {
+    transform: translate3d(0, 0, 0) scaleX(0.62) scaleY(0.72);
+    opacity: 0.32;
   }
-  45.50% {
-    transform: translate3d(0, 0, 0) scaleX(1.08) scaleY(1.05);
-    opacity: 0.92;
+  45.08% {
+    transform: translate3d(0, 0, 0) scaleX(1.12) scaleY(1.06);
+    opacity: 1;
   }
-  50.00% {
+  50.79% {
     transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
-    opacity: 0.86;
+    opacity: 0.9;
   }
-  73.80%,
+  74.60%,
   100% {
-    transform: translate3d(0, 0, 0) scaleX(0.78) scaleY(0.85);
+    transform: translate3d(0, 0, 0) scaleX(0.75) scaleY(0.8);
     opacity: 0;
   }
 }
 
 @keyframes resqAcceptSwoosh {
   0% {
-    transform: translate3d(6px, 2px, 0) scale(0.72, 0.72);
+    transform: translate3d(8px, 2px, 0) scale(0.72, 0.72);
     opacity: 0;
   }
-  14.00% {
-    transform: translate3d(0, 0, 0) scale(0.92, 0.92);
-    opacity: 0.95;
-  }
-  23.00% {
-    transform: translate3d(-4px, 2px, 0) scale(1.05, 0.95);
+  14.29% {
+    transform: translate3d(0, 0, 0) scale(0.94, 0.94);
     opacity: 1;
   }
-  36.00% {
-    transform: translate3d(-10px, -8px, 0) scale(1.16, 1.08);
+  22.86% {
+    transform: translate3d(-4px, 2px, 0) scale(1.06, 0.96);
     opacity: 1;
   }
-  50.00% {
-    transform: translate3d(-6px, 0, 0) scale(1.06, 1);
+  34.92% {
+    transform: translate3d(-11px, -8px, 0) scale(1.16, 1.08);
     opacity: 1;
   }
-  62.00% {
-    transform: translate3d(-14px, -2px, 0) scale(1.38, 1.24);
+  50.79% {
+    transform: translate3d(-6px, 0, 0) scale(1.08, 1.02);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  63.00% {
+    transform: translate3d(-16px, -2px, 0) scale(1.42, 1.28);
     opacity: 1;
   }
-  74.00%,
+  74.60%,
   100% {
-    transform: translate3d(-14px, -2px, 0) scale(1.4, 1.25);
+    transform: translate3d(-16px, -2px, 0) scale(1.45, 1.3);
     opacity: 0;
   }
 }
 
 @keyframes resqAcceptRedFlood {
   0%,
-  49.50% {
+  50.40% {
     transform: translate3d(-50%, -50%, 0) scale(0.001);
     opacity: 0;
   }
-  50.50% {
-    transform: translate3d(-50%, -50%, 0) scale(0.04);
+  50.79% {
+    transform: translate3d(-50%, -50%, 0) scale(0.035);
     opacity: 1;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  73.80% {
+  74.60% {
     transform: translate3d(-50%, -50%, 0) scale(1);
     opacity: 1;
   }
-  80.00% {
+  80.95% {
     transform: translate3d(-50%, -50%, 0) scale(1);
     opacity: 1;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   100% {
     transform: translate3d(-50%, -50%, 0) scale(1);
@@ -172,13 +184,15 @@ const TRANSITION_STYLES = `
   }
 }
 
-@keyframes resqAcceptSirenPulse {
+@keyframes resqAcceptSirenHalo {
   0%,
   100% {
-    opacity: 0.92;
+    transform: scale(1);
+    opacity: 0.16;
   }
   50% {
-    opacity: 0.45;
+    transform: scale(1.26);
+    opacity: 0.42;
   }
 }
 
@@ -196,33 +210,36 @@ const TRANSITION_STYLES = `
 }
 
 .resq-accept-scrim {
-  animation: resqAcceptScrim 2100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: resqAcceptScrim 3150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: opacity;
 }
 .resq-accept-van-track {
-  animation: resqAcceptVanTrackX 2100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: resqAcceptVanTrackX 3150ms linear forwards;
   will-change: transform;
 }
 .resq-accept-van-bounce {
   transform-origin: 50% 78%;
-  animation: resqAcceptVanBounce 2100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: resqAcceptVanBounce 3150ms linear forwards;
   will-change: transform;
 }
 .resq-accept-shadow {
-  animation: resqAcceptShadowPulse 2100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: resqAcceptShadowPulse 3150ms linear forwards;
   will-change: transform, opacity;
 }
 .resq-accept-swoosh {
   transform-origin: 85% 78%;
-  animation: resqAcceptSwoosh 2100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: resqAcceptSwoosh 3150ms linear forwards;
   will-change: transform, opacity;
 }
 .resq-accept-red-flood {
-  animation: resqAcceptRedFlood 2100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: resqAcceptRedFlood 3150ms linear forwards;
   will-change: transform, opacity;
 }
-.resq-accept-siren {
-  animation: resqAcceptSirenPulse 420ms ease-in-out infinite;
+.resq-accept-siren-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: resqAcceptSirenHalo 560ms ease-in-out infinite;
+  will-change: transform, opacity;
 }
 .resq-accept-reduced {
   animation: resqAcceptReducedCurtain 190ms ease-out forwards;
@@ -294,7 +311,7 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
     >
       <style>{TRANSITION_STYLES}</style>
 
-      {/* Soft Frosted Light Scrim (0.00s - 1.55s, hides cleanly behind solid red flood) */}
+      {/* Soft Frosted Light Scrim (0.00s - 2.35s, hides cleanly behind solid red flood) */}
       <div
         className="resq-accept-scrim absolute inset-0"
         style={{
@@ -307,28 +324,17 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
       {/* Mid-Height Horizontal Lane Stage (~52vh) */}
       <div className="pointer-events-none absolute inset-x-0 top-[52vh] -translate-y-1/2 flex items-center justify-center">
         <div className="resq-accept-van-track relative flex flex-col items-center">
-          {/* Ambulance + Trailing Red Splash Swoosh Assembly */}
+          {/* Ambulance + Solid Signal-Red Smoke / Splash Swoosh Assembly */}
           <div className="relative flex items-end">
-            {/* Trailing Curved Signal-Red Smoke / Splash Swoosh Behind Rear Tire */}
+            {/* Solid, Lush Curved Signal-Red Teardrop Wave Behind Rear Tire */}
             <svg
               viewBox="0 0 96 60"
-              className="resq-accept-swoosh -mr-7 mb-1.5 h-[50px] w-[80px] sm:h-[58px] sm:w-[92px]"
+              className="resq-accept-swoosh -mr-7 mb-1.5 h-[52px] w-[84px] sm:h-[60px] sm:w-[96px]"
               fill="none"
             >
               <path
-                d="M 88 50 C 66 53 45 48 31 35 C 23 28 19 20 14 14 C 10 9 4 12 6 19 C 9 30 22 44 43 51 C 59 56 76 56 91 53 C 94 52 93 49 88 50 Z"
+                d="M 91 52 C 74 51 54 46 43 32 C 40 27 34 27 32 32 C 26 24 21 16 14 12 C 9 9 3 13 6 21 C 10 34 24 47 46 54 C 63 59 80 58 92 54 C 95 53 94 52 91 52 Z"
                 fill="#E11920"
-              />
-              <path
-                d="M 66 49 C 52 47 41 39 36 31 C 33 27 28 29 30 34 C 33 41 44 49 58 51 Z"
-                fill="#E11920"
-              />
-              <path
-                d="M 11 16 C 17 24 26 35 42 43"
-                stroke="#FFFFFF"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                opacity="0.88"
               />
             </svg>
 
@@ -344,7 +350,17 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
                 className="h-[112px] w-[178px] sm:h-[132px] sm:w-[208px]"
                 fill="none"
               >
-                {/* Minimal Rounded Roof Siren Capsule */}
+                {/* Minimal Rounded Roof Siren Capsule in Crisp Solid #E11920 + Soft Pulsing Halo */}
+                <rect
+                  x="98"
+                  y="7"
+                  width="34"
+                  height="17"
+                  rx="8.5"
+                  fill="#E11920"
+                  style={{ filter: 'blur(2px)' }}
+                  className="resq-accept-siren-halo"
+                />
                 <rect
                   x="102"
                   y="11"
@@ -354,7 +370,6 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
                   fill="#E11920"
                   stroke="#0B0F17"
                   strokeWidth="2.4"
-                  className="resq-accept-siren"
                 />
 
                 {/* 2 Smaller Dark Far-Side Wheels Peeking Underneath for 3/4 Depth */}
@@ -399,9 +414,14 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
             </div>
           </div>
 
-          {/* Flat Pure-Black Horizontal Oval Ground Shadow Directly Below Van */}
+          {/* Subtle Soft Tapered Oval Ground Shadow (zero hard edges/bars) */}
           <div
-            className="resq-accept-shadow -mt-1.5 ml-10 h-[9px] w-[124px] rounded-full bg-[#0B0F17] sm:w-[144px]"
+            className="resq-accept-shadow -mt-1.5 ml-9 h-[10px] w-[132px] rounded-full sm:w-[152px]"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, rgba(11, 15, 23, 0.16) 0%, rgba(11, 15, 23, 0.12) 48%, rgba(11, 15, 23, 0) 80%)',
+              filter: 'blur(4px)',
+            }}
           />
         </div>
       </div>
