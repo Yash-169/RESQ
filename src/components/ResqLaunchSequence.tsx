@@ -45,7 +45,7 @@ const SIREN_GLINT_PATH =
   'C 55.900 61.300 57.200 55.500 58.250 50.700 ' +
   'C 58.600 49.300 59.050 49.000 60.100 49.000 Z';
 
-// Timeline milestones in milliseconds (single unbroken #FFFFFF canvas -> zoom reveal)
+// Timeline milestones in milliseconds (single unbroken #FFFFFF canvas -> float -> zoom reveal)
 const RING_STAGGER = [
   { size: 216, border: 'rgba(0,0,0,0.04)', startMs: 60, durMs: 680 },
   { size: 340, border: 'rgba(0,0,0,0.04)', startMs: 140, durMs: 720 },
@@ -62,7 +62,10 @@ const GLINT_STROKE_START_MS = 1400;
 const GLINT_STROKE_END_MS = 1740;
 const GLINT_FILL_START_MS = 1470;
 const GLINT_FILL_END_MS = 1750;
-const ZOOM_START_MS = 2150; // 1750ms -> 2150ms rock-solid settled hold
+const FLOAT_START_MS = 950;
+const FLOAT_RAMP_END_MS = 1350;
+const FLOAT_CYCLE_MS = 1400;
+const ZOOM_START_MS = 2150;
 const ZOOM_DURATION_MS = 820;
 
 const BASE_PIN_SCALE = 1.35; // Matches 172.8 x 194.4 px over 128 x 144 viewBox
@@ -89,8 +92,29 @@ function easeInOutCubic(t: number): number {
 }
 
 function easeLaunchCubic(t: number): number {
-  // Smooth cubic-bezier(0.22, 1, 0.36, 1)-like deceleration
   return 1 - Math.pow(1 - t, 3.2);
+}
+
+// Smooth ease-in-out float wave: translateY(0 -> -8px -> 0) & breathing scale(1 -> 1.02 -> 1)
+function computePinFloat(totalMs: number): {
+  lift: number;
+  floatY: number;
+  breathScale: number;
+} {
+  if (totalMs <= FLOAT_START_MS) {
+    return { lift: 0, floatY: 0, breathScale: 1 };
+  }
+  const ramp = easeInOutCubic(
+    windowProgress(totalMs, FLOAT_START_MS, FLOAT_RAMP_END_MS)
+  );
+  const phase = (totalMs - FLOAT_START_MS) / FLOAT_CYCLE_MS;
+  const wave = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+  const lift = wave * ramp;
+  return {
+    lift,
+    floatY: -8 * lift,
+    breathScale: 1 + 0.02 * lift,
+  };
 }
 
 export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
@@ -101,6 +125,8 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
   const apertureMaskId = `resq-launch-aperture-${uid}`;
   const domeClipId = `resq-launch-dome-clip-${uid}`;
   const glintClipId = `resq-launch-glint-clip-${uid}`;
+  const shadowGradId = `resq-launch-shadow-grad-${uid}`;
+  const shadowBlurId = `resq-launch-shadow-blur-${uid}`;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const completedRef = useRef(false);
@@ -122,10 +148,12 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
 
-  // elapsedMs drives phases 0..ZOOM_START_MS; zoomMs drives 0..ZOOM_DURATION_MS once ready === true
-  const [timeline, setTimeline] = useState<{ elapsedMs: number; zoomMs: number }>({
-    elapsedMs: 0,
-    zoomMs: 0,
+  const [timeline, setTimeline] = useState<{
+    totalMs: number;
+    zoomStartTotalMs: number | null;
+  }>({
+    totalMs: 0,
+    zoomStartTotalMs: null,
   });
   const [finished, setFinished] = useState(false);
 
@@ -171,20 +199,19 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
 
     let rafId = 0;
     let startTs: number | null = null;
-    let zoomStartTs: number | null = null;
+    let zoomStartElapsed: number | null = null;
 
     if (reducedMotion) {
       const holdMs = 140;
       const fadeMs = 180;
       const tickReduced = (ts: number) => {
         if (startTs === null) startTs = ts;
-        const elapsed = ts - startTs;
-        if (elapsed >= holdMs && readyRef.current && zoomStartTs === null) {
-          zoomStartTs = ts;
+        const totalMs = ts - startTs;
+        if (totalMs >= holdMs && readyRef.current && zoomStartElapsed === null) {
+          zoomStartElapsed = totalMs;
         }
-        const zElapsed = zoomStartTs !== null ? ts - zoomStartTs : 0;
-        setTimeline({ elapsedMs: ZOOM_START_MS, zoomMs: zElapsed });
-        if (zoomStartTs !== null && zElapsed >= fadeMs) {
+        setTimeline({ totalMs, zoomStartTotalMs: zoomStartElapsed });
+        if (zoomStartElapsed !== null && totalMs - zoomStartElapsed >= fadeMs) {
           finishNow();
           return;
         }
@@ -198,19 +225,15 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
 
     const tick = (ts: number) => {
       if (startTs === null) startTs = ts;
-      const elapsed = ts - startTs;
+      const totalMs = ts - startTs;
 
-      if (elapsed >= ZOOM_START_MS && readyRef.current && zoomStartTs === null) {
-        zoomStartTs = ts;
+      if (totalMs >= ZOOM_START_MS && readyRef.current && zoomStartElapsed === null) {
+        zoomStartElapsed = totalMs;
       }
 
-      const zElapsed = zoomStartTs !== null ? ts - zoomStartTs : 0;
-      setTimeline({
-        elapsedMs: Math.min(elapsed, ZOOM_START_MS),
-        zoomMs: zElapsed,
-      });
+      setTimeline({ totalMs, zoomStartTotalMs: zoomStartElapsed });
 
-      if (zoomStartTs !== null && zElapsed >= ZOOM_DURATION_MS) {
+      if (zoomStartElapsed !== null && totalMs - zoomStartElapsed >= ZOOM_DURATION_MS) {
         finishNow();
         return;
       }
@@ -231,16 +254,22 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
     const maxScale = Math.ceil((Math.hypot(cx, cy) / 30) * 1.35);
 
     if (reducedMotion) {
-      const fadeOut = clamp01(timeline.zoomMs / 180);
-      const fadeAlpha = 1 - easeOutCubic(fadeOut);
+      const fadeElapsed =
+        timeline.zoomStartTotalMs !== null
+          ? timeline.totalMs - timeline.zoomStartTotalMs
+          : 0;
+      const fadeAlpha = 1 - easeOutCubic(clamp01(fadeElapsed / 180));
       return {
         rings: RING_STAGGER.map((ring) => ({
           ...ring,
           scale: 1,
           opacity: fadeAlpha,
         })),
+        pinCenterY: cy,
         pinScale: BASE_PIN_SCALE,
         pinOpacity: fadeAlpha,
+        shadowScale: 1,
+        shadowOpacity: fadeAlpha,
         domeStrokeOpacity: 0,
         domeStrokeOffset: 0,
         domeFillOpacity: fadeAlpha,
@@ -252,21 +281,21 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
         glintClipY: 48,
         glintClipH: 20,
         isZooming: false,
-        zoomScale: BASE_PIN_SCALE,
         redTintOpacity: fadeAlpha,
         innerOpacity: fadeAlpha,
         backdropOpacity: fadeAlpha,
       };
     }
 
-    const { elapsedMs, zoomMs } = timeline;
-    const isZooming = zoomMs > 0;
+    const { totalMs, zoomStartTotalMs } = timeline;
+    const isZooming = zoomStartTotalMs !== null;
+    const zoomMs = isZooming ? Math.max(0, totalMs - zoomStartTotalMs) : 0;
     const z = clamp01(zoomMs / ZOOM_DURATION_MS);
 
     // 0.0s - 0.8s+: Subtle 4% concentric rings fade in, then quietly dissolve as zoom starts
     const ringZoomFade = isZooming ? 1 - easeOutCubic(clamp01(z / 0.28)) : 1;
     const rings = RING_STAGGER.map((ring) => {
-      const p = windowProgress(elapsedMs, ring.startMs, ring.startMs + ring.durMs);
+      const p = windowProgress(totalMs, ring.startMs, ring.startMs + ring.durMs);
       const eased = easeLaunchCubic(p);
       return {
         ...ring,
@@ -277,14 +306,13 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
 
     // 0.8s - 1.25s: Outer pin scales/blends in (0.86 -> 1.00 of BASE_PIN_SCALE)
     const pinIn = easeLaunchCubic(
-      windowProgress(elapsedMs, PIN_IN_START_MS, PIN_IN_END_MS)
+      windowProgress(totalMs, PIN_IN_START_MS, PIN_IN_END_MS)
     );
-    const introPinScale = lerp(BASE_PIN_SCALE * 0.86, BASE_PIN_SCALE, pinIn);
     const pinOpacity = pinIn;
 
     // 1.15s - 1.67s: Siren dome stroke draw -> fill reveal
     const domeStrokeP = windowProgress(
-      elapsedMs,
+      totalMs,
       DOME_STROKE_START_MS,
       DOME_STROKE_END_MS
     );
@@ -303,7 +331,7 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
             : 1 - (domeStrokeP - 0.74) / 0.26;
 
     const domeFillP = easeLaunchCubic(
-      windowProgress(elapsedMs, DOME_FILL_START_MS, DOME_FILL_END_MS)
+      windowProgress(totalMs, DOME_FILL_START_MS, DOME_FILL_END_MS)
     );
     const domeFillOpacity = clamp01(domeFillP / 0.16);
     const domeClipY = lerp(63, 44, domeFillP);
@@ -311,7 +339,7 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
 
     // 1.40s - 1.75s: Siren glint stroke draw -> fill reveal
     const glintStrokeP = windowProgress(
-      elapsedMs,
+      totalMs,
       GLINT_STROKE_START_MS,
       GLINT_STROKE_END_MS
     );
@@ -330,16 +358,30 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
             : 1 - (glintStrokeP - 0.72) / 0.28;
 
     const glintFillP = easeLaunchCubic(
-      windowProgress(elapsedMs, GLINT_FILL_START_MS, GLINT_FILL_END_MS)
+      windowProgress(totalMs, GLINT_FILL_START_MS, GLINT_FILL_END_MS)
     );
     const glintFillOpacity = clamp01(glintFillP / 0.2);
     const glintClipY = 48.5;
     const glintClipH = lerp(0, 19, glintFillP);
 
-    // 2.15s+: Same pin accelerates straight forward, opening transparent into the live app
-    const zoomScale = isZooming
-      ? BASE_PIN_SCALE * Math.pow(maxScale / BASE_PIN_SCALE, easeInOutCubic(z))
-      : introPinScale;
+    // Alive weighted hover float + dynamic ground shadow (latched cleanly into zoom with zero jump)
+    const activeFloat = computePinFloat(isZooming ? zoomStartTotalMs : totalMs);
+
+    const pinCenterY = isZooming
+      ? cy + lerp(activeFloat.floatY, 0, easeOutCubic(clamp01(z / 0.28)))
+      : cy + activeFloat.floatY;
+
+    const baseFloatingScale = BASE_PIN_SCALE * lerp(0.86, 1, pinIn) * activeFloat.breathScale;
+    const zoomEntryScale = BASE_PIN_SCALE * activeFloat.breathScale;
+    const pinScale = isZooming
+      ? zoomEntryScale * Math.pow(maxScale / zoomEntryScale, easeInOutCubic(z))
+      : baseFloatingScale;
+
+    // Ground shadow shrinks & softens as pin rises, deepens as it settles, and fades on zoom
+    const shadowZoomFade = isZooming ? 1 - easeOutCubic(clamp01(z / 0.22)) : 1;
+    const shadowScale = lerp(1, 0.82, activeFloat.lift);
+    const shadowOpacity =
+      pinOpacity * lerp(1, 0.56, activeFloat.lift) * shadowZoomFade;
 
     const innerOpacity = isZooming ? 1 - easeOutCubic(clamp01(z / 0.24)) : 1;
     const redTintOpacity = isZooming
@@ -348,8 +390,11 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
 
     return {
       rings,
-      pinScale: zoomScale,
+      pinCenterY,
+      pinScale,
       pinOpacity,
+      shadowScale,
+      shadowOpacity,
       domeStrokeOpacity,
       domeStrokeOffset,
       domeFillOpacity,
@@ -361,7 +406,6 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
       glintClipY,
       glintClipH,
       isZooming,
-      zoomScale,
       redTintOpacity,
       innerOpacity,
       backdropOpacity: 1,
@@ -369,6 +413,9 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
   }, [cx, cy, reducedMotion, timeline]);
 
   if (finished) return null;
+
+  // Ground shadow sits directly beneath the resting pin tip (tip y = cy + 57.3 * 1.35 ≈ cy + 77.4)
+  const shadowY = cy + 92;
 
   return (
     <div
@@ -389,7 +436,7 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
         touchAction: 'manipulation',
       }}
     >
-      {/* Single unbroken pure white (#FFFFFF) canvas + exact same SVG pin zooming directly into the app */}
+      {/* Single unbroken pure white (#FFFFFF) canvas + floating pin + dynamic shadow -> zoom reveal */}
       <svg
         width={dims.w}
         height={dims.h}
@@ -415,7 +462,7 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
             <rect x="0" y="0" width={dims.w} height={dims.h} fill="#FFFFFF" />
             {anim.isZooming ? (
               <g
-                transform={`translate(${cx}, ${cy}) scale(${anim.zoomScale}) translate(-64, -62)`}
+                transform={`translate(${cx}, ${anim.pinCenterY}) scale(${anim.pinScale}) translate(-64, -62)`}
               >
                 <path d={PIN_PATH} fill="#000000" />
               </g>
@@ -439,6 +486,22 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
               height={anim.glintClipH}
             />
           </clipPath>
+
+          <radialGradient id={shadowGradId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="rgba(15, 23, 42, 0.14)" />
+            <stop offset="65%" stopColor="rgba(15, 23, 42, 0.06)" />
+            <stop offset="100%" stopColor="rgba(15, 23, 42, 0)" />
+          </radialGradient>
+
+          <filter
+            id={shadowBlurId}
+            x="-40%"
+            y="-40%"
+            width="180%"
+            height="180%"
+          >
+            <feGaussianBlur stdDeviation="3.2" />
+          </filter>
         </defs>
 
         {/* Pure white canvas punched open cleanly by the expanding RESQ pin */}
@@ -458,7 +521,7 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
               key={ring.size}
               cx={cx}
               cy={cy}
-              r={(ring.size * 0.5) * ring.scale}
+              r={ring.size * 0.5 * ring.scale}
               fill="none"
               stroke={ring.border}
               strokeWidth="1"
@@ -467,10 +530,27 @@ export const ResqLaunchSequence: React.FC<ResqLaunchSequenceProps> = ({
           ) : null
         )}
 
-        {/* Exact same single SVG pin element: scales in (0.8s), builds siren (1.15s-1.75s), holds (1.75s-2.15s), zooms open (2.15s+) */}
+        {/* Dynamic soft ground shadow beneath the floating pin tip */}
+        {anim.shadowOpacity > 0.005 ? (
+          <g
+            transform={`translate(${cx}, ${shadowY}) scale(${anim.shadowScale})`}
+            opacity={anim.shadowOpacity}
+          >
+            <ellipse
+              cx="0"
+              cy="0"
+              rx="28"
+              ry="7"
+              fill={`url(#${shadowGradId})`}
+              filter={`url(#${shadowBlurId})`}
+            />
+          </g>
+        ) : null}
+
+        {/* Exact same single SVG pin element: scales in, floats with breathing scale, zooms open */}
         {anim.pinOpacity > 0.005 ? (
           <g
-            transform={`translate(${cx}, ${cy}) scale(${anim.pinScale}) translate(-64, -62)`}
+            transform={`translate(${cx}, ${anim.pinCenterY}) scale(${anim.pinScale}) translate(-64, -62)`}
           >
             <path
               d={PIN_PATH}
