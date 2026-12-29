@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardList,
+  Clock,
   ExternalLink,
   LogOut,
   Navigation,
@@ -39,6 +40,36 @@ interface DriverDashboardScreenProps {
 }
 
 type DriverTab = 'requests' | 'trips';
+type PriorityTag = 'CRITICAL' | 'URGENT' | 'STANDARD';
+type CardTransitionPhase = 'idle' | 'exiting' | 'entering';
+
+interface DispatchCardMeta {
+  code: string;
+  priority: PriorityTag;
+  sceneTags: readonly [string, string];
+}
+
+interface DispatchPoolTemplate {
+  code: string;
+  tier: AmbulanceTierId;
+  priority: PriorityTag;
+  pickupLabel: string;
+  pickupLat: number;
+  pickupLng: number;
+  hospitalName: string;
+  hospitalAddress: string;
+  patientName: string;
+  patientPhone: string;
+  bloodGroup: string;
+  emergencyContact: string;
+  distanceKm: number;
+  etaMinutes: number;
+  fareAmount: number;
+  fareLabel: string;
+  sceneTags: readonly [string, string];
+}
+
+const REQUEST_COUNTDOWN_SECONDS = 15;
 
 const DRIVER_COCKPIT_STYLES = `
 @keyframes resqDriverCountdown {
@@ -114,6 +145,16 @@ const DRIVER_COCKPIT_STYLES = `
     opacity: 0;
   }
 }
+@keyframes resqCardSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(20px, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
 .resq-driver-countdown-bar {
   transform-origin: left center;
   animation: resqDriverCountdown 15s linear forwards;
@@ -141,10 +182,17 @@ const DRIVER_COCKPIT_STYLES = `
   animation: resqDriverRoutePulse 3.2s linear infinite;
   will-change: stroke-dashoffset, opacity;
 }
+.resq-driver-card-enter {
+  animation: resqCardSlideIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.resq-driver-card-exit {
+  opacity: 0;
+  transform: translate3d(-22px, 0, 0) scale(0.98);
+  transition: opacity 200ms ease, transform 200ms cubic-bezier(0.4, 0, 1, 1);
+}
 @media (prefers-reduced-motion: reduce) {
   .resq-driver-countdown-bar {
     animation: none !important;
-    transform: scaleX(1) !important;
   }
   .resq-driver-ping-ring,
   .resq-driver-radar-ring {
@@ -158,6 +206,13 @@ const DRIVER_COCKPIT_STYLES = `
   .resq-driver-prism-spin {
     animation: none !important;
     transform: translate(-50%, -50%) rotate(-24deg) !important;
+  }
+  .resq-driver-card-enter,
+  .resq-driver-card-exit {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 `;
@@ -209,6 +264,167 @@ const TIER_BADGE_META: Record<
   },
 };
 
+const PRIORITY_BADGE_CLASS: Record<PriorityTag, string> = {
+  CRITICAL: 'bg-red-100/90 text-[#991B1B] border-red-300/80',
+  URGENT: 'bg-amber-50/95 text-[#B45309] border-amber-200/90',
+  STANDARD: 'bg-slate-100/90 text-[#475569] border-slate-200/90',
+};
+
+const DISPATCH_POOL: ReadonlyArray<DispatchPoolTemplate> = [
+  {
+    code: '#RQ-4821',
+    tier: 'als',
+    priority: 'URGENT',
+    pickupLabel: 'Gate 3, Lotus Business Park, Andheri West',
+    pickupLat: 19.1364,
+    pickupLng: 72.8296,
+    hospitalName: 'Kokilaben Dhirubhai Ambani Hospital',
+    hospitalAddress: 'Rao Saheb Achutrao Patwardhan Marg, Four Bungalows',
+    patientName: 'Aarav Mehta',
+    patientPhone: '+91 9820411290',
+    bloodGroup: 'O+',
+    emergencyContact: 'Neha Mehta',
+    distanceKm: 1.8,
+    etaMinutes: 5,
+    fareAmount: 2400,
+    fareLabel: '₹2,400',
+    sceneTags: ['Chest Pain', 'ER Pre-Alerted'],
+  },
+  {
+    code: '#RQ-7394',
+    tier: 'icu',
+    priority: 'CRITICAL',
+    pickupLabel: 'Lane 7, Koregaon Park, Pune',
+    pickupLat: 18.5362,
+    pickupLng: 73.8939,
+    hospitalName: 'Ruby Hall Clinic',
+    hospitalAddress: '40 Sassoon Road, Sangamvadi, Pune',
+    patientName: 'Priya Kulkarni',
+    patientPhone: '+91 9823011482',
+    bloodGroup: 'B+',
+    emergencyContact: 'Siddharth Kulkarni',
+    distanceKm: 3.1,
+    etaMinutes: 8,
+    fareAmount: 4200,
+    fareLabel: '₹4,200',
+    sceneTags: ['Oxygen Req', 'Ventilator Ready'],
+  },
+  {
+    code: '#RQ-1952',
+    tier: 'bls',
+    priority: 'STANDARD',
+    pickupLabel: '100 Feet Road, Indiranagar, Bengaluru',
+    pickupLat: 12.9784,
+    pickupLng: 77.6408,
+    hospitalName: 'Manipal Hospital Old Airport Road',
+    hospitalAddress: '98 HAL Old Airport Road, Bengaluru',
+    patientName: 'Rohan Nair',
+    patientPhone: '+91 9845019283',
+    bloodGroup: 'A+',
+    emergencyContact: 'Meera Nair',
+    distanceKm: 1.4,
+    etaMinutes: 4,
+    fareAmount: 1200,
+    fareLabel: '₹1,200',
+    sceneTags: ['Trauma Kit', 'Direct ER'],
+  },
+  {
+    code: '#RQ-6048',
+    tier: 'als',
+    priority: 'URGENT',
+    pickupLabel: 'Carter Road Promenade, Bandra West',
+    pickupLat: 19.0645,
+    pickupLng: 72.8225,
+    hospitalName: 'Lilavati Hospital & Research Centre',
+    hospitalAddress: 'A-791, Bandra Reclamation, Bandra West',
+    patientName: 'Ananya Iyer',
+    patientPhone: '+91 9819224109',
+    bloodGroup: 'AB-',
+    emergencyContact: 'Karthik Iyer',
+    distanceKm: 2.3,
+    etaMinutes: 6,
+    fareAmount: 2400,
+    fareLabel: '₹2,400',
+    sceneTags: ['12-Lead ECG', 'Oxygen Ready'],
+  },
+  {
+    code: '#RQ-8275',
+    tier: 'icu',
+    priority: 'CRITICAL',
+    pickupLabel: 'Hiranandani Gardens, Powai',
+    pickupLat: 19.1197,
+    pickupLng: 72.9051,
+    hospitalName: 'Dr. L H Hiranandani Hospital',
+    hospitalAddress: 'Hillside Avenue, Hiranandani Gardens, Powai',
+    patientName: 'Vikram Deshmukh',
+    patientPhone: '+91 9821134870',
+    bloodGroup: 'O-',
+    emergencyContact: 'Aditi Deshmukh',
+    distanceKm: 0.9,
+    etaMinutes: 3,
+    fareAmount: 4200,
+    fareLabel: '₹4,200',
+    sceneTags: ['Stroke Alert', 'CT Bay Held'],
+  },
+  {
+    code: '#RQ-3169',
+    tier: 'bls',
+    priority: 'STANDARD',
+    pickupLabel: 'Phoenix Marketcity East Gate, Viman Nagar, Pune',
+    pickupLat: 18.5621,
+    pickupLng: 73.9167,
+    hospitalName: 'Sahyadri Super Speciality Hospital',
+    hospitalAddress: 'Plot No 13, Shastri Nagar, Yerawada, Pune',
+    patientName: 'Sneha Joshi',
+    patientPhone: '+91 9765402218',
+    bloodGroup: 'A+',
+    emergencyContact: 'Pranav Joshi',
+    distanceKm: 4.2,
+    etaMinutes: 9,
+    fareAmount: 1200,
+    fareLabel: '₹1,200',
+    sceneTags: ['Wheelchair Ramp', 'Direct ER'],
+  },
+  {
+    code: '#RQ-5403',
+    tier: 'als',
+    priority: 'URGENT',
+    pickupLabel: 'Worli Sea Face South, Mumbai',
+    pickupLat: 19.0091,
+    pickupLng: 72.8152,
+    hospitalName: 'Jaslok Hospital & Research Centre',
+    hospitalAddress: '15, Dr. Deshmukh Marg, Pedder Road',
+    patientName: 'Kabir Malhotra',
+    patientPhone: '+91 9820776314',
+    bloodGroup: 'B+',
+    emergencyContact: 'Rhea Malhotra',
+    distanceKm: 5.4,
+    etaMinutes: 11,
+    fareAmount: 2400,
+    fareLabel: '₹2,400',
+    sceneTags: ['Chest Pain', 'Oxygen Ready'],
+  },
+  {
+    code: '#RQ-9187',
+    tier: 'icu',
+    priority: 'CRITICAL',
+    pickupLabel: '4th Block, Jayanagar, Bengaluru',
+    pickupLat: 12.9298,
+    pickupLng: 77.5824,
+    hospitalName: 'Apollo Speciality Hospital Jayanagar',
+    hospitalAddress: '21/2, 14th Cross, 3rd Block East, Jayanagar',
+    patientName: 'Meera Chatterjee',
+    patientPhone: '+91 9880143321',
+    bloodGroup: 'O+',
+    emergencyContact: 'Arjun Chatterjee',
+    distanceKm: 2.6,
+    etaMinutes: 7,
+    fareAmount: 4200,
+    fareLabel: '₹4,200',
+    sceneTags: ['Trauma Kit', 'ER Pre-Alerted'],
+  },
+];
+
 const TRIP_STEPS: ReadonlyArray<{
   stage: Exclude<DriverTripStage, 'completed'>;
   statusTitle: string;
@@ -241,31 +457,74 @@ const TRIP_STEPS: ReadonlyArray<{
   },
 ];
 
-function createSampleStandbyRequest(): SharedDriverDispatch {
+function pickRandomizedStandby(excludeIdx: number | null): {
+  index: number;
+  dispatch: SharedDriverDispatch;
+  meta: DispatchCardMeta;
+} {
+  const candidates = DISPATCH_POOL.map((_, idx) => idx).filter((idx) => idx !== excludeIdx);
+  const chosenIndex =
+    candidates[Math.floor(Math.random() * candidates.length)] ?? 0;
+  const tpl = DISPATCH_POOL[chosenIndex];
   return {
-    id: `dsp_standby_${Date.now().toString(36)}`,
-    uid: 'standby_demo',
-    tier: 'als',
-    unitCode: 'ALS-04',
-    vehiclePlate: 'MH 01 EM 4092',
-    pickupLabel: 'Gate 3, Lotus Business Park, Andheri West',
-    pickupLat: 19.1364,
-    pickupLng: 72.8296,
-    hospitalName: 'Kokilaben Dhirubhai Ambani Hospital',
-    hospitalAddress: 'Rao Saheb Achutrao Patwardhan Marg, Four Bungalows',
-    patientName: 'Aarav Mehta',
-    patientPhone: '+91 9820411290',
-    bloodGroup: 'O+',
-    emergencyContact: 'Neha Mehta',
-    distanceKm: 1.8,
-    etaMinutes: 5,
-    fareAmount: 2400,
-    fareLabel: '₹2,400',
-    status: 'searching',
-    driverAccepted: false,
-    driverSkipped: false,
-    createdAtMs: Date.now(),
-    isSimulated: true,
+    index: chosenIndex,
+    dispatch: {
+      id: `dsp_standby_${chosenIndex}_${Date.now().toString(36)}`,
+      uid: 'standby_demo',
+      tier: tpl.tier,
+      unitCode: 'ALS-04',
+      vehiclePlate: 'MH 01 EM 4092',
+      pickupLabel: tpl.pickupLabel,
+      pickupLat: tpl.pickupLat,
+      pickupLng: tpl.pickupLng,
+      hospitalName: tpl.hospitalName,
+      hospitalAddress: tpl.hospitalAddress,
+      patientName: tpl.patientName,
+      patientPhone: tpl.patientPhone,
+      bloodGroup: tpl.bloodGroup,
+      emergencyContact: tpl.emergencyContact,
+      distanceKm: tpl.distanceKm,
+      etaMinutes: tpl.etaMinutes,
+      fareAmount: tpl.fareAmount,
+      fareLabel: tpl.fareLabel,
+      status: 'searching',
+      driverAccepted: false,
+      driverSkipped: false,
+      createdAtMs: Date.now(),
+      isSimulated: true,
+    },
+    meta: {
+      code: tpl.code,
+      priority: tpl.priority,
+      sceneTags: tpl.sceneTags,
+    },
+  };
+}
+
+function deriveCardMetaForDispatch(
+  req: SharedDriverDispatch,
+  standbyMeta: DispatchCardMeta | null
+): DispatchCardMeta {
+  if (req.isSimulated && standbyMeta) {
+    return standbyMeta;
+  }
+  let hash = 0;
+  for (let i = 0; i < req.id.length; i++) {
+    hash = (hash * 31 + req.id.charCodeAt(i)) % 9000;
+  }
+  const codeNum = 1000 + Math.abs(hash);
+  const priority: PriorityTag =
+    req.tier === 'icu' ? 'CRITICAL' : req.tier === 'als' ? 'URGENT' : 'STANDARD';
+  const sceneTags: readonly [string, string] =
+    req.tier === 'icu'
+      ? ['Ventilator Ready', 'ER Pre-Alerted']
+      : req.tier === 'als'
+        ? ['Oxygen Ready', 'ER Pre-Alerted']
+        : ['Trauma Kit', 'Direct ER'];
+  return {
+    code: `#RQ-${codeNum}`,
+    priority,
+    sceneTags,
   };
 }
 
@@ -298,19 +557,41 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   const [standbyRequest, setStandbyRequest] = useState<SharedDriverDispatch | null>(
     null
   );
+  const [standbyMeta, setStandbyMeta] = useState<DispatchCardMeta | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number>(REQUEST_COUNTDOWN_SECONDS);
+  const [cardTransition, setCardTransition] = useState<CardTransitionPhase>('idle');
   const [completedTrips, setCompletedTrips] = useState<CompletedDriverTrip[]>(() =>
     getDriverCompletedTrips()
   );
-  const [tripToast, setTripToast] = useState<string | null>(null);
+  const [tripToast, setTripToast] = useState<{
+    message: string;
+    tone: 'success' | 'neutral';
+  } | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const mainScrollRef = useRef<HTMLElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const swapTimerRef = useRef<number | null>(null);
+  const enterTimerRef = useRef<number | null>(null);
+  const lastPoolIndexRef = useRef<number | null>(null);
+  const isAdvancingRef = useRef<boolean>(false);
   const mapGlowFilterId = useId();
 
   const unitCode = 'ALS-04';
   const vehiclePlate = 'MH 01 EM 4092';
   const driverName = (profile?.fullName || user.displayName || 'Driver Unit').trim();
+
+  const clearSwapTimers = useCallback(() => {
+    if (swapTimerRef.current !== null) {
+      window.clearTimeout(swapTimerRef.current);
+      swapTimerRef.current = null;
+    }
+    if (enterTimerRef.current !== null) {
+      window.clearTimeout(enterTimerRef.current);
+      enterTimerRef.current = null;
+    }
+    isAdvancingRef.current = false;
+  }, []);
 
   useEffect(() => {
     const syncList = (items: SharedDriverDispatch[]) => {
@@ -329,8 +610,9 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
+      clearSwapTimers();
     };
-  }, []);
+  }, [clearSwapTimers]);
 
   // Derive active accepted trip (real user dispatch or standby demo dispatch)
   const activeTrip = useMemo(() => {
@@ -352,17 +634,23 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     return null;
   }, [sharedDispatches, standbyRequest]);
 
+  // Live pending requests from user app (always prioritized first)
+  const livePendingRequests = useMemo(
+    () =>
+      sharedDispatches.filter(
+        (d) =>
+          !d.driverAccepted &&
+          !d.driverSkipped &&
+          d.status !== 'completed' &&
+          d.status !== 'cancelled'
+      ),
+    [sharedDispatches]
+  );
+
   // Derive next incoming request waiting for driver acceptance (real user requests first)
   const incomingRequest = useMemo(() => {
     if (!isOnline || activeTrip) return null;
-    const livePending = sharedDispatches.find(
-      (d) =>
-        !d.driverAccepted &&
-        !d.driverSkipped &&
-        d.status !== 'completed' &&
-        d.status !== 'cancelled'
-    );
-    if (livePending) return livePending;
+    if (livePendingRequests.length > 0) return livePendingRequests[0];
     if (
       standbyRequest &&
       !standbyRequest.driverAccepted &&
@@ -371,49 +659,153 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
       return standbyRequest;
     }
     return null;
-  }, [activeTrip, isOnline, sharedDispatches, standbyRequest]);
+  }, [activeTrip, isOnline, livePendingRequests, standbyRequest]);
 
-  // When Online with no real user request queued yet, gently surface a realistic dispatch card
+  const incomingCardMeta = useMemo(() => {
+    if (!incomingRequest) return null;
+    return deriveCardMetaForDispatch(incomingRequest, standbyMeta);
+  }, [incomingRequest, standbyMeta]);
+
+  const liveQueueCount = useMemo(() => {
+    if (!isOnline) return 0;
+    if (activeTrip) return livePendingRequests.length + 1;
+    return Math.max(livePendingRequests.length + (standbyRequest ? 1 : 0), 3);
+  }, [activeTrip, isOnline, livePendingRequests.length, standbyRequest]);
+
+  // When Online with no real user request queued yet, gently surface a randomized standby request
   useEffect(() => {
     if (!isOnline || activeTrip) return;
-    const hasPendingLive = sharedDispatches.some(
-      (d) =>
-        !d.driverAccepted &&
-        !d.driverSkipped &&
-        d.status !== 'completed' &&
-        d.status !== 'cancelled'
-    );
-    if (hasPendingLive || standbyRequest) return;
+    if (livePendingRequests.length > 0 || standbyRequest) return;
 
     const timer = window.setTimeout(() => {
-      setStandbyRequest(createSampleStandbyRequest());
-    }, 650);
+      const next = pickRandomizedStandby(lastPoolIndexRef.current);
+      lastPoolIndexRef.current = next.index;
+      setStandbyMeta(next.meta);
+      setStandbyRequest(next.dispatch);
+      setSecondsLeft(REQUEST_COUNTDOWN_SECONDS);
+    }, 500);
 
     return () => window.clearTimeout(timer);
-  }, [activeTrip, isOnline, sharedDispatches, standbyRequest]);
+  }, [activeTrip, isOnline, livePendingRequests.length, standbyRequest]);
 
-  const showToastMessage = useCallback((msg: string) => {
-    setTripToast(msg);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
+  const showToastMessage = useCallback(
+    (message: string, tone: 'success' | 'neutral' = 'success', durationMs = 3200) => {
+      setTripToast({ message, tone });
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setTripToast(null);
+        toastTimerRef.current = null;
+      }, durationMs);
+    },
+    []
+  );
+
+  // Smoothly cycle to a different randomized dispatch on Skip or 15s expiry
+  const cycleToNextDispatch = useCallback(
+    (req: SharedDriverDispatch) => {
+      if (isAdvancingRef.current) return;
+      isAdvancingRef.current = true;
+
+      showToastMessage('Passed to nearest unit · Loading next...', 'neutral', 1500);
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const executeSwap = () => {
+        if (!req.isSimulated) {
+          const updatedList = updateSharedDriverDispatch(req.id, (prev) => ({
+            ...prev,
+            driverSkipped: true,
+          }));
+          setSharedDispatches(updatedList);
+        } else {
+          const next = pickRandomizedStandby(lastPoolIndexRef.current);
+          lastPoolIndexRef.current = next.index;
+          setStandbyMeta(next.meta);
+          setStandbyRequest(next.dispatch);
+        }
+
+        setSecondsLeft(REQUEST_COUNTDOWN_SECONDS);
+
+        if (prefersReducedMotion) {
+          setCardTransition('idle');
+          isAdvancingRef.current = false;
+          return;
+        }
+
+        setCardTransition('entering');
+        enterTimerRef.current = window.setTimeout(() => {
+          setCardTransition('idle');
+          enterTimerRef.current = null;
+          isAdvancingRef.current = false;
+        }, 280);
+      };
+
+      if (prefersReducedMotion) {
+        executeSwap();
+        return;
+      }
+
+      setCardTransition('exiting');
+      swapTimerRef.current = window.setTimeout(() => {
+        swapTimerRef.current = null;
+        executeSwap();
+      }, 210);
+    },
+    [showToastMessage]
+  );
+
+  // Reset countdown cleanly whenever a new incoming request appears
+  useEffect(() => {
+    if (!incomingRequest) {
+      setSecondsLeft(REQUEST_COUNTDOWN_SECONDS);
+      return;
     }
-    toastTimerRef.current = window.setTimeout(() => {
-      setTripToast(null);
-      toastTimerRef.current = null;
-    }, 3200);
-  }, []);
+    setSecondsLeft(REQUEST_COUNTDOWN_SECONDS);
+  }, [incomingRequest?.id]);
+
+  // Real 15s -> 0s countdown timer
+  useEffect(() => {
+    if (!incomingRequest || activeTrip || !isOnline) return;
+    const interval = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [activeTrip, incomingRequest?.id, isOnline]);
+
+  // Auto-cycle to next randomized request when timer reaches 0
+  useEffect(() => {
+    if (
+      secondsLeft === 0 &&
+      incomingRequest &&
+      !activeTrip &&
+      isOnline &&
+      !isAdvancingRef.current
+    ) {
+      cycleToNextDispatch(incomingRequest);
+    }
+  }, [activeTrip, cycleToNextDispatch, incomingRequest, isOnline, secondsLeft]);
 
   const handleToggleOnline = () => {
+    clearSwapTimers();
+    setCardTransition('idle');
     setIsOnline((prev) => {
       const next = !prev;
       if (!next && !activeTrip) {
         setStandbyRequest(null);
+        setStandbyMeta(null);
       }
       return next;
     });
   };
 
   const handleAcceptDispatch = (req: SharedDriverDispatch) => {
+    clearSwapTimers();
+    setCardTransition('idle');
+
     if (req.isSimulated) {
       setStandbyRequest({
         ...req,
@@ -443,18 +835,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   };
 
   const handleSkipDispatch = (req: SharedDriverDispatch) => {
-    if (req.isSimulated) {
-      setStandbyRequest({
-        ...req,
-        driverSkipped: true,
-      });
-      return;
-    }
-    const updatedList = updateSharedDriverDispatch(req.id, (prev) => ({
-      ...prev,
-      driverSkipped: true,
-    }));
-    setSharedDispatches(updatedList);
+    cycleToNextDispatch(req);
   };
 
   const handleAdvanceTripStage = (trip: SharedDriverDispatch) => {
@@ -480,6 +861,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
       if (trip.isSimulated) {
         setStandbyRequest(null);
+        setStandbyMeta(null);
       } else {
         const updatedList = updateSharedDriverDispatch(trip.id, (prev) => ({
           ...prev,
@@ -496,7 +878,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         }
       }
 
-      showToastMessage(`Trip completed · ${trip.fareLabel} added to today's earnings`);
+      showToastMessage(
+        `Trip completed · ${trip.fareLabel} added to today's earnings`,
+        'success',
+        3200
+      );
       return;
     }
 
@@ -562,6 +948,8 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     };
   }, [activeTrip]);
 
+  const isLowTimer = secondsLeft <= 5;
+
   return (
     <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#CFD8E3] bg-[linear-gradient(180deg,#CFD8E3_0%,#DDE4EE_55%,#C8D3E0_100%)] text-[#0F172A]">
       <style>{DRIVER_COCKPIT_STYLES}</style>
@@ -577,7 +965,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
           className="h-full w-full"
           xmlns="http://www.w3.org/2000/svg"
         >
-          {/* Subtle architectural city block footprints */}
           <g fill="rgba(15, 23, 42, 0.042)" stroke="rgba(255, 255, 255, 0.28)" strokeWidth="1">
             <rect x="34" y="42" width="118" height="72" rx="10" />
             <rect x="174" y="34" width="142" height="80" rx="10" />
@@ -611,13 +998,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
             <rect x="832" y="416" width="148" height="88" rx="10" />
           </g>
 
-          {/* Subtle green campus / park footprints */}
           <g fill="rgba(5, 150, 105, 0.045)">
             <rect x="352" y="156" width="92" height="78" rx="10" />
             <rect x="840" y="284" width="132" height="90" rx="10" />
           </g>
 
-          {/* Arterial road corridors (soft translucent white + faint slate edge) */}
           <g fill="none" strokeLinecap="round">
             <path
               d="M0 132H1200M0 260H1200M0 398H1200"
@@ -640,7 +1025,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
               stroke="rgba(15, 23, 42, 0.05)"
               strokeWidth="1"
             />
-            {/* Diagonal expressway corridor */}
             <path
               d="M-40 330 Q 420 268 740 162 T 1240 88"
               stroke="rgba(56, 189, 248, 0.16)"
@@ -648,7 +1032,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
             />
           </g>
 
-          {/* Subtle drifting traffic / telemetry route dots */}
           <g>
             <circle
               cx="236"
@@ -675,7 +1058,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
             />
           </g>
 
-          {/* Gentle ALS-04 radar ping node on the city grid */}
           <g transform="translate(818, 132)">
             <circle r="34" fill="rgba(225, 25, 32, 0.05)" />
             <circle
@@ -771,14 +1153,58 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         </header>
 
         {/* Main Content Body */}
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-3.5 pb-6 sm:px-6">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3.5 px-4 pt-2.5 pb-6 sm:px-6">
+          {/* Slim Live Telemetry Bar directly under header */}
+          <div
+            aria-label="Unit terminal telemetry"
+            className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 rounded-2xl border border-white/75 bg-white/55 px-3.5 py-2 text-[11.5px] sm:text-[12px] font-semibold tabular-nums text-[#334155] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_6px_18px_-10px_rgba(15,23,42,0.14)]"
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full bg-[#059669] shadow-[0_0_6px_rgba(5,150,105,0.65)]"
+              />
+              <span className="truncate text-[#0F172A]">GPS Locked</span>
+            </div>
+
+            <span className="text-slate-300" aria-hidden="true">
+              |
+            </span>
+
+            <span className="truncate text-[#475569]">
+              Queue:{' '}
+              <strong className="font-bold text-[#0F172A]">
+                {isOnline ? `${liveQueueCount} live` : 'Paused'}
+              </strong>
+            </span>
+
+            <span className="text-slate-300" aria-hidden="true">
+              |
+            </span>
+
+            <span className="truncate text-[#475569]">
+              Today:{' '}
+              <strong className="font-bold text-[#059669]">
+                {todayStats.earningsLabel}
+              </strong>
+            </span>
+          </div>
+
           {tripToast && (
             <div
               role="status"
-              className="resq-fade-up flex items-center gap-2.5 rounded-2xl border border-emerald-200/90 bg-emerald-50/90 px-4 py-3 text-[13.5px] font-semibold text-emerald-950 shadow-[0_8px_20px_-8px_rgba(5,150,105,0.28)] backdrop-blur-md"
+              className={`resq-fade-up mx-auto flex w-full max-w-2xl items-center justify-center gap-2 rounded-full border px-4 py-2 text-[13px] font-semibold backdrop-blur-md ${
+                tripToast.tone === 'success'
+                  ? 'border-emerald-200/90 bg-emerald-50/92 text-emerald-950 shadow-[0_8px_20px_-8px_rgba(5,150,105,0.28)]'
+                  : 'border-slate-300/80 bg-[#0F172A]/90 text-white shadow-[0_10px_24px_-8px_rgba(15,23,42,0.38)]'
+              }`}
             >
-              <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#059669]" aria-hidden="true" />
-              <span>{tripToast}</span>
+              {tripToast.tone === 'success' ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
+              ) : (
+                <Clock className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+              )}
+              <span>{tripToast.message}</span>
             </div>
           )}
 
@@ -858,7 +1284,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                               fill={block.fill}
                             />
                           ))}
-                          {/* Subtle electric blue tactical route + light pulse */}
                           <path
                             d="M 52 108 Q 145 96 196 64 T 308 42"
                             fill="none"
@@ -885,7 +1310,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                             strokeDasharray="16 84"
                             className="resq-driver-route-pulse"
                           />
-                          {/* Unit Pin moving across step progress */}
                           {(() => {
                             const markerCoords = [
                               { x: 64, y: 106 },
@@ -905,7 +1329,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                               </g>
                             );
                           })()}
-                          {/* Destination Pin */}
                           <g transform="translate(308, 42)">
                             <circle r="11" fill="rgba(56,189,248,0.26)" />
                             <circle
@@ -987,7 +1410,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         </span>
                       </div>
 
-                      {/* 4-Step Progress Bar */}
                       <div aria-hidden="true" className="mt-3 grid grid-cols-4 gap-1.5">
                         {TRIP_STEPS.map((stepItem, idx) => (
                           <div
@@ -1038,7 +1460,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                           </a>
                         </div>
 
-                        {/* Vertical mini-route connector */}
                         <div className="border-t border-slate-200/80 pt-3">
                           <div className="flex items-stretch gap-3">
                             <div className="flex flex-col items-center py-1" aria-hidden="true">
@@ -1068,7 +1489,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         </div>
                       </div>
 
-                      {/* Single Big Trip Progression CTA */}
                       <button
                         type="button"
                         onClick={() => handleAdvanceTripStage(activeTrip)}
@@ -1104,7 +1524,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                   }}
                 >
                   <div className="rounded-[26px] bg-white/88 p-6 sm:p-8 backdrop-blur-xl">
-                    {/* Resting SVG Ambulance Silhouette + Concentric Radar Rings */}
                     <div className="flex items-center justify-between gap-4">
                       <div className="relative flex h-20 w-24 items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/90 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
                         <svg
@@ -1115,7 +1534,6 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         >
                           <circle cx="48" cy="34" r="30" stroke="rgba(15,23,42,0.07)" strokeWidth="1" />
                           <circle cx="48" cy="34" r="20" stroke="rgba(15,23,42,0.10)" strokeWidth="1" strokeDasharray="3 3" />
-                          {/* Resting Ambulance Unit Silhouette */}
                           <path
                             d="M16 40V27C16 24.8 17.8 23 20 23H53C55.2 23 57 24.8 57 27V44H18C16.9 44 16 43.1 16 42Z"
                             fill="#0F172A"
@@ -1128,16 +1546,13 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                             d="M60 32H67.5L71.2 37.5H60V32Z"
                             fill="#CBD5E1"
                           />
-                          {/* Roof Lightbar */}
                           <rect x="44" y="19.5" width="9" height="3.5" rx="1.75" fill="#E11920" />
-                          {/* Medical Cross */}
                           <path
                             d="M35.5 29V38M31 33.5H40"
                             stroke="#E11920"
                             strokeWidth="2.8"
                             strokeLinecap="round"
                           />
-                          {/* Wheels */}
                           <circle cx="29" cy="45.5" r="5.2" fill="#334155" stroke="#FFFFFF" strokeWidth="1.8" />
                           <circle cx="66" cy="45.5" r="5.2" fill="#334155" stroke="#FFFFFF" strokeWidth="1.8" />
                         </svg>
@@ -1194,71 +1609,93 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                     </button>
                   </div>
                 </section>
-              ) : incomingRequest ? (
-                /* Online — Hero Incoming Dispatch Card (Frosted Prism-Bordered Glass) */
+              ) : incomingRequest && incomingCardMeta ? (
+                /* Online — Hero Incoming Dispatch Card with Real 15s Countdown & Micro-Components */
                 <section
+                  key={incomingRequest.id}
                   aria-label="Incoming dispatch request"
-                  className="mx-auto w-full max-w-2xl rounded-[30px] p-[4px]"
+                  className={`mx-auto w-full max-w-2xl rounded-[30px] p-[4px] ${
+                    cardTransition === 'exiting'
+                      ? 'resq-driver-card-exit'
+                      : cardTransition === 'entering'
+                        ? 'resq-driver-card-enter'
+                        : ''
+                  }`}
                   style={{
-                    background:
-                      'linear-gradient(155deg, rgba(225,25,32,0.34) 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)',
+                    background: isLowTimer
+                      ? 'linear-gradient(155deg, rgba(217,119,6,0.38) 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)'
+                      : 'linear-gradient(155deg, rgba(225,25,32,0.34) 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)',
                     border: '1px solid rgba(255,255,255,0.78)',
-                    boxShadow:
-                      '0 -6px 26px -10px rgba(225,25,32,0.28), 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)',
+                    boxShadow: isLowTimer
+                      ? '0 -6px 26px -10px rgba(217,119,6,0.28), 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)'
+                      : '0 -6px 26px -10px rgba(225,25,32,0.28), 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)',
                   }}
                 >
                   <div className="relative overflow-hidden rounded-[26px] bg-white/92 backdrop-blur-xl">
-                    {/* Subtle red urgency ambient glow on top edge */}
+                    {/* Subtle urgency ambient glow on top edge (red -> warm amber at <= 5s) */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 h-20"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-20 transition-opacity duration-300"
                       style={{
-                        background:
-                          'radial-gradient(85% 100% at 50% 0%, rgba(225,25,32,0.11) 0%, transparent 100%)',
+                        background: isLowTimer
+                          ? 'radial-gradient(85% 100% at 50% 0%, rgba(217,119,6,0.14) 0%, transparent 100%)'
+                          : 'radial-gradient(85% 100% at 50% 0%, rgba(225,25,32,0.11) 0%, transparent 100%)',
                       }}
                     />
 
-                    {/* Smooth 15-second top progress countdown bar */}
+                    {/* Real 15-second top progress countdown bar (red -> warm amber when <= 5s) */}
                     <div
-                      aria-hidden="true"
+                      role="progressbar"
+                      aria-label="Dispatch response time remaining"
+                      aria-valuemin={0}
+                      aria-valuemax={REQUEST_COUNTDOWN_SECONDS}
+                      aria-valuenow={secondsLeft}
                       className="relative h-1.5 w-full overflow-hidden bg-slate-200/75"
                     >
                       <div
-                        key={incomingRequest.id}
-                        className="resq-driver-countdown-bar h-full w-full"
+                        className="resq-driver-countdown-bar h-full w-full transition-[background] duration-300"
                         style={{
-                          background:
-                            'linear-gradient(90deg, #B91C1C 0%, #E11920 65%, #EF4444 100%)',
+                          transform: `scaleX(${Math.max(0, secondsLeft) / REQUEST_COUNTDOWN_SECONDS})`,
+                          background: isLowTimer
+                            ? 'linear-gradient(90deg, #B45309 0%, #D97706 65%, #F59E0B 100%)'
+                            : 'linear-gradient(90deg, #B91C1C 0%, #E11920 65%, #EF4444 100%)',
                         }}
                       />
                     </div>
 
-                    <div className="relative z-10 p-5 sm:p-7">
+                    <div className="relative z-10 p-5 sm:p-6">
+                      {/* Card Header Depth: Tier + Priority + Monospace Dispatch ID + Live 15s->0s Counter */}
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`inline-flex items-center rounded-full border px-3 py-1 text-[12px] font-bold ${
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold ${
                               TIER_BADGE_META[incomingRequest.tier].badgeClass
                             }`}
                           >
                             {TIER_BADGE_META[incomingRequest.tier].short}
                           </span>
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50/90 px-2.5 py-0.5 text-[12px] font-bold text-[#B91C1C]">
-                            <span
-                              aria-hidden="true"
-                              className="h-1.5 w-1.5 rounded-full bg-[#E11920]"
-                            />
-                            <span>
-                              {incomingRequest.isSimulated
-                                ? 'Nearby Request'
-                                : 'Live Patient Request'}
-                            </span>
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-extrabold tracking-[0.06em] uppercase ${
+                              PRIORITY_BADGE_CLASS[incomingCardMeta.priority]
+                            }`}
+                          >
+                            {incomingCardMeta.priority}
+                          </span>
+                          <span className="font-mono text-[11.5px] font-semibold text-[#64748B]">
+                            {incomingCardMeta.code}
                           </span>
                         </div>
 
-                        <span className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#64748B] tabular-nums">
-                          Unit {unitCode}
-                        </span>
+                        <div
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums transition-colors duration-200 ${
+                            isLowTimer
+                              ? 'border-amber-300/90 bg-amber-50 text-[#D97706]'
+                              : 'border-red-200/90 bg-red-50/90 text-[#E11920]'
+                          }`}
+                        >
+                          <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>{secondsLeft}s</span>
+                        </div>
                       </div>
 
                       {/* Recessed Softly-Tinted Metric Tiles: DISTANCE · ETA · FARE */}
@@ -1292,19 +1729,19 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       </div>
 
                       {/* Pickup Location & Drop-off Hospital with vertical mini-route connector */}
-                      <div className="mt-5 flex items-stretch gap-3.5">
+                      <div className="mt-4 flex items-stretch gap-3.5">
                         <div className="flex flex-col items-center py-1.5" aria-hidden="true">
                           <span className="h-3 w-3 shrink-0 rounded-full bg-[#E11920] ring-4 ring-red-500/15" />
                           <span className="my-1.5 w-px flex-1 border-l-2 border-dotted border-slate-300" />
                           <span className="h-3 w-3 shrink-0 rounded-[3px] bg-[#0F172A] ring-4 ring-slate-900/10" />
                         </div>
 
-                        <div className="min-w-0 flex-1 space-y-3">
+                        <div className="min-w-0 flex-1 space-y-2.5">
                           <div>
                             <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
                               Pickup Location
                             </p>
-                            <h2 className="mt-0.5 text-[18px] sm:text-[20px] font-bold leading-snug text-[#0F172A]">
+                            <h2 className="mt-0.5 text-[18px] sm:text-[19px] font-bold leading-snug text-[#0F172A]">
                               {incomingRequest.pickupLabel}
                             </h2>
                           </div>
@@ -1316,12 +1753,24 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                             <p className="mt-0.5 text-[14.5px] font-semibold text-[#334155]">
                               {incomingRequest.hospitalName}
                             </p>
+
+                            {/* 2 Ultra-Compact Scene / Prep Chips */}
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {incomingCardMeta.sceneTags.map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="inline-flex items-center rounded-full border border-slate-200/90 bg-slate-100/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       </div>
 
                       {/* Patient Row + Crisp Emerald-Gradient Circular Call Button (48x48) */}
-                      <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-100/70 px-4 py-3 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
+                      <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-100/70 px-4 py-3 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
                             <UserCheck className="h-5 w-5" aria-hidden="true" />
@@ -1361,7 +1810,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       </div>
 
                       {/* Tactile Primary Accept + Frosted Skip Pill Underneath */}
-                      <div className="mt-5 flex flex-col gap-2.5">
+                      <div className="mt-4 flex flex-col gap-2">
                         <button
                           type="button"
                           onClick={() => handleAcceptDispatch(incomingRequest)}
@@ -1412,7 +1861,13 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                     </p>
                     <button
                       type="button"
-                      onClick={() => setStandbyRequest(createSampleStandbyRequest())}
+                      onClick={() => {
+                        const next = pickRandomizedStandby(lastPoolIndexRef.current);
+                        lastPoolIndexRef.current = next.index;
+                        setStandbyMeta(next.meta);
+                        setStandbyRequest(next.dispatch);
+                        setSecondsLeft(REQUEST_COUNTDOWN_SECONDS);
+                      }}
                       className="mt-5 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-slate-200/90 bg-white/75 px-5 text-[14px] font-semibold text-[#0F172A] backdrop-blur-sm transition-colors hover:bg-white active:scale-[0.98] cursor-pointer"
                     >
                       <span>Refresh Nearby Queue</span>
