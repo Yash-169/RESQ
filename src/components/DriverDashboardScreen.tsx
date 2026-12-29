@@ -1959,7 +1959,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                 <section
                   key={incomingRequest.id}
                   aria-label="Incoming dispatch request"
-                  className={`mx-auto w-full max-w-2xl rounded-[30px] p-[4px] ${
+                  className={`relative mx-auto w-full max-w-2xl overflow-hidden rounded-[28px] ${
                     cardTransition === 'exiting'
                       ? 'resq-driver-card-exit'
                       : cardTransition === 'entering'
@@ -1967,200 +1967,225 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         : ''
                   }`}
                   style={{
-                    background: `linear-gradient(155deg, ${countdownTheme.frameBorderTint} 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)`,
-                    border: '1px solid rgba(255,255,255,0.78)',
-                    boxShadow: `0 -6px 26px -10px ${countdownTheme.frameShadowGlow}, 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)`,
+                    background: 'rgba(255, 255, 255, 0.39)',
+                    backdropFilter: 'blur(18px) saturate(150%)',
+                    WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+                    border: '1px solid rgba(255, 255, 255, 0.68)',
+                    boxShadow:
+                      '0 18px 40px -14px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
                   }}
                 >
-                  <div className="relative overflow-hidden rounded-[26px] bg-white/92 backdrop-blur-xl">
-                    {/* Subtle urgency ambient glow on top edge (emerald -> amber -> signal red) */}
+                  {/* Subtle urgency ambient glow on top edge (emerald -> amber -> signal red) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 z-0 h-20 transition-opacity duration-300"
+                    style={{
+                      background: `radial-gradient(85% 100% at 50% 0%, ${countdownTheme.topEdgeGlow} 0%, transparent 100%)`,
+                    }}
+                  />
+
+                  {/* Real 15-second continuous countdown bar (emerald -> amber -> signal red) */}
+                  <div
+                    role="progressbar"
+                    aria-label="Dispatch response time remaining"
+                    aria-valuemin={0}
+                    aria-valuemax={REQUEST_COUNTDOWN_SECONDS}
+                    aria-valuenow={secondsLeft}
+                    className="relative z-10 h-1.5 w-full overflow-hidden bg-slate-200/60"
+                  >
                     <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 z-0 h-20 transition-opacity duration-300"
+                      className="resq-driver-countdown-bar h-full"
                       style={{
-                        background: `radial-gradient(85% 100% at 50% 0%, ${countdownTheme.topEdgeGlow} 0%, transparent 100%)`,
+                        width: `${(Math.max(0, secondsLeft) / REQUEST_COUNTDOWN_SECONDS) * 100}%`,
+                        backgroundColor: countdownTheme.barColor,
+                        transition: 'background-color 1000ms linear, width 1000ms linear',
                       }}
                     />
+                  </div>
 
-                    {/* Real 15-second continuous countdown bar (emerald -> amber -> signal red) */}
-                    <div
-                      role="progressbar"
-                      aria-label="Dispatch response time remaining"
-                      aria-valuemin={0}
-                      aria-valuemax={REQUEST_COUNTDOWN_SECONDS}
-                      aria-valuenow={secondsLeft}
-                      className="relative z-10 h-1.5 w-full overflow-hidden bg-slate-200/75"
-                    >
+                  <div className="relative z-10 p-4 sm:p-5">
+                    {/* Header (1 crisp line): Tier badge + subtle urgency dot on left, interpolated countdown pill on right */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold ${
+                            TIER_BADGE_META[incomingRequest.tier].badgeClass
+                          }`}
+                        >
+                          {TIER_BADGE_META[incomingRequest.tier].short}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.07em] uppercase ${
+                            URGENCY_DOT_CLASS[incomingCardMeta.priority].text
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-2 w-2 rounded-full ${
+                              URGENCY_DOT_CLASS[incomingCardMeta.priority].dot
+                            }`}
+                          />
+                          <span>{incomingCardMeta.priority}</span>
+                        </span>
+                      </div>
+
                       <div
-                        className="resq-driver-countdown-bar h-full"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums"
                         style={{
-                          width: `${(Math.max(0, secondsLeft) / REQUEST_COUNTDOWN_SECONDS) * 100}%`,
-                          backgroundColor: countdownTheme.barColor,
-                          transition: 'background-color 1000ms linear, width 1000ms linear',
+                          backgroundColor: countdownTheme.pillBg,
+                          border: `1px solid ${countdownTheme.pillBorder}`,
+                          color: countdownTheme.pillText,
+                          transition:
+                            'background-color 1000ms linear, border-color 1000ms linear, color 1000ms linear',
                         }}
-                      />
+                      >
+                        <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>{secondsLeft}s</span>
+                      </div>
                     </div>
 
-                    <div className="relative z-10 p-4 sm:p-5">
-                      {/* Header (1 crisp line): Tier badge + subtle urgency dot on left, interpolated countdown pill on right */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold ${
-                              TIER_BADGE_META[incomingRequest.tier].badgeClass
-                            }`}
-                          >
-                            {TIER_BADGE_META[incomingRequest.tier].short}
-                          </span>
-                          <span
-                            className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.07em] uppercase ${
-                              URGENCY_DOT_CLASS[incomingCardMeta.priority].text
-                            }`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`h-2 w-2 rounded-full ${
-                                URGENCY_DOT_CLASS[incomingCardMeta.priority].dot
-                              }`}
-                            />
-                            <span>{incomingCardMeta.priority}</span>
-                          </span>
+                    {/* Metrics Row: Clean 3-column DISTANCE · ETA · FARE tiles */}
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      <div
+                        className="rounded-2xl px-2.5 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_4px_12px_-6px_rgba(15,23,42,0.1)]"
+                        style={{
+                          background: 'rgba(255, 255, 255, 0.52)',
+                          border: '1px solid rgba(255, 255, 255, 0.72)',
+                        }}
+                      >
+                        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#475569]">
+                          Distance
+                        </p>
+                        <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#0F172A]">
+                          {incomingRequest.distanceKm} km
+                        </p>
+                      </div>
+
+                      <div
+                        className="rounded-2xl px-2.5 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_4px_12px_-6px_rgba(225,25,32,0.12)]"
+                        style={{
+                          background: 'rgba(255, 255, 255, 0.52)',
+                          border: '1px solid rgba(255, 255, 255, 0.72)',
+                        }}
+                      >
+                        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#991B1B]">
+                          ETA
+                        </p>
+                        <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#E11920]">
+                          {incomingRequest.etaMinutes} min
+                        </p>
+                      </div>
+
+                      <div
+                        className="rounded-2xl px-2.5 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_4px_12px_-6px_rgba(5,150,105,0.12)]"
+                        style={{
+                          background: 'rgba(255, 255, 255, 0.52)',
+                          border: '1px solid rgba(255, 255, 255, 0.72)',
+                        }}
+                      >
+                        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#065F46]">
+                          Fare
+                        </p>
+                        <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#059669]">
+                          {incomingRequest.fareLabel}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Route Block: Pickup address + Drop-off hospital with minimal dot connector */}
+                    <div className="mt-3 flex items-stretch gap-3">
+                      <div className="flex flex-col items-center py-1" aria-hidden="true">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-[#E11920] ring-4 ring-red-500/15" />
+                        <span className="my-1 w-px flex-1 border-l-2 border-dashed border-[#94A3B8]/65" />
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-[#059669] ring-4 ring-emerald-500/15" />
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div>
+                          <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#475569]">
+                            Pickup Location
+                          </p>
+                          <h2 className="mt-0.5 text-[16px] sm:text-[17.5px] font-bold leading-snug text-[#0F172A]">
+                            {incomingRequest.pickupLabel}
+                          </h2>
                         </div>
 
-                        <div
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums"
-                          style={{
-                            backgroundColor: countdownTheme.pillBg,
-                            border: `1px solid ${countdownTheme.pillBorder}`,
-                            color: countdownTheme.pillText,
-                            transition:
-                              'background-color 1000ms linear, border-color 1000ms linear, color 1000ms linear',
-                          }}
-                        >
-                          <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          <span>{secondsLeft}s</span>
+                        <div>
+                          <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#475569]">
+                            Drop-off Hospital
+                          </p>
+                          <p className="mt-0.5 text-[13.5px] font-semibold text-[#1E293B]">
+                            {incomingRequest.hospitalName}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Patient Row: Patient name + inline blood tag on left, circular emerald Call button on right */}
+                    <div
+                      className="mt-3 flex items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_4px_12px_-6px_rgba(15,23,42,0.08)]"
+                      style={{
+                        background: 'rgba(255, 255, 255, 0.52)',
+                        border: '1px solid rgba(255, 255, 255, 0.72)',
+                      }}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/85 text-[#0F172A] shadow-xs">
+                          <UserIcon className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <p className="truncate text-[14.5px] font-bold text-[#0F172A]">
+                            {incomingRequest.patientName}
+                          </p>
+                          {incomingRequest.bloodGroup &&
+                          incomingRequest.bloodGroup !== 'Unknown' && (
+                            <span className="inline-flex shrink-0 items-center rounded-full border border-red-200/85 bg-red-50/90 px-2 py-0.5 text-[10.5px] font-bold text-[#B91C1C]">
+                              {incomingRequest.bloodGroup}
+                            </span>
+                          )}
                         </div>
                       </div>
 
-                      {/* Metrics Row: Clean 3-column DISTANCE · ETA · FARE tiles */}
-                      <div className="mt-3 grid grid-cols-3 gap-2">
-                        <div className="rounded-2xl border border-slate-200/80 bg-slate-100/80 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] backdrop-blur-[2px]">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
-                            Distance
-                          </p>
-                          <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#0F172A]">
-                            {incomingRequest.distanceKm} km
-                          </p>
-                        </div>
+                      <a
+                        href={sanitizeTelHref(incomingRequest.patientPhone)}
+                        aria-label={`Call ${incomingRequest.patientName}`}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
+                          boxShadow:
+                            'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
+                        }}
+                      >
+                        <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    </div>
 
-                        <div className="rounded-2xl border border-red-200/70 bg-red-50/82 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(225,25,32,0.06)] backdrop-blur-[2px]">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#991B1B]">
-                            ETA
-                          </p>
-                          <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#E11920]">
-                            {incomingRequest.etaMinutes} min
-                          </p>
-                        </div>
+                    {/* Tactile Primary Accept + Frosted Skip Pill Underneath */}
+                    <div className="mt-3 flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        disabled={Boolean(pendingAcceptDispatch)}
+                        onClick={() => handleAcceptDispatch(incomingRequest)}
+                        className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[15.5px] font-extrabold uppercase tracking-[0.06em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
+                        style={{
+                          background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                          boxShadow:
+                            'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -8px rgba(225,25,32,0.38), 0 6px 16px -4px rgba(15,23,42,0.32)',
+                        }}
+                      >
+                        <span>ACCEPT DISPATCH</span>
+                        <ArrowRight className="h-5 w-5 text-[#E11920]" aria-hidden="true" />
+                      </button>
 
-                        <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/82 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(5,150,105,0.06)] backdrop-blur-[2px]">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#065F46]">
-                            Fare
-                          </p>
-                          <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#059669]">
-                            {incomingRequest.fareLabel}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Route Block: Pickup address + Drop-off hospital with minimal dot connector */}
-                      <div className="mt-3 flex items-stretch gap-3">
-                        <div className="flex flex-col items-center py-1" aria-hidden="true">
-                          <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-[#E11920] ring-4 ring-red-500/15" />
-                          <span className="my-1 w-px flex-1 border-l-2 border-dashed border-[#CBD5E1]" />
-                          <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-[#059669] ring-4 ring-emerald-500/15" />
-                        </div>
-
-                        <div className="min-w-0 flex-1 space-y-2">
-                          <div>
-                            <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
-                              Pickup Location
-                            </p>
-                            <h2 className="mt-0.5 text-[16px] sm:text-[17.5px] font-bold leading-snug text-[#0F172A]">
-                              {incomingRequest.pickupLabel}
-                            </h2>
-                          </div>
-
-                          <div>
-                            <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
-                              Drop-off Hospital
-                            </p>
-                            <p className="mt-0.5 text-[13.5px] font-semibold text-[#1E293B]">
-                              {incomingRequest.hospitalName}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Patient Row: Patient name + inline blood tag on left, circular emerald Call button on right */}
-                      <div className="mt-3 flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-100/75 px-3.5 py-2.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
-                            <UserIcon className="h-4 w-4" aria-hidden="true" />
-                          </div>
-                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                            <p className="truncate text-[14.5px] font-bold text-[#0F172A]">
-                              {incomingRequest.patientName}
-                            </p>
-                            {incomingRequest.bloodGroup &&
-                            incomingRequest.bloodGroup !== 'Unknown' && (
-                              <span className="inline-flex shrink-0 items-center rounded-full border border-red-200/85 bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-[#B91C1C]">
-                                {incomingRequest.bloodGroup}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <a
-                          href={sanitizeTelHref(incomingRequest.patientPhone)}
-                          aria-label={`Call ${incomingRequest.patientName}`}
-                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
-                            boxShadow:
-                              'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
-                          }}
-                        >
-                          <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                        </a>
-                      </div>
-
-                      {/* Tactile Primary Accept + Frosted Skip Pill Underneath */}
-                      <div className="mt-3 flex flex-col gap-1.5">
-                        <button
-                          type="button"
-                          disabled={Boolean(pendingAcceptDispatch)}
-                          onClick={() => handleAcceptDispatch(incomingRequest)}
-                          className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[15.5px] font-extrabold uppercase tracking-[0.06em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.98] disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A] focus-visible:ring-offset-2"
-                          style={{
-                            background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
-                            boxShadow:
-                              'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -8px rgba(225,25,32,0.38), 0 6px 16px -4px rgba(15,23,42,0.32)',
-                          }}
-                        >
-                          <span>ACCEPT DISPATCH</span>
-                          <ArrowRight className="h-5 w-5 text-[#E11920]" aria-hidden="true" />
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={Boolean(pendingAcceptDispatch)}
-                          onClick={() => handleSkipDispatch(incomingRequest)}
-                          className="flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-white/70 px-5 text-[14px] font-semibold text-[#475569] backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0F172A] active:scale-[0.98] disabled:pointer-events-none cursor-pointer"
-                        >
-                          Skip
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        disabled={Boolean(pendingAcceptDispatch)}
+                        onClick={() => handleSkipDispatch(incomingRequest)}
+                        className="flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-white/75 bg-white/55 px-5 text-[14px] font-semibold text-[#334155] backdrop-blur-sm transition-colors hover:bg-white/80 hover:text-[#0F172A] active:scale-[0.98] disabled:pointer-events-none cursor-pointer"
+                      >
+                        Skip
+                      </button>
                     </div>
                   </div>
                 </section>
