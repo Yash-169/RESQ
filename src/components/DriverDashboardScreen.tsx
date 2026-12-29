@@ -1695,12 +1695,12 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                             </span>
                           </div>
 
-                          <div className="mt-14 flex items-end justify-between gap-4">
-                            <div className="min-w-0 flex-1 pr-2">
+                          <div className="mt-14 flex items-end justify-between gap-3">
+                            <div className="min-w-0 flex-1">
                               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-300">
                                 {activeStepMeta.index < 3 ? 'Pickup target' : 'Hospital drop-off'}
                               </p>
-                              <p className="truncate text-[15px] font-bold text-white">
+                              <p className="block truncate text-[15px] font-bold text-white">
                                 {activeStepMeta.index < 3
                                   ? activeTrip.pickupLabel
                                   : activeTrip.hospitalName}

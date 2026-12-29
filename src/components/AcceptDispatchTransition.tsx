@@ -3,14 +3,16 @@ import React, { useEffect, useRef, useState } from 'react';
 export interface AcceptDispatchTransitionProps {
   /** Fired once at ~2.35s when the screen is 100% solid signal-red so the Active Trip screen can mount underneath */
   onMidpointSwap: () => void;
-  /** Fired once at ~3.15s after the red curtain smoothly reveals the live map view */
+  /** Fired once at ~3.15s after the red curtain smoothly dissolves to reveal the live map view */
   onComplete: () => void;
 }
 
 const MIDPOINT_SWAP_MS = 2350;
+const DISSOLVE_START_MS = 2640;
 const COMPLETE_MS = 3150;
 const REDUCED_SWAP_MS = 90;
-const REDUCED_COMPLETE_MS = 190;
+const REDUCED_DISSOLVE_START_MS = 140;
+const REDUCED_COMPLETE_MS = 620;
 
 const TRANSITION_STYLES = `
 @keyframes resqAcceptScrim {
@@ -20,10 +22,10 @@ const TRANSITION_STYLES = `
   14.29% {
     opacity: 1;
   }
-  74.60% {
+  69.84% {
     opacity: 1;
   }
-  75.40%,
+  72.00%,
   100% {
     opacity: 0;
   }
@@ -54,9 +56,9 @@ const TRANSITION_STYLES = `
     transform: translate3d(15vw, 0, 0);
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  74.60%,
+  69.84%,
   100% {
-    transform: translate3d(calc(50vw + 210px), 0, 0);
+    transform: translate3d(calc(50vw + 230px), 0, 0);
   }
 }
 
@@ -84,10 +86,7 @@ const TRANSITION_STYLES = `
     transform: translate3d(0, 0, 0) rotate(-2.5deg) scale(1, 1);
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  64.00% {
-    transform: translate3d(0, -7px, 0) rotate(-8deg) scale(1, 1);
-  }
-  74.60%,
+  62.00%,
   100% {
     transform: translate3d(0, -7px, 0) rotate(-8deg) scale(1, 1);
   }
@@ -118,7 +117,7 @@ const TRANSITION_STYLES = `
     transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
     opacity: 0.9;
   }
-  74.60%,
+  69.84%,
   100% {
     transform: translate3d(0, 0, 0) scaleX(0.75) scaleY(0.8);
     opacity: 0;
@@ -147,11 +146,11 @@ const TRANSITION_STYLES = `
     opacity: 1;
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  66.00% {
+  64.00% {
     transform: translate3d(-18px, -2px, 0) scale(1.48, 1.32);
     opacity: 1;
   }
-  74.60%,
+  69.84%,
   100% {
     transform: translate3d(-18px, -2px, 0) scale(1.52, 1.34);
     opacity: 0;
@@ -160,28 +159,21 @@ const TRANSITION_STYLES = `
 
 @keyframes resqAcceptWakeWall {
   0%,
-  36.00% {
-    transform: translate3d(calc(-100% - 140px), 0, 0);
-    opacity: 1;
+  35.00% {
+    transform: translate3d(calc(-100% - 195px), 0, 0);
     animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   }
+  45.08% {
+    transform: translate3d(calc(-50% + 11vw - 245px), 0, 0);
+    animation-timing-function: ease-out;
+  }
   50.79% {
-    transform: translate3d(-50%, 0, 0);
-    opacity: 1;
+    transform: translate3d(calc(-50% + 15vw - 230px), 0, 0);
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  74.60% {
-    transform: translate3d(0%, 0, 0);
-    opacity: 1;
-  }
-  80.95% {
-    transform: translate3d(0%, 0, 0);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
+  69.84%,
   100% {
     transform: translate3d(0%, 0, 0);
-    opacity: 0;
   }
 }
 
@@ -194,19 +186,6 @@ const TRANSITION_STYLES = `
   50% {
     transform: scale(1.26);
     opacity: 0.42;
-  }
-}
-
-@keyframes resqAcceptReducedCurtain {
-  0% {
-    opacity: 0;
-  }
-  45%,
-  58% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
   }
 }
 
@@ -234,17 +213,13 @@ const TRANSITION_STYLES = `
 }
 .resq-accept-wake-wall {
   animation: resqAcceptWakeWall 3150ms linear forwards;
-  will-change: transform, opacity;
+  will-change: transform;
 }
 .resq-accept-siren-halo {
   transform-box: fill-box;
   transform-origin: center;
   animation: resqAcceptSirenHalo 560ms ease-in-out infinite;
   will-change: transform, opacity;
-}
-.resq-accept-reduced {
-  animation: resqAcceptReducedCurtain 190ms ease-out forwards;
-  will-change: opacity;
 }
 `;
 
@@ -256,6 +231,7 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
+  const [isDissolving, setIsDissolving] = useState(false);
 
   const onMidpointSwapRef = useRef(onMidpointSwap);
   const onCompleteRef = useRef(onComplete);
@@ -267,6 +243,9 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
 
   useEffect(() => {
     const swapDelay = prefersReducedMotion ? REDUCED_SWAP_MS : MIDPOINT_SWAP_MS;
+    const dissolveDelay = prefersReducedMotion
+      ? REDUCED_DISSOLVE_START_MS
+      : DISSOLVE_START_MS;
     const finishDelay = prefersReducedMotion ? REDUCED_COMPLETE_MS : COMPLETE_MS;
 
     const swapTimer = window.setTimeout(() => {
@@ -275,6 +254,10 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
         onMidpointSwapRef.current();
       }
     }, swapDelay);
+
+    const dissolveTimer = window.setTimeout(() => {
+      setIsDissolving(true);
+    }, dissolveDelay);
 
     const completeTimer = window.setTimeout(() => {
       if (!midpointFiredRef.current) {
@@ -289,6 +272,7 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
 
     return () => {
       window.clearTimeout(swapTimer);
+      window.clearTimeout(dissolveTimer);
       window.clearTimeout(completeTimer);
     };
   }, [prefersReducedMotion]);
@@ -299,8 +283,14 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
         aria-hidden="true"
         className="pointer-events-auto fixed inset-0 z-[9999]"
       >
-        <style>{TRANSITION_STYLES}</style>
-        <div className="resq-accept-reduced h-full w-full bg-[#E11920]" />
+        <div
+          className="h-full w-full bg-[#E11920]"
+          style={{
+            opacity: isDissolving ? 0 : 1,
+            transition: 'opacity 450ms cubic-bezier(0.22, 1, 0.36, 1)',
+            willChange: 'opacity',
+          }}
+        />
       </div>
     );
   }
@@ -312,7 +302,7 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
     >
       <style>{TRANSITION_STYLES}</style>
 
-      {/* Soft Frosted Light Scrim (0.00s - 2.35s, fades out cleanly once solid red covers 100%) */}
+      {/* Soft Frosted Light Scrim (0.00s - 2.20s, fades behind solid red before dissolve begins) */}
       <div
         className="resq-accept-scrim absolute inset-0 z-0"
         style={{
@@ -322,23 +312,32 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
         }}
       />
 
-      {/* Connected Signal-Red Wake Wall: sweeps left-to-right right behind the ambulance's rear tire */}
-      <div className="resq-accept-wake-wall pointer-events-none fixed inset-y-0 left-0 z-10 w-full bg-[#E11920]">
-        <svg
-          viewBox="0 0 130 900"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute top-0 left-[calc(100%-2px)] h-full w-[132px]"
-          fill="none"
-        >
-          <path
-            d="M 0 0 L 28 0 C 66 180 18 320 96 435 C 132 488 128 525 84 575 C 24 645 72 770 22 900 L 0 900 Z"
-            fill="#E11920"
-          />
-        </svg>
+      {/* Connected Signal-Red Wake Curtain: trails behind rear tire (z-10) and dissolves smoothly at exit */}
+      <div
+        className="pointer-events-none fixed inset-0 z-10"
+        style={{
+          opacity: isDissolving ? 0 : 1,
+          transition: 'opacity 450ms cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: 'opacity',
+        }}
+      >
+        <div className="resq-accept-wake-wall relative h-full w-full bg-[#E11920]">
+          <svg
+            viewBox="0 0 190 900"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute top-0 left-[calc(100%-2px)] h-full w-[190px]"
+            fill="none"
+          >
+            <path
+              d="M 0 0 L 18 0 C 78 165 36 305 128 415 C 188 475 186 525 124 585 C 42 665 86 785 16 900 L 0 900 Z"
+              fill="#E11920"
+            />
+          </svg>
+        </div>
       </div>
 
-      {/* Mid-Height Horizontal Lane Stage (~52vh), riding cleanly at the crest of the red wake */}
-      <div className="pointer-events-none absolute inset-x-0 top-[52vh] z-20 -translate-y-1/2 flex items-center justify-center">
+      {/* Mid-Height Horizontal Lane Stage (~52vh), layered cleanly above the red wake curtain (z-30) */}
+      <div className="pointer-events-none absolute inset-x-0 top-[52vh] z-30 -translate-y-1/2 flex items-center justify-center">
         <div className="resq-accept-van-track relative flex flex-col items-center">
           {/* Ambulance + Solid Signal-Red Smoke / Splash Swoosh Assembly */}
           <div className="relative flex items-end">
