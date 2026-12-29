@@ -196,6 +196,39 @@ const TRANSITION_STYLES = `
   }
 }
 
+@keyframes resqAcceptMidpointBadge {
+  0%,
+  70.00% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.96);
+  }
+  75.50% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  84.00% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  94.00%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.98);
+  }
+}
+
+@keyframes resqAcceptBadgeDot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
 @keyframes resqAcceptReducedCurtain {
   0% {
     opacity: 0;
@@ -239,6 +272,14 @@ const TRANSITION_STYLES = `
   transform-box: fill-box;
   transform-origin: center;
   animation: resqAcceptSirenHalo 560ms ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.resq-accept-midpoint-badge {
+  animation: resqAcceptMidpointBadge 3150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+.resq-accept-badge-dot {
+  animation: resqAcceptBadgeDot 800ms ease-in-out infinite;
   will-change: transform, opacity;
 }
 .resq-accept-reduced {
@@ -299,7 +340,12 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
         className="pointer-events-auto fixed inset-0 z-[9999]"
       >
         <style>{TRANSITION_STYLES}</style>
-        <div className="resq-accept-reduced h-full w-full bg-[#E11920]" />
+        <div className="resq-accept-reduced flex h-full w-full items-center justify-center bg-[#E11920]">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-white/35 bg-white/15 px-4 py-2 text-[14px] font-bold tracking-[0.04em] text-white backdrop-blur-sm">
+            <span className="h-2 w-2 rounded-full bg-white" />
+            <span>ALS-04 · En Route</span>
+          </div>
+        </div>
       </div>
     );
   }
@@ -430,6 +476,14 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
       <div
         className="resq-accept-red-flood pointer-events-none absolute left-1/2 top-[52vh] h-[240vmax] w-[240vmax] rounded-full bg-[#E11920]"
       />
+
+      {/* Minimal Centered White Badge During Solid Signal-Red Midpoint Hold */}
+      <div className="pointer-events-none fixed inset-0 flex items-center justify-center">
+        <div className="resq-accept-midpoint-badge inline-flex items-center gap-2.5 rounded-full border border-white/35 bg-white/15 px-4 py-2 text-[14px] font-bold tracking-[0.04em] text-white backdrop-blur-sm">
+          <span className="resq-accept-badge-dot h-2 w-2 rounded-full bg-white" />
+          <span>ALS-04 · En Route</span>
+        </div>
+      </div>
     </div>
   );
 };

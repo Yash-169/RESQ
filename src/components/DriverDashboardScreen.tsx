@@ -1316,7 +1316,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                             />
                           ))}
                           <path
-                            d="M 52 108 Q 145 96 196 64 T 308 42"
+                            d="M 56 76 Q 146 68 204 50 T 304 38"
                             fill="none"
                             stroke="#38BDF8"
                             strokeWidth="7.5"
@@ -1325,14 +1325,14 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                             filter={`url(#${mapGlowFilterId})`}
                           />
                           <path
-                            d="M 52 108 Q 145 96 196 64 T 308 42"
+                            d="M 56 76 Q 146 68 204 50 T 304 38"
                             fill="none"
                             stroke="#38BDF8"
                             strokeWidth="3.2"
                             strokeLinecap="round"
                           />
                           <path
-                            d="M 52 108 Q 145 96 196 64 T 308 42"
+                            d="M 56 76 Q 146 68 204 50 T 304 38"
                             fill="none"
                             stroke="#E0F2FE"
                             strokeWidth="1.5"
@@ -1343,11 +1343,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                           />
                           {(() => {
                             const markerCoords = [
-                              { x: 64, y: 106 },
-                              { x: 162, y: 80 },
-                              { x: 224, y: 54 },
-                              { x: 284, y: 45 },
-                            ][activeStepMeta.index] ?? { x: 64, y: 106 };
+                              { x: 64, y: 75 },
+                              { x: 158, y: 63 },
+                              { x: 224, y: 47 },
+                              { x: 280, y: 40 },
+                            ][activeStepMeta.index] ?? { x: 64, y: 75 };
                             return (
                               <g transform={`translate(${markerCoords.x}, ${markerCoords.y})`}>
                                 <circle r="14" fill="rgba(225,25,32,0.3)" />
@@ -1360,7 +1360,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                               </g>
                             );
                           })()}
-                          <g transform="translate(308, 42)">
+                          <g transform="translate(304, 38)">
                             <circle r="11" fill="rgba(56,189,248,0.26)" />
                             <circle
                               r="5.5"
@@ -1371,7 +1371,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                           </g>
                         </svg>
 
-                        <div className="relative z-10 flex min-h-[148px] flex-col justify-between">
+                        <div className="relative z-10 flex min-h-[164px] flex-col justify-between">
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1 text-[12px] font-semibold text-sky-300 backdrop-blur-sm">
                               <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1384,8 +1384,8 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                             </span>
                           </div>
 
-                          <div className="mt-10 flex items-end justify-between gap-3">
-                            <div className="min-w-0">
+                          <div className="mt-14 flex items-end justify-between gap-4">
+                            <div className="min-w-0 flex-1 pr-2">
                               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-300">
                                 {activeStepMeta.index < 3 ? 'Pickup target' : 'Hospital drop-off'}
                               </p>
