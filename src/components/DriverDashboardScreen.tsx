@@ -72,14 +72,6 @@ interface DispatchPoolTemplate {
 const REQUEST_COUNTDOWN_SECONDS = 15;
 
 const DRIVER_COCKPIT_STYLES = `
-@keyframes resqDriverCountdown {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
 @keyframes resqDriverPingRing {
   0% {
     transform: scale(0.85);
@@ -156,9 +148,7 @@ const DRIVER_COCKPIT_STYLES = `
   }
 }
 .resq-driver-countdown-bar {
-  transform-origin: left center;
-  animation: resqDriverCountdown 15s linear forwards;
-  will-change: transform;
+  will-change: width, background-color;
 }
 .resq-driver-ping-ring {
   animation: resqDriverPingRing 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
@@ -942,7 +932,36 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     };
   }, [activeTrip]);
 
-  const isLowTimer = secondsLeft <= 5;
+  const countdownTheme =
+    secondsLeft >= 10
+      ? {
+          barColor: '#10B981',
+          pillBg: 'rgba(16, 185, 129, 0.10)',
+          pillBorder: 'rgba(16, 185, 129, 0.28)',
+          pillText: '#047857',
+          frameBorderTint: 'rgba(16, 185, 129, 0.30)',
+          frameShadowGlow: 'rgba(16, 185, 129, 0.22)',
+          topEdgeGlow: 'rgba(16, 185, 129, 0.10)',
+        }
+      : secondsLeft >= 5
+        ? {
+            barColor: '#F59E0B',
+            pillBg: 'rgba(245, 158, 11, 0.12)',
+            pillBorder: 'rgba(245, 158, 11, 0.34)',
+            pillText: '#B45309',
+            frameBorderTint: 'rgba(245, 158, 11, 0.38)',
+            frameShadowGlow: 'rgba(245, 158, 11, 0.26)',
+            topEdgeGlow: 'rgba(245, 158, 11, 0.13)',
+          }
+        : {
+            barColor: '#E11920',
+            pillBg: 'rgba(225, 25, 32, 0.10)',
+            pillBorder: 'rgba(225, 25, 32, 0.28)',
+            pillText: '#E11920',
+            frameBorderTint: 'rgba(225, 25, 32, 0.36)',
+            frameShadowGlow: 'rgba(225, 25, 32, 0.28)',
+            topEdgeGlow: 'rgba(225, 25, 32, 0.12)',
+          };
 
   return (
     <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#CFD8E3] bg-[linear-gradient(180deg,#CFD8E3_0%,#DDE4EE_55%,#C8D3E0_100%)] text-[#0F172A]">
@@ -1598,28 +1617,22 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         : ''
                   }`}
                   style={{
-                    background: isLowTimer
-                      ? 'linear-gradient(155deg, rgba(217,119,6,0.38) 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)'
-                      : 'linear-gradient(155deg, rgba(225,25,32,0.34) 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)',
+                    background: `linear-gradient(155deg, ${countdownTheme.frameBorderTint} 0%, rgba(255,255,255,0.82) 28%, rgba(148,163,184,0.28) 68%, rgba(255,255,255,0.72) 100%)`,
                     border: '1px solid rgba(255,255,255,0.78)',
-                    boxShadow: isLowTimer
-                      ? '0 -6px 26px -10px rgba(217,119,6,0.28), 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)'
-                      : '0 -6px 26px -10px rgba(225,25,32,0.28), 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)',
+                    boxShadow: `0 -6px 26px -10px ${countdownTheme.frameShadowGlow}, 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)`,
                   }}
                 >
                   <div className="relative overflow-hidden rounded-[26px] bg-white/92 backdrop-blur-xl">
-                    {/* Subtle urgency ambient glow on top edge (red -> warm amber at <= 5s) */}
+                    {/* Subtle urgency ambient glow on top edge (emerald -> amber -> signal red) */}
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-x-0 top-0 h-20 transition-opacity duration-300"
                       style={{
-                        background: isLowTimer
-                          ? 'radial-gradient(85% 100% at 50% 0%, rgba(217,119,6,0.14) 0%, transparent 100%)'
-                          : 'radial-gradient(85% 100% at 50% 0%, rgba(225,25,32,0.11) 0%, transparent 100%)',
+                        background: `radial-gradient(85% 100% at 50% 0%, ${countdownTheme.topEdgeGlow} 0%, transparent 100%)`,
                       }}
                     />
 
-                    {/* Real 15-second top progress countdown bar (red -> warm amber when <= 5s) */}
+                    {/* Real 15-second top progress countdown bar (emerald 15-10s -> amber 9-5s -> red 4-0s) */}
                     <div
                       role="progressbar"
                       aria-label="Dispatch response time remaining"
@@ -1629,12 +1642,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       className="relative h-1.5 w-full overflow-hidden bg-slate-200/75"
                     >
                       <div
-                        className="resq-driver-countdown-bar h-full w-full transition-[background] duration-300"
+                        className="resq-driver-countdown-bar h-full"
                         style={{
-                          transform: `scaleX(${Math.max(0, secondsLeft) / REQUEST_COUNTDOWN_SECONDS})`,
-                          background: isLowTimer
-                            ? 'linear-gradient(90deg, #B45309 0%, #D97706 65%, #F59E0B 100%)'
-                            : 'linear-gradient(90deg, #B91C1C 0%, #E11920 65%, #EF4444 100%)',
+                          width: `${(Math.max(0, secondsLeft) / REQUEST_COUNTDOWN_SECONDS) * 100}%`,
+                          backgroundColor: countdownTheme.barColor,
+                          transition: 'background-color 350ms ease, width 1000ms linear',
                         }}
                       />
                     </div>
@@ -1663,11 +1675,12 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         </div>
 
                         <div
-                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums transition-colors duration-200 ${
-                            isLowTimer
-                              ? 'border-amber-300/90 bg-amber-50 text-[#D97706]'
-                              : 'border-red-200/90 bg-red-50/90 text-[#E11920]'
-                          }`}
+                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums transition-colors duration-300"
+                          style={{
+                            backgroundColor: countdownTheme.pillBg,
+                            border: `1px solid ${countdownTheme.pillBorder}`,
+                            color: countdownTheme.pillText,
+                          }}
                         >
                           <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
                           <span>{secondsLeft}s</span>
