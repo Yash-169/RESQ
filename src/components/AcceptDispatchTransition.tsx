@@ -1,31 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 export interface AcceptDispatchTransitionProps {
-  /** Fired once at ~2.35s when the screen is 100% solid signal-red so the Active Trip screen can mount underneath */
+  /** Fired once at ~1.85s when the screen is 100% solid signal-red so the Active Trip screen can mount underneath */
   onMidpointSwap: () => void;
-  /** Fired once at ~3.15s after the red curtain smoothly dissolves to reveal the live map view */
+  /** Fired once at ~2.30s after the 800ms red wipe & dissolve finishes revealing the live map view */
   onComplete: () => void;
 }
 
-const MIDPOINT_SWAP_MS = 2350;
-const DISSOLVE_START_MS = 2640;
-const COMPLETE_MS = 3150;
+const MIDPOINT_SWAP_MS = 1850;
+const DISSOLVE_START_MS = 1950;
+const COMPLETE_MS = 2300;
 const REDUCED_SWAP_MS = 90;
 const REDUCED_DISSOLVE_START_MS = 140;
-const REDUCED_COMPLETE_MS = 620;
+const REDUCED_COMPLETE_MS = 560;
 
 const TRANSITION_STYLES = `
 @keyframes resqAcceptScrim {
   0% {
     opacity: 0;
   }
-  14.29% {
+  18.00% {
     opacity: 1;
   }
-  69.84% {
+  79.13% {
     opacity: 1;
   }
-  72.00%,
+  81.00%,
   100% {
     opacity: 0;
   }
@@ -36,27 +36,27 @@ const TRANSITION_STYLES = `
     transform: translate3d(calc(-50vw - 185px), 0, 0);
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  17.46% {
+  22.61% {
     transform: translate3d(-10vw, 0, 0);
     animation-timing-function: ease-in-out;
   }
-  22.86% {
+  29.57% {
     transform: translate3d(-8vw, 0, 0);
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  34.92% {
+  45.65% {
     transform: translate3d(5vw, 0, 0);
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
-  45.08% {
+  58.70% {
     transform: translate3d(11vw, 0, 0);
     animation-timing-function: ease-out;
   }
-  50.79% {
+  63.04% {
     transform: translate3d(15vw, 0, 0);
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  69.84%,
+  79.13%,
   100% {
     transform: translate3d(calc(50vw + 230px), 0, 0);
   }
@@ -66,27 +66,27 @@ const TRANSITION_STYLES = `
   0% {
     transform: translate3d(0, 0, 0) rotate(-3deg) scale(1, 1);
   }
-  17.46% {
+  22.61% {
     transform: translate3d(0, 0, 0) rotate(-2deg) scale(1, 1);
     animation-timing-function: ease-in;
   }
-  22.86% {
+  29.57% {
     transform: translate3d(0, 5px, 0) rotate(2.5deg) scale(1.05, 0.94);
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  34.92% {
+  45.65% {
     transform: translate3d(0, -26px, 0) rotate(-11.5deg) scale(0.98, 1.03);
     animation-timing-function: cubic-bezier(0.55, 0.06, 0.68, 0.19);
   }
-  45.08% {
+  58.70% {
     transform: translate3d(0, 3.5px, 0) rotate(2deg) scale(1.06, 0.93);
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  50.79% {
+  63.04% {
     transform: translate3d(0, 0, 0) rotate(-2.5deg) scale(1, 1);
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  62.00%,
+  73.00%,
   100% {
     transform: translate3d(0, -7px, 0) rotate(-8deg) scale(1, 1);
   }
@@ -97,27 +97,27 @@ const TRANSITION_STYLES = `
     transform: translate3d(0, 0, 0) scaleX(0.92) scaleY(1);
     opacity: 0.65;
   }
-  17.46% {
+  22.61% {
     transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
     opacity: 0.9;
   }
-  22.86% {
+  29.57% {
     transform: translate3d(0, 0, 0) scaleX(1.1) scaleY(1.08);
     opacity: 1;
   }
-  34.92% {
+  45.65% {
     transform: translate3d(0, 0, 0) scaleX(0.62) scaleY(0.72);
     opacity: 0.32;
   }
-  45.08% {
+  58.70% {
     transform: translate3d(0, 0, 0) scaleX(1.12) scaleY(1.06);
     opacity: 1;
   }
-  50.79% {
+  63.04% {
     transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
     opacity: 0.9;
   }
-  69.84%,
+  79.13%,
   100% {
     transform: translate3d(0, 0, 0) scaleX(0.75) scaleY(0.8);
     opacity: 0;
@@ -129,28 +129,28 @@ const TRANSITION_STYLES = `
     transform: translate3d(8px, 2px, 0) scale(0.72, 0.72);
     opacity: 0;
   }
-  14.29% {
+  18.00% {
     transform: translate3d(0, 0, 0) scale(0.94, 0.94);
     opacity: 1;
   }
-  22.86% {
+  29.57% {
     transform: translate3d(-4px, 2px, 0) scale(1.06, 0.96);
     opacity: 1;
   }
-  34.92% {
+  45.65% {
     transform: translate3d(-11px, -8px, 0) scale(1.16, 1.08);
     opacity: 1;
   }
-  50.79% {
+  63.04% {
     transform: translate3d(-6px, 0, 0) scale(1.08, 1.02);
     opacity: 1;
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  64.00% {
+  74.50% {
     transform: translate3d(-18px, -2px, 0) scale(1.48, 1.32);
     opacity: 1;
   }
-  69.84%,
+  79.13%,
   100% {
     transform: translate3d(-18px, -2px, 0) scale(1.52, 1.34);
     opacity: 0;
@@ -159,19 +159,19 @@ const TRANSITION_STYLES = `
 
 @keyframes resqAcceptWakeWall {
   0%,
-  35.00% {
+  50.00% {
     transform: translate3d(calc(-100% - 195px), 0, 0);
     animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   }
-  45.08% {
+  58.70% {
     transform: translate3d(calc(-50% + 11vw - 245px), 0, 0);
     animation-timing-function: ease-out;
   }
-  50.79% {
+  63.04% {
     transform: translate3d(calc(-50% + 15vw - 230px), 0, 0);
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  69.84%,
+  79.13%,
   100% {
     transform: translate3d(0%, 0, 0);
   }
@@ -190,29 +190,29 @@ const TRANSITION_STYLES = `
 }
 
 .resq-accept-scrim {
-  animation: resqAcceptScrim 3150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: resqAcceptScrim 2300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: opacity;
 }
 .resq-accept-van-track {
-  animation: resqAcceptVanTrackX 3150ms linear forwards;
+  animation: resqAcceptVanTrackX 2300ms linear forwards;
   will-change: transform;
 }
 .resq-accept-van-bounce {
   transform-origin: 50% 78%;
-  animation: resqAcceptVanBounce 3150ms linear forwards;
+  animation: resqAcceptVanBounce 2300ms linear forwards;
   will-change: transform;
 }
 .resq-accept-shadow {
-  animation: resqAcceptShadowPulse 3150ms linear forwards;
+  animation: resqAcceptShadowPulse 2300ms linear forwards;
   will-change: transform, opacity;
 }
 .resq-accept-swoosh {
   transform-origin: 85% 78%;
-  animation: resqAcceptSwoosh 3150ms linear forwards;
+  animation: resqAcceptSwoosh 2300ms linear forwards;
   will-change: transform, opacity;
 }
 .resq-accept-wake-wall {
-  animation: resqAcceptWakeWall 3150ms linear forwards;
+  animation: resqAcceptWakeWall 2300ms linear forwards;
   will-change: transform;
 }
 .resq-accept-siren-halo {
@@ -287,7 +287,7 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
           className="h-full w-full bg-[#E11920]"
           style={{
             opacity: isDissolving ? 0 : 1,
-            transition: 'opacity 450ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transition: 'opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)',
             willChange: 'opacity',
           }}
         />
@@ -302,7 +302,7 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
     >
       <style>{TRANSITION_STYLES}</style>
 
-      {/* Soft Frosted Light Scrim (0.00s - 2.20s, fades behind solid red before dissolve begins) */}
+      {/* Soft Frosted Light Scrim (fades behind solid red before dissolve begins) */}
       <div
         className="resq-accept-scrim absolute inset-0 z-0"
         style={{
@@ -312,12 +312,12 @@ export const AcceptDispatchTransition: React.FC<AcceptDispatchTransitionProps> =
         }}
       />
 
-      {/* Connected Signal-Red Wake Curtain: trails behind rear tire (z-10) and dissolves smoothly at exit */}
+      {/* Connected Signal-Red Wake Curtain: trails behind rear tire (z-10), snaps to full coverage + dissolves in 800ms */}
       <div
         className="pointer-events-none fixed inset-0 z-10"
         style={{
           opacity: isDissolving ? 0 : 1,
-          transition: 'opacity 450ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: 'opacity 300ms cubic-bezier(0.22, 1, 0.36, 1)',
           willChange: 'opacity',
         }}
       >
