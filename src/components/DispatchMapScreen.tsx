@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import type { User } from 'firebase/auth';
-import { ArrowLeft, Crosshair, PhoneCall, User as UserIcon, X } from 'lucide-react';
+import { ArrowLeft, Crosshair, User as UserIcon, X } from 'lucide-react';
 import { useNearbyHospitals } from '../hooks/useNearbyHospitals';
 import {
   createDispatchRecord,
@@ -506,14 +506,6 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
         </div>
 
         <div className="flex shrink-0 items-center gap-2 pointer-events-auto">
-          <a
-            href="tel:112"
-            aria-label="Call Emergency 112"
-            className="uber-floating inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-red-500/40 bg-[#1A0D10]/90 px-3 sm:px-3.5 text-[12.5px] font-semibold tabular-nums text-red-300 transition-colors hover:bg-[#2A1016]"
-          >
-            <PhoneCall className="h-3.5 w-3.5 shrink-0 text-red-400" aria-hidden="true" />
-            <span>SOS 112</span>
-          </a>
           <button
             type="button"
             onClick={() => setProfileOpen(true)}

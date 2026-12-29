@@ -1212,15 +1212,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </p>
             </div>
           </div>
-
-          <a
-            href="tel:112"
-            aria-label="Call Emergency 112"
-            className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/75 bg-white/85 px-3 sm:px-3.5 text-[12.5px] font-semibold tabular-nums text-[#B91C1C] shadow-[0_4px_16px_rgba(15,23,42,0.05)] backdrop-blur-md transition-colors hover:bg-white shrink-0"
-          >
-            <PhoneCall className="h-3.5 w-3.5 shrink-0 text-[#E11920]" aria-hidden="true" />
-            <span>SOS 112</span>
-          </a>
         </header>
       )}
 

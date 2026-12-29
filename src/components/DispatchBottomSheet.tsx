@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
-  PhoneCall,
   RefreshCw,
 } from 'lucide-react';
 import { TIER_CATALOG } from '../services/dispatchService';
@@ -295,15 +294,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
             )}
           </button>
 
-          {isEnRouteOrAssigned || dispatchStage === 'arrived' ? (
-            <a
-              href="tel:112"
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 text-[13px] font-semibold tabular-nums text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] active:scale-[0.98]"
-            >
-              <PhoneCall className="h-3.5 w-3.5 shrink-0 text-[#E11920]" aria-hidden="true" />
-              <span>Call 112</span>
-            </a>
-          ) : dispatchStage === 'completed' ? (
+          {dispatchStage === 'completed' ? (
             <button
               type="button"
               onClick={onStartNewRequest}
@@ -311,7 +302,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
             >
               New Request
             </button>
-          ) : (
+          ) : !isEnRouteOrAssigned && dispatchStage !== 'arrived' ? (
             <button
               type="button"
               onClick={onRequestDispatch}
@@ -320,7 +311,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
             >
               {dispatchStage === 'searching' ? 'Dispatching…' : 'Request'}
             </button>
-          )}
+          ) : null}
         </div>
       ) : (
         /* Expanded Sheet Layout: Scrollable Middle + Pinned Footer */
@@ -404,24 +395,15 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
               </div>
 
               <div className="shrink-0 pt-3 space-y-1">
-                <div className="flex gap-2.5">
-                  <a
-                    href="tel:112"
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[13.5px] font-semibold tabular-nums text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] active:scale-[0.985]"
+                {onConfirmArrival && (
+                  <button
+                    type="button"
+                    onClick={onConfirmArrival}
+                    className="h-11 w-full whitespace-nowrap rounded-xl bg-[#0F172A] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#1E293B] active:scale-[0.985] cursor-pointer"
                   >
-                    <PhoneCall className="h-4 w-4 shrink-0 text-[#E11920]" aria-hidden="true" />
-                    <span>Call 112</span>
-                  </a>
-                  {onConfirmArrival && (
-                    <button
-                      type="button"
-                      onClick={onConfirmArrival}
-                      className="h-11 flex-1 whitespace-nowrap rounded-xl bg-[#0F172A] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#1E293B] active:scale-[0.985] cursor-pointer"
-                    >
-                      Mark arrived
-                    </button>
-                  )}
-                </div>
+                    Mark arrived
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -483,24 +465,17 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
                 </div>
               </div>
 
-              <div className="shrink-0 pt-3 flex gap-2.5">
-                <a
-                  href="tel:112"
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[13.5px] font-semibold tabular-nums text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] active:scale-[0.985]"
-                >
-                  <PhoneCall className="h-4 w-4 shrink-0 text-[#E11920]" aria-hidden="true" />
-                  <span>Call 112</span>
-                </a>
-                {onCompleteHandoff && (
+              {onCompleteHandoff && (
+                <div className="shrink-0 pt-3">
                   <button
                     type="button"
                     onClick={onCompleteHandoff}
-                    className="h-11 flex-1 rounded-xl bg-[#0F172A] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#1E293B] active:scale-[0.985] cursor-pointer"
+                    className="h-11 w-full rounded-xl bg-[#0F172A] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#1E293B] active:scale-[0.985] cursor-pointer"
                   >
                     Complete handoff
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </>
           ) : dispatchStage === 'completed' ? (
             <>
@@ -756,7 +731,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
                 </div>
               </div>
 
-              {/* Pinned Footer: Medical ID & Emergency 112 + Primary Request CTA */}
+              {/* Pinned Footer: Medical ID + Primary Request CTA */}
               <div className="shrink-0 space-y-1.5 border-t border-[#E2E8F0] pt-1.5 mt-1">
                 <div className="flex items-center justify-between gap-2 px-1 text-[12.5px]">
                   <button
@@ -773,13 +748,6 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
                       </span>
                     </span>
                   </button>
-
-                  <a
-                    href="tel:112"
-                    className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-semibold tabular-nums text-[#B91C1C] hover:text-[#991B1B] transition-colors"
-                  >
-                    Emergency 112
-                  </a>
                 </div>
 
                 <div className="flex gap-2">
