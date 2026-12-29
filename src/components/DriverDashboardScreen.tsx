@@ -144,17 +144,6 @@ const DRIVER_COCKPIT_STYLES = `
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
-}
-@keyframes resqPosterVehicleIn {
-  from {
-    opacity: 0;
-    transform: translate3d(38px, 6px, 0) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
 .resq-driver-countdown-bar {
   will-change: width, background-color;
 }
@@ -188,11 +177,6 @@ const DRIVER_COCKPIT_STYLES = `
   transform: translate3d(-22px, 0, 0) scale(0.98);
   transition: opacity 200ms ease, transform 200ms cubic-bezier(0.4, 0, 1, 1);
 }
-.resq-poster-vehicle-enter {
-  animation: resqPosterVehicleIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: 85% 85%;
-  will-change: transform, opacity;
-}
 @media (prefers-reduced-motion: reduce) {
   .resq-driver-countdown-bar {
     animation: none !important;
@@ -214,11 +198,6 @@ const DRIVER_COCKPIT_STYLES = `
   .resq-driver-card-exit {
     animation: none !important;
     transition: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  .resq-poster-vehicle-enter {
-    animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
@@ -651,222 +630,6 @@ const HomeStyleClockIcon: React.FC<{ className?: string }> = ({ className = 'h-4
         fill="currentColor"
         mask={`url(#${maskId})`}
       />
-    </svg>
-  );
-};
-
-const POSTER_VEHICLE_WIDTH_CLASS: Record<AmbulanceTierId, string> = {
-  bls: 'w-[56%] max-w-[335px]',
-  als: 'w-[66%] max-w-[400px]',
-  icu: 'w-[78%] max-w-[475px]',
-};
-
-/** Clean modern RESQ ambulances with unmistakable tier silhouettes, liveries, and equipment. */
-const PosterVehicleArtwork: React.FC<{ tier: AmbulanceTierId }> = ({ tier }) => {
-  if (tier === 'bls') {
-    // BLS: Compact & calm low-roof city van with emerald racing stripe, minimal emerald bar & cross
-    return (
-      <svg
-        viewBox="0 0 280 128"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        shapeRendering="geometricPrecision"
-        aria-hidden="true"
-        className="h-auto w-full"
-      >
-        <ellipse cx="146" cy="117" rx="118" ry="6.5" fill="#0F172A" fillOpacity="0.11" />
-        {/* Minimal thin Emerald roof lightbar */}
-        <rect x="82" y="27" width="38" height="5" rx="2.5" fill="#10B981" />
-        <rect x="94" y="28" width="14" height="3" rx="1.5" fill="#A7F3D0" />
-        {/* Sleek compact low-roof van silhouette */}
-        <path
-          d="M20 82C20 74 26 68 35 65L58 59L86 34C92 31 99 30 108 30H264C271 30 276 35 276 42V101C276 104 273 107 270 107H28C23 107 20 104 20 99V82Z"
-          fill="#FFFFFF"
-          stroke="#CBD5E1"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        {/* Soft upper contour & calm lower rocker shade */}
-        <path d="M22 98H275V105H26C23 105 22 103 22 101V98Z" fill="#F1F5F9" />
-        {/* Streamlined windshield & side cab glass */}
-        <path d="M62 59L87 37H116V60H62V59Z" fill="#0F172A" />
-        <path d="M122 37H156V60H122V37Z" fill="#1E293B" />
-        {/* Emerald racing stripe along side flank */}
-        <path d="M52 77H275V87H42L52 77Z" fill="#10B981" />
-        <rect x="132" y="72" width="143" height="2.2" fill="#34D399" fillOpacity="0.65" />
-        {/* Subtle Emerald medical cross */}
-        <rect x="196" y="45" width="7" height="22" rx="1.8" fill="#10B981" />
-        <rect x="188.5" y="52.5" width="22" height="7" rx="1.8" fill="#10B981" />
-        {/* Clean compact wheel arches & wheels */}
-        <circle cx="72" cy="107" r="19" fill="#E2E8F0" />
-        <circle cx="72" cy="107" r="15.5" fill="#0F172A" />
-        <circle cx="72" cy="107" r="7.5" fill="#E2E8F0" />
-        <circle cx="72" cy="107" r="2.6" fill="#10B981" />
-
-        <circle cx="222" cy="107" r="19" fill="#E2E8F0" />
-        <circle cx="222" cy="107" r="15.5" fill="#0F172A" />
-        <circle cx="222" cy="107" r="7.5" fill="#E2E8F0" />
-        <circle cx="222" cy="107" r="2.6" fill="#10B981" />
-      </svg>
-    );
-  }
-
-  if (tier === 'als') {
-    // Cardiac ALS: Medium-tall extended high-roof sprinter, red diagonal chevron, dual red/blue bar & ECG pulse
-    return (
-      <svg
-        viewBox="0 0 330 156"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        shapeRendering="geometricPrecision"
-        aria-hidden="true"
-        className="h-auto w-full"
-      >
-        <ellipse cx="172" cy="143" rx="142" ry="7.5" fill="#0F172A" fillOpacity="0.12" />
-        {/* Elevated dual-zone Red + Blue roof lightbar */}
-        <rect x="102" y="13" width="64" height="8" rx="3.5" fill="#0F172A" />
-        <rect x="104" y="14" width="24" height="6" rx="2.5" fill="#E11920" />
-        <rect x="129" y="14" width="10" height="6" rx="1.5" fill="#FFFFFF" />
-        <rect x="140" y="14" width="24" height="6" rx="2.5" fill="#38BDF8" />
-        {/* High-roof brow strobe on extended cabin */}
-        <rect x="184" y="21" width="22" height="5" rx="2.5" fill="#E11920" />
-        {/* Extended high-roof ambulance silhouette */}
-        <path
-          d="M20 100C20 90 27 82 38 78L64 71L96 31C106 23 118 20 134 20H324V131H29C23 131 20 127 20 121V100Z"
-          fill="#FFFFFF"
-          stroke="#CBD5E1"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        {/* High-roof upper contour line & recessed side rocker */}
-        <path d="M98 38H324V122H24L22 108H324" fill="none" />
-        <rect x="24" y="119" width="300" height="12" rx="2" fill="#F1F5F9" />
-        {/* Steep high-roof windshield & cab side glass */}
-        <path d="M68 71L98 35H124V72H68V71Z" fill="#0F172A" />
-        <path d="M130 35H168V72H130V35Z" fill="#1E293B" />
-        {/* Bold Signal Red diagonal chevron + horizontal ECG band */}
-        <polygon points="104,119 144,82 178,82 138,119" fill="#E11920" />
-        <polygon points="146,119 186,82 200,82 160,119" fill="#B91C1C" fillOpacity="0.88" />
-        <rect x="170" y="92" width="154" height="18" fill="#E11920" fillOpacity="0.12" />
-        {/* Crisp Signal-Red ECG Heartbeat Pulse Line running horizontally along side stripe */}
-        <path
-          d="M168 101H214L223 86L233 114L243 81L252 107L260 101H324"
-          fill="none"
-          stroke="#E11920"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* Bright Signal-Red medical cross badge on high-roof flank */}
-        <rect x="248" y="38" width="9" height="28" rx="2.2" fill="#E11920" />
-        <rect x="238.5" y="47.5" width="28" height="9" rx="2.2" fill="#E11920" />
-        {/* Heavy-duty ambulance wheel arches & wheels */}
-        <circle cx="82" cy="131" r="22" fill="#E2E8F0" />
-        <circle cx="82" cy="131" r="18" fill="#0F172A" />
-        <circle cx="82" cy="131" r="8.5" fill="#CBD5E1" />
-        <circle cx="82" cy="131" r="3" fill="#E11920" />
-
-        <circle cx="256" cy="131" r="22" fill="#E2E8F0" />
-        <circle cx="256" cy="131" r="18" fill="#0F172A" />
-        <circle cx="256" cy="131" r="8.5" fill="#CBD5E1" />
-        <circle cx="256" cy="131" r="3" fill="#E11920" />
-      </svg>
-    );
-  }
-
-  // ICU: Heavyweight modular box truck / rolling hospital with Obsidian & Electric Blue livery, lightbar + rear mast, ICU decal, bay doors & dual rear axle
-  return (
-    <svg
-      viewBox="0 0 390 186"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      shapeRendering="geometricPrecision"
-      aria-hidden="true"
-      className="h-auto w-full"
-    >
-      <ellipse cx="204" cy="172" rx="170" ry="8.5" fill="#0F172A" fillOpacity="0.14" />
-      {/* Tall Rooftop Dual HVAC Pods + Glowing Front Box Lightbar */}
-      <rect x="148" y="13" width="66" height="10" rx="3" fill="#E2E8F0" stroke="#CBD5E1" strokeWidth="1.2" />
-      <rect x="234" y="15" width="46" height="8" rx="2.5" fill="#CBD5E1" />
-      {/* Prominent Glowing Electric-Blue & Red Front Box Lightbar */}
-      <rect x="114" y="12" width="30" height="9" rx="3" fill="#0B0F17" />
-      <rect x="116" y="13.5" width="12" height="6" rx="2" fill="#38BDF8" />
-      <rect x="130" y="13.5" width="12" height="6" rx="2" fill="#E11920" />
-      {/* Rear Beacon Mast + Glowing Electric-Blue Strobe Dome */}
-      <rect x="348" y="4" width="3.5" height="20" rx="1.75" fill="#0B0F17" />
-      <circle cx="349.75" cy="6" r="5" fill="#38BDF8" fillOpacity="0.28" />
-      <circle cx="349.75" cy="6" r="3" fill="#38BDF8" />
-
-      {/* Tall Boxy Modular ICU Hospital Body (Box Truck Architecture) */}
-      <rect
-        x="114"
-        y="22"
-        width="272"
-        height="136"
-        rx="6"
-        fill="#FFFFFF"
-        stroke="#CBD5E1"
-        strokeWidth="1.6"
-      />
-      {/* Separate Heavy Commercial Truck Cab */}
-      <path
-        d="M20 110C20 96 26 88 38 83L52 78L70 44C74 37 81 34 90 34H116V158H28C23 158 20 154 20 148V110Z"
-        fill="#F8FAFC"
-        stroke="#CBD5E1"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      {/* Heavy Obsidian Cab Windshield & Side Window */}
-      <path d="M56 78L74 43H98V79H56V78Z" fill="#0B0F17" />
-      <path d="M102 43H114V79H102V43Z" fill="#1E293B" />
-      {/* Heavy-Duty Lower Equipment Bay Lockers & Rocker Cladding */}
-      <rect x="20" y="139" width="366" height="19" rx="2" fill="#E2E8F0" />
-      <rect x="132" y="130" width="76" height="24" rx="2" fill="#CBD5E1" fillOpacity="0.55" stroke="#94A3B8" strokeWidth="1" />
-      <rect x="20" y="151" width="366" height="7" fill="#0B0F17" />
-      {/* Deep Obsidian & Electric Blue Heavy-Duty Livery Stripe */}
-      <rect x="114" y="106" width="224" height="14" fill="#0B0F17" />
-      <rect x="114" y="120" width="224" height="4.5" fill="#38BDF8" />
-      <rect x="20" y="106" width="94" height="9" fill="#0B0F17" />
-      <rect x="20" y="115" width="94" height="3" fill="#38BDF8" />
-
-      {/* Prominent Bold "ICU" Side Decal + Medical Accent */}
-      <rect x="140" y="46" width="12" height="34" rx="2.5" fill="#38BDF8" />
-      <rect x="129" y="57" width="34" height="12" rx="2.5" fill="#38BDF8" />
-      <text
-        x="176"
-        y="79"
-        fill="#0B0F17"
-        fontSize="42"
-        fontWeight="900"
-        letterSpacing="2"
-        fontFamily="var(--font-display), system-ui, sans-serif"
-      >
-        ICU
-      </text>
-
-      {/* Heavy Rear Modular Bay Doors & Latch Bars (Rolling Hospital Signature) */}
-      <rect x="338" y="26" width="46" height="126" fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="1.2" />
-      <line x1="361" y1="28" x2="361" y2="150" stroke="#94A3B8" strokeWidth="1.4" />
-      <rect x="354" y="76" width="3" height="24" rx="1.5" fill="#0B0F17" />
-      <rect x="365" y="76" width="3" height="24" rx="1.5" fill="#0B0F17" />
-      <rect x="342" y="106" width="42" height="14" fill="#0B0F17" />
-      <rect x="342" y="120" width="42" height="4.5" fill="#38BDF8" />
-
-      {/* Dual Rear Axle (Twin Rear Wheels) + Front Steerable Rig Wheel */}
-      <circle cx="70" cy="158" r="23" fill="#CBD5E1" />
-      <circle cx="70" cy="158" r="19" fill="#0B0F17" />
-      <circle cx="70" cy="158" r="9" fill="#E2E8F0" />
-      <circle cx="70" cy="158" r="3.2" fill="#38BDF8" />
-
-      <circle cx="242" cy="158" r="23" fill="#CBD5E1" />
-      <circle cx="242" cy="158" r="19" fill="#0B0F17" />
-      <circle cx="242" cy="158" r="9" fill="#E2E8F0" />
-      <circle cx="242" cy="158" r="3.2" fill="#38BDF8" />
-
-      <circle cx="294" cy="158" r="23" fill="#CBD5E1" />
-      <circle cx="294" cy="158" r="19" fill="#0B0F17" />
-      <circle cx="294" cy="158" r="9" fill="#E2E8F0" />
-      <circle cx="294" cy="158" r="3.2" fill="#38BDF8" />
     </svg>
   );
 };
@@ -1968,37 +1731,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                     boxShadow: `0 -6px 26px -10px ${countdownTheme.frameShadowGlow}, 0 20px 44px -14px rgba(15,23,42,0.24), inset 0 1px 0 rgba(255,255,255,0.88)`,
                   }}
                 >
-                  <div className="relative overflow-hidden rounded-[26px] bg-white/94 backdrop-blur-xl">
-                    {/* Editorial Poster Vehicle Backdrop (distinct BLS / Cardiac ALS / ICU silhouettes at opacity 0.87) */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-                    >
-                      <div
-                        key={`${incomingRequest.id}-${incomingRequest.tier}`}
-                        style={{ right: '-8%', bottom: '66px', opacity: 0.87 }}
-                        className={`resq-poster-vehicle-enter pointer-events-none absolute z-0 select-none ${
-                          POSTER_VEHICLE_WIDTH_CLASS[incomingRequest.tier]
-                        }`}
-                      >
-                        <PosterVehicleArtwork tier={incomingRequest.tier} />
-                      </div>
-                    </div>
-
-                    {/* Soft-white left-side fade gradient keeping all text razor-sharp without muting vehicle colors */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 z-[1]"
-                      style={{
-                        background:
-                          'linear-gradient(90deg, #FFFFFF 36%, rgba(255,255,255,0.68) 60%, transparent 100%)',
-                      }}
-                    />
-
+                  <div className="relative overflow-hidden rounded-[26px] bg-white/92 backdrop-blur-xl">
                     {/* Subtle urgency ambient glow on top edge (emerald -> amber -> signal red) */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-20 transition-opacity duration-300"
+                      className="pointer-events-none absolute inset-x-0 top-0 z-0 h-20 transition-opacity duration-300"
                       style={{
                         background: `radial-gradient(85% 100% at 50% 0%, ${countdownTheme.topEdgeGlow} 0%, transparent 100%)`,
                       }}
@@ -2102,7 +1839,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                           <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-[#059669] ring-4 ring-emerald-500/15" />
                         </div>
 
-                        <div className="min-w-0 flex-1 space-y-2 pr-4 sm:max-w-[58%]">
+                        <div className="min-w-0 flex-1 space-y-2">
                           <div>
                             <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
                               Pickup Location
@@ -2124,7 +1861,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       </div>
 
                       {/* Patient Row: Patient name + inline blood tag on left, circular emerald Call button on right */}
-                      <div className="mt-3 flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white/75 px-3.5 py-2.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-[4px]">
+                      <div className="mt-3 flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-100/75 px-3.5 py-2.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
                             <UserIcon className="h-4 w-4" aria-hidden="true" />
