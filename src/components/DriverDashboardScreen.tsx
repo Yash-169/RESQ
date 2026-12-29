@@ -851,30 +851,30 @@ const LiveCityMapBackdrop: React.FC = () => (
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path
           d={CITY_RIVER_MAIN_PATH}
-          stroke="#E2E8F0"
-          strokeOpacity="0.45"
+          stroke="#CBD5E1"
+          strokeOpacity="0.55"
           strokeWidth="44"
         />
         <path
           d={CITY_RIVER_BRANCH_PATH}
-          stroke="#E2E8F0"
-          strokeOpacity="0.38"
+          stroke="#CBD5E1"
+          strokeOpacity="0.48"
           strokeWidth="22"
         />
         <path
           d={CITY_RIVER_MAIN_PATH}
-          stroke="#CBD5E1"
-          strokeOpacity="0.22"
-          strokeWidth="1.1"
+          stroke="#94A3B8"
+          strokeOpacity="0.26"
+          strokeWidth="1.2"
         />
       </g>
 
       {/* Fine Intersecting Neighborhood Street Grid */}
       <g
         fill="none"
-        stroke="#CBD5E1"
-        strokeOpacity="0.35"
-        strokeWidth="0.7"
+        stroke="#94A3B8"
+        strokeOpacity="0.45"
+        strokeWidth="0.9"
         strokeLinecap="round"
       >
         {ARCHITECTURAL_STREET_PATHS.map((d, idx) => (
@@ -883,7 +883,7 @@ const LiveCityMapBackdrop: React.FC = () => (
       </g>
 
       {/* Sweeping Curved Arterial Highways & Ring-Roads */}
-      <g fill="none" stroke="#94A3B8" strokeOpacity="0.45" strokeWidth="1.4" strokeLinecap="round">
+      <g fill="none" stroke="#64748B" strokeOpacity="0.65" strokeWidth="1.8" strokeLinecap="round">
         <path d={CITY_ARTERIAL_ROADS.riverParkwayForward} />
         <path d={CITY_ARTERIAL_ROADS.crossExpresswayForward} />
         <path d={CITY_ARTERIAL_ROADS.westRingForward} />
@@ -891,19 +891,19 @@ const LiveCityMapBackdrop: React.FC = () => (
       </g>
 
       {/* Subtle Arterial Roundabout / Interchange Nodes */}
-      <g fill="#F8FAFC" fillOpacity="0.75" stroke="#94A3B8" strokeOpacity="0.4" strokeWidth="1.1">
+      <g fill="#F8FAFC" fillOpacity="0.85" stroke="#64748B" strokeOpacity="0.58" strokeWidth="1.3">
         <circle cx="577" cy="398" r="5" />
         <circle cx="535" cy="535" r="4.5" />
         <circle cx="676" cy="422" r="4.5" />
       </g>
     </svg>
 
-    {/* Soft-White Legibility Veil & Gentle Radial Vignette */}
+    {/* Ultra-Light Soft-White Legibility Veil */}
     <div
       className="absolute inset-0"
       style={{
         background:
-          'radial-gradient(ellipse 80% 72% at 50% 48%, rgba(248, 250, 252, 0.87) 0%, rgba(248, 250, 252, 0.72) 58%, rgba(248, 250, 252, 0.45) 100%)',
+          'radial-gradient(ellipse 80% 72% at 50% 48%, rgba(248, 250, 252, 0.25) 0%, rgba(248, 250, 252, 0.16) 60%, rgba(248, 250, 252, 0.06) 100%)',
       }}
     />
 
@@ -920,37 +920,37 @@ const LiveCityMapBackdrop: React.FC = () => (
             {unit.kind === 'resq' ? (
               <>
                 <circle
-                  r="8"
+                  r="9.5"
                   fill="#E11920"
-                  fillOpacity="0.2"
+                  fillOpacity="0.28"
                   className="resq-city-unit-halo"
                 />
                 <circle
-                  r="3.2"
+                  r="3.5"
                   fill="#E11920"
-                  fillOpacity="0.82"
+                  fillOpacity="0.96"
                   stroke="#FFFFFF"
-                  strokeOpacity="0.85"
-                  strokeWidth="1.1"
+                  strokeOpacity="0.92"
+                  strokeWidth="1.2"
                 />
               </>
             ) : unit.kind === 'emerald' ? (
               <circle
-                r="2.6"
+                r="3"
                 fill="#10B981"
-                fillOpacity="0.65"
+                fillOpacity="0.86"
                 stroke="#FFFFFF"
-                strokeOpacity="0.7"
-                strokeWidth="0.9"
+                strokeOpacity="0.85"
+                strokeWidth="1"
               />
             ) : (
               <circle
-                r="2.4"
+                r="3"
                 fill="#0F172A"
-                fillOpacity="0.45"
+                fillOpacity="0.72"
                 stroke="#FFFFFF"
-                strokeOpacity="0.6"
-                strokeWidth="0.8"
+                strokeOpacity="0.8"
+                strokeWidth="1"
               />
             )}
             <animateMotion
@@ -969,14 +969,14 @@ const LiveCityMapBackdrop: React.FC = () => (
         {CITY_LIVE_TRANSPORT_DOTS.map((unit) =>
           unit.kind === 'resq' ? (
             <g key={`${unit.id}-static`} transform={`translate(${unit.staticX}, ${unit.staticY})`}>
-              <circle r="7" fill="#E11920" fillOpacity="0.16" />
+              <circle r="8.5" fill="#E11920" fillOpacity="0.22" />
               <circle
-                r="3.2"
+                r="3.5"
                 fill="#E11920"
-                fillOpacity="0.8"
+                fillOpacity="0.95"
                 stroke="#FFFFFF"
-                strokeOpacity="0.85"
-                strokeWidth="1.1"
+                strokeOpacity="0.92"
+                strokeWidth="1.2"
               />
             </g>
           ) : (
@@ -984,9 +984,12 @@ const LiveCityMapBackdrop: React.FC = () => (
               key={`${unit.id}-static`}
               cx={unit.staticX}
               cy={unit.staticY}
-              r="2.5"
+              r="3"
               fill={unit.kind === 'emerald' ? '#10B981' : '#0F172A'}
-              fillOpacity={unit.kind === 'emerald' ? '0.6' : '0.42'}
+              fillOpacity={unit.kind === 'emerald' ? '0.84' : '0.7'}
+              stroke="#FFFFFF"
+              strokeOpacity="0.8"
+              strokeWidth="1"
             />
           )
         )}
