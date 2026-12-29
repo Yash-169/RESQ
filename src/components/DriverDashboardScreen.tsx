@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
-  HeartPulse,
   LogOut,
   Navigation,
   PhoneCall,
@@ -259,7 +258,7 @@ const TIER_BADGE_META: Record<
   bls: {
     short: 'BLS',
     label: 'Basic Support',
-    badgeClass: 'bg-sky-50/90 text-sky-800 border-sky-200/90',
+    badgeClass: 'bg-emerald-50/90 text-[#047857] border-emerald-200/90',
   },
   als: {
     short: 'Cardiac ALS',
@@ -269,14 +268,14 @@ const TIER_BADGE_META: Record<
   icu: {
     short: 'ICU',
     label: 'Critical ICU',
-    badgeClass: 'bg-[#0F172A] text-white border-slate-800',
+    badgeClass: 'bg-[#0B0F17] text-white border-slate-800',
   },
 };
 
-const PRIORITY_BADGE_CLASS: Record<PriorityTag, string> = {
-  CRITICAL: 'bg-red-100/90 text-[#991B1B] border-red-300/80',
-  URGENT: 'bg-amber-50/95 text-[#B45309] border-amber-200/90',
-  STANDARD: 'bg-slate-100/90 text-[#475569] border-slate-200/90',
+const URGENCY_DOT_CLASS: Record<PriorityTag, { dot: string; text: string }> = {
+  CRITICAL: { dot: 'bg-[#E11920]', text: 'text-[#B91C1C]' },
+  URGENT: { dot: 'bg-[#D97706]', text: 'text-[#B45309]' },
+  STANDARD: { dot: 'bg-[#10B981]', text: 'text-[#047857]' },
 };
 
 const DISPATCH_POOL: ReadonlyArray<DispatchPoolTemplate> = [
@@ -656,340 +655,218 @@ const HomeStyleClockIcon: React.FC<{ className?: string }> = ({ className = 'h-4
   );
 };
 
-/** E30-poster-inspired bold front-3/4 ambulance SVG entering from right edge, facing left. */
-const PosterVehicleArtwork: React.FC<{ tier: AmbulanceTierId }> = ({ tier }) => {
-  const isIcu = tier === 'icu';
-  const isAls = tier === 'als';
-  const roofPodFill = '#E2E8F0';
-  const bodyWhite = '#FFFFFF';
-  const bodyShade = '#F1F5F9';
-  const sillSlate = '#CBD5E1';
-  const ink = '#0F172A';
-  const inkMid = '#1E293B';
-  const signalRed = '#E11920';
-  const crimsonDeep = '#B91C1C';
+const POSTER_VEHICLE_WIDTH_CLASS: Record<AmbulanceTierId, string> = {
+  bls: 'w-[56%] max-w-[335px]',
+  als: 'w-[66%] max-w-[400px]',
+  icu: 'w-[78%] max-w-[475px]',
+};
 
+/** Clean modern RESQ ambulances with unmistakable tier silhouettes, liveries, and equipment. */
+const PosterVehicleArtwork: React.FC<{ tier: AmbulanceTierId }> = ({ tier }) => {
+  if (tier === 'bls') {
+    // BLS: Compact & calm low-roof city van with emerald racing stripe, minimal emerald bar & cross
+    return (
+      <svg
+        viewBox="0 0 280 128"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        shapeRendering="geometricPrecision"
+        aria-hidden="true"
+        className="h-auto w-full"
+      >
+        <ellipse cx="146" cy="117" rx="118" ry="6.5" fill="#0F172A" fillOpacity="0.11" />
+        {/* Minimal thin Emerald roof lightbar */}
+        <rect x="82" y="27" width="38" height="5" rx="2.5" fill="#10B981" />
+        <rect x="94" y="28" width="14" height="3" rx="1.5" fill="#A7F3D0" />
+        {/* Sleek compact low-roof van silhouette */}
+        <path
+          d="M20 82C20 74 26 68 35 65L58 59L86 34C92 31 99 30 108 30H264C271 30 276 35 276 42V101C276 104 273 107 270 107H28C23 107 20 104 20 99V82Z"
+          fill="#FFFFFF"
+          stroke="#CBD5E1"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        {/* Soft upper contour & calm lower rocker shade */}
+        <path d="M22 98H275V105H26C23 105 22 103 22 101V98Z" fill="#F1F5F9" />
+        {/* Streamlined windshield & side cab glass */}
+        <path d="M62 59L87 37H116V60H62V59Z" fill="#0F172A" />
+        <path d="M122 37H156V60H122V37Z" fill="#1E293B" />
+        {/* Emerald racing stripe along side flank */}
+        <path d="M52 77H275V87H42L52 77Z" fill="#10B981" />
+        <rect x="132" y="72" width="143" height="2.2" fill="#34D399" fillOpacity="0.65" />
+        {/* Subtle Emerald medical cross */}
+        <rect x="196" y="45" width="7" height="22" rx="1.8" fill="#10B981" />
+        <rect x="188.5" y="52.5" width="22" height="7" rx="1.8" fill="#10B981" />
+        {/* Clean compact wheel arches & wheels */}
+        <circle cx="72" cy="107" r="19" fill="#E2E8F0" />
+        <circle cx="72" cy="107" r="15.5" fill="#0F172A" />
+        <circle cx="72" cy="107" r="7.5" fill="#E2E8F0" />
+        <circle cx="72" cy="107" r="2.6" fill="#10B981" />
+
+        <circle cx="222" cy="107" r="19" fill="#E2E8F0" />
+        <circle cx="222" cy="107" r="15.5" fill="#0F172A" />
+        <circle cx="222" cy="107" r="7.5" fill="#E2E8F0" />
+        <circle cx="222" cy="107" r="2.6" fill="#10B981" />
+      </svg>
+    );
+  }
+
+  if (tier === 'als') {
+    // Cardiac ALS: Medium-tall extended high-roof sprinter, red diagonal chevron, dual red/blue bar & ECG pulse
+    return (
+      <svg
+        viewBox="0 0 330 156"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        shapeRendering="geometricPrecision"
+        aria-hidden="true"
+        className="h-auto w-full"
+      >
+        <ellipse cx="172" cy="143" rx="142" ry="7.5" fill="#0F172A" fillOpacity="0.12" />
+        {/* Elevated dual-zone Red + Blue roof lightbar */}
+        <rect x="102" y="13" width="64" height="8" rx="3.5" fill="#0F172A" />
+        <rect x="104" y="14" width="24" height="6" rx="2.5" fill="#E11920" />
+        <rect x="129" y="14" width="10" height="6" rx="1.5" fill="#FFFFFF" />
+        <rect x="140" y="14" width="24" height="6" rx="2.5" fill="#38BDF8" />
+        {/* High-roof brow strobe on extended cabin */}
+        <rect x="184" y="21" width="22" height="5" rx="2.5" fill="#E11920" />
+        {/* Extended high-roof ambulance silhouette */}
+        <path
+          d="M20 100C20 90 27 82 38 78L64 71L96 31C106 23 118 20 134 20H324V131H29C23 131 20 127 20 121V100Z"
+          fill="#FFFFFF"
+          stroke="#CBD5E1"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        {/* High-roof upper contour line & recessed side rocker */}
+        <path d="M98 38H324V122H24L22 108H324" fill="none" />
+        <rect x="24" y="119" width="300" height="12" rx="2" fill="#F1F5F9" />
+        {/* Steep high-roof windshield & cab side glass */}
+        <path d="M68 71L98 35H124V72H68V71Z" fill="#0F172A" />
+        <path d="M130 35H168V72H130V35Z" fill="#1E293B" />
+        {/* Bold Signal Red diagonal chevron + horizontal ECG band */}
+        <polygon points="104,119 144,82 178,82 138,119" fill="#E11920" />
+        <polygon points="146,119 186,82 200,82 160,119" fill="#B91C1C" fillOpacity="0.88" />
+        <rect x="170" y="92" width="154" height="18" fill="#E11920" fillOpacity="0.12" />
+        {/* Crisp Signal-Red ECG Heartbeat Pulse Line running horizontally along side stripe */}
+        <path
+          d="M168 101H214L223 86L233 114L243 81L252 107L260 101H324"
+          fill="none"
+          stroke="#E11920"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Bright Signal-Red medical cross badge on high-roof flank */}
+        <rect x="248" y="38" width="9" height="28" rx="2.2" fill="#E11920" />
+        <rect x="238.5" y="47.5" width="28" height="9" rx="2.2" fill="#E11920" />
+        {/* Heavy-duty ambulance wheel arches & wheels */}
+        <circle cx="82" cy="131" r="22" fill="#E2E8F0" />
+        <circle cx="82" cy="131" r="18" fill="#0F172A" />
+        <circle cx="82" cy="131" r="8.5" fill="#CBD5E1" />
+        <circle cx="82" cy="131" r="3" fill="#E11920" />
+
+        <circle cx="256" cy="131" r="22" fill="#E2E8F0" />
+        <circle cx="256" cy="131" r="18" fill="#0F172A" />
+        <circle cx="256" cy="131" r="8.5" fill="#CBD5E1" />
+        <circle cx="256" cy="131" r="3" fill="#E11920" />
+      </svg>
+    );
+  }
+
+  // ICU: Heavyweight modular box truck / rolling hospital with Obsidian & Electric Blue livery, lightbar + rear mast, ICU decal, bay doors & dual rear axle
   return (
     <svg
-      viewBox="0 0 435 262"
+      viewBox="0 0 390 186"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       shapeRendering="geometricPrecision"
       aria-hidden="true"
       className="h-auto w-full"
     >
-      {/* Editorial Ground Contact Shadow under front bumper, chassis, and deep-dish tire */}
-      <ellipse cx="264" cy="244" rx="220" ry="13" fill={ink} fillOpacity="0.14" />
-      <ellipse cx="264" cy="246" rx="64" ry="8" fill={ink} fillOpacity="0.28" />
-      <ellipse cx="106" cy="228" rx="72" ry="6" fill={ink} fillOpacity="0.16" />
+      <ellipse cx="204" cy="172" rx="170" ry="8.5" fill="#0F172A" fillOpacity="0.14" />
+      {/* Tall Rooftop Dual HVAC Pods + Glowing Front Box Lightbar */}
+      <rect x="148" y="13" width="66" height="10" rx="3" fill="#E2E8F0" stroke="#CBD5E1" strokeWidth="1.2" />
+      <rect x="234" y="15" width="46" height="8" rx="2.5" fill="#CBD5E1" />
+      {/* Prominent Glowing Electric-Blue & Red Front Box Lightbar */}
+      <rect x="114" y="12" width="30" height="9" rx="3" fill="#0B0F17" />
+      <rect x="116" y="13.5" width="12" height="6" rx="2" fill="#38BDF8" />
+      <rect x="130" y="13.5" width="12" height="6" rx="2" fill="#E11920" />
+      {/* Rear Beacon Mast + Glowing Electric-Blue Strobe Dome */}
+      <rect x="348" y="4" width="3.5" height="20" rx="1.75" fill="#0B0F17" />
+      <circle cx="349.75" cy="6" r="5" fill="#38BDF8" fillOpacity="0.28" />
+      <circle cx="349.75" cy="6" r="3" fill="#38BDF8" />
 
-      {/* Main Side Body + Rear Module extending cleanly off right edge (x = 540) */}
-      {isIcu ? (
-        <>
-          {/* Towering High-Roof Mobile ICU Box + Rooftop HVAC */}
-          <path
-            d="M276 28C284 18 298 14 316 14H540V220H328V98L276 28Z"
-            fill={bodyShade}
-            stroke={ink}
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-          <rect
-            x="344"
-            y="6"
-            width="92"
-            height="12"
-            rx="4"
-            fill={sillSlate}
-            stroke={ink}
-            strokeWidth="2"
-          />
-          {/* ICU Wide Roof Lightbar + Amber Clearance Lamps */}
-          <path
-            d="M172 34L266 26C274 26 280 30 282 36L164 42C166 37 169 34 172 34Z"
-            fill={signalRed}
-            stroke={ink}
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-          <rect x="206" y="29" width="24" height="6" rx="2.5" fill="#FFFFFF" fillOpacity="0.92" />
-          <rect x="304" y="10" width="52" height="8" rx="3" fill={signalRed} stroke={ink} strokeWidth="1.6" />
-        </>
-      ) : isAls ? (
-        <>
-          {/* Aerodynamic Cardiac ALS Box Module + Dual Flush Brow Strobes */}
-          <path
-            d="M282 34C292 22 308 18 328 18H540V220H324V96L282 34Z"
-            fill={bodyShade}
-            stroke={ink}
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-          {/* Box Brow Red Strobe Pair */}
-          <rect x="308" y="25" width="38" height="8.5" rx="3.5" fill={signalRed} stroke={ink} strokeWidth="1.6" />
-          <rect x="356" y="25" width="24" height="8.5" rx="3.5" fill={crimsonDeep} stroke={ink} strokeWidth="1.6" />
-          {/* Cab Roof Lightbar */}
-          <path
-            d="M168 42L262 36C268 36 273 39 275 45L162 49C163 45 166 42 168 42Z"
-            fill={signalRed}
-            stroke={ink}
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-          <rect x="202" y="38.5" width="22" height="5" rx="2" fill="#FFFFFF" fillOpacity="0.9" />
-        </>
-      ) : (
-        <>
-          {/* Sleek Rounded BLS Van Roof sweeping off right edge */}
-          <path
-            d="M274 39C300 35 340 34 388 34H540V220H324V98L274 39Z"
-            fill={bodyShade}
-            stroke={ink}
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-          {/* Low-Profile Signal-Red BLS Roof Lightbar */}
-          <path
-            d="M170 43L260 36C267 36 272 39 274 45L164 49C165 45 167 43 170 43Z"
-            fill={signalRed}
-            stroke={ink}
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-          <rect x="203" y="39" width="22" height="5" rx="2" fill="#FFFFFF" fillOpacity="0.92" />
-        </>
-      )}
-
-      {/* Cab Shell, Fender, Hood & Front Body (Sculpted Left-Facing Front 3/4) */}
+      {/* Tall Boxy Modular ICU Hospital Body (Box Truck Architecture) */}
+      <rect
+        x="114"
+        y="22"
+        width="272"
+        height="136"
+        rx="6"
+        fill="#FFFFFF"
+        stroke="#CBD5E1"
+        strokeWidth="1.6"
+      />
+      {/* Separate Heavy Commercial Truck Cab */}
       <path
-        d="M158 46L278 39L340 100V222H208L182 220H36C29 212 26 196 28 176L29 144C34 126 60 112 114 104L158 46Z"
-        fill={bodyWhite}
-        stroke={ink}
-        strokeWidth="2.5"
+        d="M20 110C20 96 26 88 38 83L52 78L70 44C74 37 81 34 90 34H116V158H28C23 158 20 154 20 148V110Z"
+        fill="#F8FAFC"
+        stroke="#CBD5E1"
+        strokeWidth="1.6"
         strokeLinejoin="round"
       />
+      {/* Heavy Obsidian Cab Windshield & Side Window */}
+      <path d="M56 78L74 43H98V79H56V78Z" fill="#0B0F17" />
+      <path d="M102 43H114V79H102V43Z" fill="#1E293B" />
+      {/* Heavy-Duty Lower Equipment Bay Lockers & Rocker Cladding */}
+      <rect x="20" y="139" width="366" height="19" rx="2" fill="#E2E8F0" />
+      <rect x="132" y="130" width="76" height="24" rx="2" fill="#CBD5E1" fillOpacity="0.55" stroke="#94A3B8" strokeWidth="1" />
+      <rect x="20" y="151" width="366" height="7" fill="#0B0F17" />
+      {/* Deep Obsidian & Electric Blue Heavy-Duty Livery Stripe */}
+      <rect x="114" y="106" width="224" height="14" fill="#0B0F17" />
+      <rect x="114" y="120" width="224" height="4.5" fill="#38BDF8" />
+      <rect x="20" y="106" width="94" height="9" fill="#0B0F17" />
+      <rect x="20" y="115" width="94" height="3" fill="#38BDF8" />
 
-      {/* Side Door & Lower Rocker Cladding */}
-      <path
-        d="M336 96H540V222H334V160C334 132 324 108 336 96Z"
-        fill={bodyWhite}
-        stroke={ink}
-        strokeWidth="2.4"
-        strokeLinejoin="round"
-      />
-      <rect x="334" y="198" width="206" height="24" fill={sillSlate} />
-      <line x1="334" y1="198" x2="540" y2="198" stroke={ink} strokeWidth="1.8" />
-      <rect x="332" y="216" width="208" height="7" fill={ink} />
+      {/* Prominent Bold "ICU" Side Decal + Medical Accent */}
+      <rect x="140" y="46" width="12" height="34" rx="2.5" fill="#38BDF8" />
+      <rect x="129" y="57" width="34" height="12" rx="2.5" fill="#38BDF8" />
+      <text
+        x="176"
+        y="79"
+        fill="#0B0F17"
+        fontSize="42"
+        fontWeight="900"
+        letterSpacing="2"
+        fontFamily="var(--font-display), system-ui, sans-serif"
+      >
+        ICU
+      </text>
 
-      {/* Door Seam & Recessed Door Handle */}
-      <path d="M352 46V218" stroke={ink} strokeWidth="1.6" strokeOpacity="0.45" />
-      <rect x="332" y="128" width="14" height="5" rx="2.5" fill={inkMid} />
+      {/* Heavy Rear Modular Bay Doors & Latch Bars (Rolling Hospital Signature) */}
+      <rect x="338" y="26" width="46" height="126" fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="1.2" />
+      <line x1="361" y1="28" x2="361" y2="150" stroke="#94A3B8" strokeWidth="1.4" />
+      <rect x="354" y="76" width="3" height="24" rx="1.5" fill="#0B0F17" />
+      <rect x="365" y="76" width="3" height="24" rx="1.5" fill="#0B0F17" />
+      <rect x="342" y="106" width="42" height="14" fill="#0B0F17" />
+      <rect x="342" y="120" width="42" height="4.5" fill="#38BDF8" />
 
-      {/* Cab Side Window (Dark Obsidian Glass) */}
-      <path
-        d="M286 52L338 50L342 97L290 100L286 52Z"
-        fill={ink}
-        stroke={ink}
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <polygon points="292,55 312,54 300,97 291,98" fill="#FFFFFF" fillOpacity="0.1" />
+      {/* Dual Rear Axle (Twin Rear Wheels) + Front Steerable Rig Wheel */}
+      <circle cx="70" cy="158" r="23" fill="#CBD5E1" />
+      <circle cx="70" cy="158" r="19" fill="#0B0F17" />
+      <circle cx="70" cy="158" r="9" fill="#E2E8F0" />
+      <circle cx="70" cy="158" r="3.2" fill="#38BDF8" />
 
-      {/* Hero Slanted Windshield (Deep Obsidian + Crisp Glass Glare + Wipers) */}
-      <path
-        d="M159 50L268 44C274 44 278 48 280 55L254 100L116 105L151 54C153 51 156 50 159 50Z"
-        fill={ink}
-        stroke={ink}
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      {/* Subtle Glass Reflection Bands */}
-      <polygon points="164,53 196,51 162,101 132,102" fill="#FFFFFF" fillOpacity="0.14" />
-      <polygon points="208,50 220,49 186,100 175,101" fill="#FFFFFF" fillOpacity="0.09" />
-      {/* Subtle Red Interior Dash Glow */}
-      <path d="M138 99H208" stroke={signalRed} strokeWidth="2.4" strokeOpacity="0.7" strokeLinecap="round" />
-      {/* Dual Cowl Windshield Wipers */}
-      <path d="M126 104L184 96M188 102L244 93" stroke="#475569" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="242" cy="158" r="23" fill="#CBD5E1" />
+      <circle cx="242" cy="158" r="19" fill="#0B0F17" />
+      <circle cx="242" cy="158" r="9" fill="#E2E8F0" />
+      <circle cx="242" cy="158" r="3.2" fill="#38BDF8" />
 
-      {/* Sculpted Hood Highlight & Sharp Automotive Crease Lines */}
-      <path
-        d="M42 136C56 121 90 112 136 107L238 103L176 138L42 136Z"
-        fill={bodyWhite}
-      />
-      <path d="M56 133L136 108" stroke={ink} strokeWidth="1.5" strokeOpacity="0.35" strokeLinecap="round" />
-      <path d="M150 135L224 106" stroke={ink} strokeWidth="1.7" strokeOpacity="0.4" strokeLinecap="round" />
-
-      {/* Hood Medical Cross Emblem (Tilted Perspective on Hood Nose) */}
-      <g transform="translate(108, 120) skewX(-28) scale(1, 0.56)">
-        <rect x="-4" y="-12" width="8" height="24" rx="2" fill={signalRed} />
-        <rect x="-12" y="-4" width="24" height="8" rx="2" fill={signalRed} />
-      </g>
-
-      {/* Aerodynamic Side Mirror at A-Pillar */}
-      <path
-        d="M270 94L296 87C302 86 306 89 306 95V106C306 111 302 114 296 114L274 111L270 94Z"
-        fill={inkMid}
-        stroke={ink}
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path d="M278 96H298" stroke="#64748B" strokeWidth="1.4" strokeLinecap="round" />
-
-      {/* Iconic E30-Inspired Dark Front Grille & Quad Projector Headlights */}
-      <path
-        d="M28 145C29 138 35 135 44 135L172 138C179 139 183 144 182 152L180 175L27 173L28 145Z"
-        fill={ink}
-      />
-      {/* Left Pair Headlights (Outer Corner) */}
-      <ellipse cx="44" cy="155" rx="10" ry="12" fill={inkMid} stroke="#CBD5E1" strokeWidth="1.6" />
-      <ellipse cx="44" cy="155" rx="6.8" ry="8.4" fill="#FFFFFF" />
-      <ellipse cx="43.5" cy="154" rx="3.4" ry="4.4" fill="#BAE6FD" />
-
-      <ellipse cx="66" cy="156" rx="10" ry="12" fill={inkMid} stroke="#CBD5E1" strokeWidth="1.6" />
-      <ellipse cx="66" cy="156" rx="6.8" ry="8.4" fill="#FFFFFF" />
-      <ellipse cx="65.5" cy="155" rx="3.4" ry="4.4" fill="#BAE6FD" />
-
-      {/* Center Grille Vertical Slats + Red Emergency Grille Strobes */}
-      <g stroke="#475569" strokeWidth="1.8" strokeLinecap="round">
-        <line x1="84" y1="141" x2="84" y2="171" />
-        <line x1="90" y1="141" x2="90" y2="171" />
-        <line x1="96" y1="141" x2="96" y2="171" />
-        <line x1="102" y1="141" x2="102" y2="171" />
-        <line x1="108" y1="141" x2="108" y2="171" />
-      </g>
-      <rect x="85" y="150" width="9" height="4.5" rx="1.5" fill={signalRed} />
-      <rect x="98" y="150" width="9" height="4.5" rx="1.5" fill="#38BDF8" />
-
-      {/* Right Pair Headlights (Inner Pair) */}
-      <ellipse cx="126" cy="157" rx="11" ry="12.5" fill={inkMid} stroke="#CBD5E1" strokeWidth="1.7" />
-      <ellipse cx="126" cy="157" rx="7.6" ry="8.8" fill="#FFFFFF" />
-      <ellipse cx="125" cy="156" rx="3.8" ry="4.6" fill="#BAE6FD" />
-
-      <ellipse cx="151" cy="157" rx="11.5" ry="12.5" fill={inkMid} stroke="#CBD5E1" strokeWidth="1.7" />
-      <ellipse cx="151" cy="157" rx="8" ry="9" fill="#FFFFFF" />
-      <ellipse cx="150" cy="156" rx="4" ry="4.8" fill="#BAE6FD" />
-
-      {/* Amber Wrap-Around Corner Indicator */}
-      <path
-        d="M167 143L179 144V168L167 167V143Z"
-        fill="#F59E0B"
-        fillOpacity="0.92"
-        stroke={ink}
-        strokeWidth="1.4"
-      />
-
-      {/* Sculpted Lower Front Chin Bumper & Air Dam (E30 Poster Stance) */}
-      <path
-        d="M25 174L185 176L194 218H36C29 211 25 194 25 174Z"
-        fill={bodyShade}
-        stroke={ink}
-        strokeWidth="2.4"
-        strokeLinejoin="round"
-      />
-      {/* Crisp Bumper Rub Strip & Lower Cooling Slots */}
-      <path d="M26 180L184 182" stroke={ink} strokeWidth="5.5" strokeLinecap="round" />
-      <rect x="44" y="191" width="16" height="6" rx="2" fill="#F59E0B" stroke={ink} strokeWidth="1.2" />
-      <rect x="74" y="194" width="64" height="12" rx="3" fill={ink} />
-      <g stroke="#475569" strokeWidth="1.4">
-        <line x1="88" y1="195" x2="88" y2="205" />
-        <line x1="106" y1="195" x2="106" y2="205" />
-        <line x1="124" y1="195" x2="124" y2="205" />
-      </g>
-      <rect x="148" y="192" width="22" height="11" rx="2.5" fill={inkMid} stroke={ink} strokeWidth="1.2" />
-      {/* Black Rubber Front Lip Splitter */}
-      <path
-        d="M32 214H196L192 226H40C35 223 33 219 32 214Z"
-        fill={ink}
-      />
-
-      {/* ICU Heavy Front Bullbar Accent */}
-      {isIcu && (
-        <g stroke={inkMid} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M62 152V216M136 153V218" />
-          <path d="M56 178H142M54 196H144" stroke={ink} strokeWidth="3.2" />
-        </g>
-      )}
-
-      {/* Tier-Specific Side Body Livery & Emergency Graphics (x: 344..435) */}
-      {isIcu ? (
-        <>
-          <rect x="348" y="158" width="90" height="11" fill={signalRed} />
-          <rect x="348" y="172" width="90" height="5" fill={ink} />
-          {/* Bold ICU Shield Crest */}
-          <path
-            d="M388 102L414 111V135C414 152 402 164 388 171C374 164 362 152 362 135V111L388 102Z"
-            fill={signalRed}
-            fillOpacity="0.14"
-            stroke={signalRed}
-            strokeWidth="3"
-            strokeLinejoin="round"
-          />
-          <rect x="384" y="121" width="8" height="28" rx="2" fill={signalRed} />
-          <rect x="374" y="131" width="28" height="8" rx="2" fill={signalRed} />
-        </>
-      ) : isAls ? (
-        <>
-          {/* Bold Cardiac ALS ECG Pulse Cutting Into Side Stripe */}
-          <path
-            d="M348 156H372L384 130L398 176L412 142L422 156H438"
-            fill="none"
-            stroke={signalRed}
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <rect x="386" y="88" width="9.5" height="32" rx="2.5" fill={signalRed} />
-          <rect x="374.5" y="99" width="32" height="9.5" rx="2.5" fill={signalRed} />
-        </>
-      ) : (
-        <>
-          {/* Crisp BLS Speed Stripe + Medical Cross */}
-          <rect x="348" y="158" width="90" height="11" fill={signalRed} fillOpacity="0.92" />
-          <rect x="386" y="104" width="10" height="34" rx="2.5" fill={signalRed} />
-          <rect x="374" y="116" width="34" height="10" rx="2.5" fill={signalRed} />
-        </>
-      )}
-
-      {/* Muscular Flared Front Wheel Arch & Deep Wheel Well */}
-      <path
-        d="M196 222C196 154 224 128 266 128C310 128 334 156 334 222H318C318 166 298 143 266 143C234 143 212 166 212 222H196Z"
-        fill={roofPodFill}
-        stroke={ink}
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M210 222C210 165 234 141 266 141C299 141 320 165 320 222H210Z"
-        fill={ink}
-      />
-
-      {/* Hero Deep-Dish Front Tire & Multi-Spoke Rim (Inspired by E30 Poster Wheel) */}
-      <g>
-        <ellipse cx="264" cy="197" rx="45" ry="49" fill={ink} stroke="#334155" strokeWidth="2.2" />
-        <ellipse cx="262" cy="197" rx="35" ry="39" fill="none" stroke="#475569" strokeWidth="1.2" strokeOpacity="0.7" />
-        {/* Signature Crisp White/Silver Deep Dish Lip */}
-        <ellipse cx="260" cy="197" rx="30" ry="33.5" fill={inkMid} stroke="#E2E8F0" strokeWidth="6" />
-        <ellipse cx="259" cy="197" rx="24.5" ry="27.5" fill={ink} />
-        {/* Red Performance Brake Caliper Peek */}
-        <path
-          d="M274 182C279 188 280 202 274 210"
-          stroke={signalRed}
-          strokeWidth="4.5"
-          strokeLinecap="round"
-        />
-        {/* Crisp Multi-Spoke Mesh Geometry */}
-        <g stroke="#94A3B8" strokeWidth="2.1" strokeLinecap="round">
-          <line x1="259" y1="173" x2="259" y2="221" />
-          <line x1="237" y1="197" x2="281" y2="197" />
-          <line x1="243" y1="180" x2="275" y2="214" />
-          <line x1="275" y1="180" x2="243" y2="214" />
-          <line x1="249" y1="175" x2="269" y2="219" />
-          <line x1="269" y1="175" x2="249" y2="219" />
-        </g>
-        {/* Center Cap */}
-        <ellipse cx="259" cy="197" rx="7.5" ry="8.5" fill={sillSlate} stroke={ink} strokeWidth="1.8" />
-        <ellipse cx="259" cy="197" rx="2.8" ry="3.2" fill={signalRed} />
-      </g>
+      <circle cx="294" cy="158" r="23" fill="#CBD5E1" />
+      <circle cx="294" cy="158" r="19" fill="#0B0F17" />
+      <circle cx="294" cy="158" r="9" fill="#E2E8F0" />
+      <circle cx="294" cy="158" r="3.2" fill="#38BDF8" />
     </svg>
   );
 };
@@ -2092,34 +1969,29 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                   }}
                 >
                   <div className="relative overflow-hidden rounded-[26px] bg-white/94 backdrop-blur-xl">
-                    {/* E30-Poster-Inspired Editorial Ground Sweep + Huge Front-3/4 Vehicle Entering From Right (opacity 0.87) */}
+                    {/* Editorial Poster Vehicle Backdrop (distinct BLS / Cardiac ALS / ICU silhouettes at opacity 0.87) */}
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
                     >
                       <div
-                        className="absolute inset-x-0 bottom-[102px] sm:bottom-[104px] h-[220px]"
-                        style={{
-                          background:
-                            'radial-gradient(85% 95% at 78% 92%, rgba(15,23,42,0.08) 0%, rgba(15,23,42,0.025) 54%, transparent 100%)',
-                        }}
-                      />
-                      <div
                         key={`${incomingRequest.id}-${incomingRequest.tier}`}
-                        style={{ opacity: 0.87 }}
-                        className="resq-poster-vehicle-enter absolute bottom-[106px] sm:bottom-[108px] -right-[4%] sm:-right-[2%] w-[88%] sm:w-[66%] max-w-[445px] select-none"
+                        style={{ right: '-8%', bottom: '66px', opacity: 0.87 }}
+                        className={`resq-poster-vehicle-enter pointer-events-none absolute z-0 select-none ${
+                          POSTER_VEHICLE_WIDTH_CLASS[incomingRequest.tier]
+                        }`}
                       >
                         <PosterVehicleArtwork tier={incomingRequest.tier} />
                       </div>
                     </div>
 
-                    {/* Soft top-left editorial legibility feather (keeps lower-right vehicle 100% rich & uncovered) */}
+                    {/* Soft-white left-side fade gradient keeping all text razor-sharp without muting vehicle colors */}
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 z-[1]"
                       style={{
                         background:
-                          'radial-gradient(78% 72% at 14% 28%, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0.52) 48%, transparent 82%)',
+                          'linear-gradient(90deg, #FFFFFF 36%, rgba(255,255,255,0.68) 60%, transparent 100%)',
                       }}
                     />
 
@@ -2151,31 +2023,34 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       />
                     </div>
 
-                    <div className="relative z-10 p-3.5 sm:p-5">
-                      {/* Card Header Depth: Tier + Priority + Monospace Dispatch ID + Live 15s->0s Counter */}
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="relative z-10 p-4 sm:p-5">
+                      {/* Header (1 crisp line): Tier badge + subtle urgency dot on left, interpolated countdown pill on right */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold ${
+                            className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold ${
                               TIER_BADGE_META[incomingRequest.tier].badgeClass
                             }`}
                           >
                             {TIER_BADGE_META[incomingRequest.tier].short}
                           </span>
                           <span
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-extrabold tracking-[0.06em] uppercase ${
-                              PRIORITY_BADGE_CLASS[incomingCardMeta.priority]
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.07em] uppercase ${
+                              URGENCY_DOT_CLASS[incomingCardMeta.priority].text
                             }`}
                           >
-                            {incomingCardMeta.priority}
-                          </span>
-                          <span className="font-mono text-[11.5px] font-semibold text-[#64748B]">
-                            {incomingCardMeta.code}
+                            <span
+                              aria-hidden="true"
+                              className={`h-2 w-2 rounded-full ${
+                                URGENCY_DOT_CLASS[incomingCardMeta.priority].dot
+                              }`}
+                            />
+                            <span>{incomingCardMeta.priority}</span>
                           </span>
                         </div>
 
                         <div
-                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums"
                           style={{
                             backgroundColor: countdownTheme.pillBg,
                             border: `1px solid ${countdownTheme.pillBorder}`,
@@ -2189,9 +2064,9 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         </div>
                       </div>
 
-                      {/* Recessed Softly-Tinted Metric Tiles: DISTANCE · ETA · FARE */}
-                      <div className="mt-2.5 grid grid-cols-3 gap-2">
-                        <div className="rounded-2xl border border-slate-200/80 bg-slate-100/80 px-2.5 py-1.5 text-center shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] backdrop-blur-[2px]">
+                      {/* Metrics Row: Clean 3-column DISTANCE · ETA · FARE tiles */}
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        <div className="rounded-2xl border border-slate-200/80 bg-slate-100/80 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] backdrop-blur-[2px]">
                           <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
                             Distance
                           </p>
@@ -2200,7 +2075,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl border border-red-200/70 bg-red-50/82 px-2.5 py-1.5 text-center shadow-[inset_0_1px_2px_rgba(225,25,32,0.06)] backdrop-blur-[2px]">
+                        <div className="rounded-2xl border border-red-200/70 bg-red-50/82 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(225,25,32,0.06)] backdrop-blur-[2px]">
                           <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#991B1B]">
                             ETA
                           </p>
@@ -2209,7 +2084,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/82 px-2.5 py-1.5 text-center shadow-[inset_0_1px_2px_rgba(5,150,105,0.06)] backdrop-blur-[2px]">
+                        <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/82 px-2.5 py-2 text-center shadow-[inset_0_1px_2px_rgba(5,150,105,0.06)] backdrop-blur-[2px]">
                           <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#065F46]">
                             Fare
                           </p>
@@ -2219,97 +2094,71 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         </div>
                       </div>
 
-                      {/* Editorial Left Column on Desktop + Clean Vehicle Showcase Space on Mobile */}
-                      <div className="pb-[128px] sm:max-w-[49%] sm:pb-5">
-                        {/* Pickup Location & Drop-off Hospital with HomeScreen-unified route markers */}
-                        <div className="mt-2.5 flex items-stretch gap-3">
-                          <div className="flex flex-col items-center py-1" aria-hidden="true">
-                            <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-[#E11920] ring-4 ring-red-500/15" />
-                            <span className="my-1 w-px flex-1 border-l-2 border-dashed border-[#CBD5E1]" />
-                            <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-[#059669] ring-4 ring-emerald-500/15" />
-                          </div>
-
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <div>
-                              <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
-                                Pickup Location
-                              </p>
-                              <h2 className="mt-0.5 text-[16px] sm:text-[17.5px] font-bold leading-snug text-[#0F172A]">
-                                {incomingRequest.pickupLabel}
-                              </h2>
-                            </div>
-
-                            <div>
-                              <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
-                                Drop-off Hospital
-                              </p>
-                              <p className="mt-0.5 text-[13.5px] font-semibold text-[#1E293B]">
-                                {incomingRequest.hospitalName}
-                              </p>
-
-                              {/* 2 Ultra-Compact Scene / Prep Chips matching HomeScreen icon pairing */}
-                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                {incomingCardMeta.sceneTags.map((tag, tagIdx) => (
-                                  <span
-                                    key={tag}
-                                    className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#334155] backdrop-blur-[2px]"
-                                  >
-                                    {tagIdx === 0 ? (
-                                      <HeartPulse className="h-3 w-3 shrink-0 text-[#E11920]" aria-hidden="true" />
-                                    ) : (
-                                      <ShieldCheck className="h-3 w-3 shrink-0 text-[#047857]" aria-hidden="true" />
-                                    )}
-                                    <span>{tag}</span>
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
+                      {/* Route Block: Pickup address + Drop-off hospital with minimal dot connector */}
+                      <div className="mt-3 flex items-stretch gap-3">
+                        <div className="flex flex-col items-center py-1" aria-hidden="true">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-[#E11920] ring-4 ring-red-500/15" />
+                          <span className="my-1 w-px flex-1 border-l-2 border-dashed border-[#CBD5E1]" />
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-[#059669] ring-4 ring-emerald-500/15" />
                         </div>
 
-                        {/* Patient Row + Crisp Emerald-Gradient Circular Call Button */}
-                        <div className="mt-2.5 flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/85 bg-white/80 px-3 py-2 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-[4px]">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
-                              <UserIcon className="h-4 w-4" aria-hidden="true" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate text-[14.5px] font-bold text-[#0F172A]">
-                                {incomingRequest.patientName}
-                              </p>
-                              <div className="mt-0.5 flex items-center gap-1.5">
-                                {incomingRequest.bloodGroup &&
-                                incomingRequest.bloodGroup !== 'Unknown' ? (
-                                  <span className="inline-flex items-center rounded-full border border-red-200/85 bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-[#B91C1C]">
-                                    Blood {incomingRequest.bloodGroup}
-                                  </span>
-                                ) : (
-                                  <span className="text-[12px] font-medium text-[#475569]">
-                                    Patient ready for pickup
-                                  </span>
-                                )}
-                              </div>
-                            </div>
+                        <div className="min-w-0 flex-1 space-y-2 pr-4 sm:max-w-[58%]">
+                          <div>
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                              Pickup Location
+                            </p>
+                            <h2 className="mt-0.5 text-[16px] sm:text-[17.5px] font-bold leading-snug text-[#0F172A]">
+                              {incomingRequest.pickupLabel}
+                            </h2>
                           </div>
 
-                          <a
-                            href={sanitizeTelHref(incomingRequest.patientPhone)}
-                            aria-label={`Call ${incomingRequest.patientName}`}
-                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
-                            style={{
-                              background:
-                                'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
-                              boxShadow:
-                                'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
-                            }}
-                          >
-                            <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                          </a>
+                          <div>
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                              Drop-off Hospital
+                            </p>
+                            <p className="mt-0.5 text-[13.5px] font-semibold text-[#1E293B]">
+                              {incomingRequest.hospitalName}
+                            </p>
+                          </div>
                         </div>
                       </div>
 
+                      {/* Patient Row: Patient name + inline blood tag on left, circular emerald Call button on right */}
+                      <div className="mt-3 flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white/75 px-3.5 py-2.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-[4px]">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#0F172A] shadow-xs">
+                            <UserIcon className="h-4 w-4" aria-hidden="true" />
+                          </div>
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <p className="truncate text-[14.5px] font-bold text-[#0F172A]">
+                              {incomingRequest.patientName}
+                            </p>
+                            {incomingRequest.bloodGroup &&
+                            incomingRequest.bloodGroup !== 'Unknown' && (
+                              <span className="inline-flex shrink-0 items-center rounded-full border border-red-200/85 bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-[#B91C1C]">
+                                {incomingRequest.bloodGroup}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <a
+                          href={sanitizeTelHref(incomingRequest.patientPhone)}
+                          aria-label={`Call ${incomingRequest.patientName}`}
+                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 hover:brightness-105 active:scale-[0.95]"
+                          style={{
+                            background:
+                              'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
+                            boxShadow:
+                              'inset 0 1px 0 rgba(255,255,255,0.34), 0 8px 18px -4px rgba(5,150,105,0.48)',
+                          }}
+                        >
+                          <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                        </a>
+                      </div>
+
                       {/* Tactile Primary Accept + Frosted Skip Pill Underneath */}
-                      <div className="mt-2.5 flex flex-col gap-1.5">
+                      <div className="mt-3 flex flex-col gap-1.5">
                         <button
                           type="button"
                           disabled={Boolean(pendingAcceptDispatch)}
