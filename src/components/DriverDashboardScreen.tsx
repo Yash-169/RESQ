@@ -838,7 +838,7 @@ const CITY_LIVE_TRANSPORT_DOTS: readonly LiveTransportDotSpec[] = [
 const LiveCityMapBackdrop: React.FC = () => (
   <div
     aria-hidden="true"
-    className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[#F8FAFC]"
+    className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[#E4EBF3]"
   >
     {/* Static Architectural City Grid, River Bend & Arterial Roads */}
     <svg
@@ -851,20 +851,20 @@ const LiveCityMapBackdrop: React.FC = () => (
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path
           d={CITY_RIVER_MAIN_PATH}
-          stroke="#CBD5E1"
-          strokeOpacity="0.55"
+          stroke="#C2CEDE"
+          strokeOpacity="0.62"
           strokeWidth="44"
         />
         <path
           d={CITY_RIVER_BRANCH_PATH}
-          stroke="#CBD5E1"
-          strokeOpacity="0.48"
+          stroke="#C2CEDE"
+          strokeOpacity="0.54"
           strokeWidth="22"
         />
         <path
           d={CITY_RIVER_MAIN_PATH}
-          stroke="#94A3B8"
-          strokeOpacity="0.26"
+          stroke="#8FA0B5"
+          strokeOpacity="0.32"
           strokeWidth="1.2"
         />
       </g>
@@ -872,9 +872,9 @@ const LiveCityMapBackdrop: React.FC = () => (
       {/* Fine Intersecting Neighborhood Street Grid */}
       <g
         fill="none"
-        stroke="#94A3B8"
-        strokeOpacity="0.45"
-        strokeWidth="0.9"
+        stroke="#8596AB"
+        strokeOpacity="0.48"
+        strokeWidth="0.95"
         strokeLinecap="round"
       >
         {ARCHITECTURAL_STREET_PATHS.map((d, idx) => (
@@ -883,7 +883,7 @@ const LiveCityMapBackdrop: React.FC = () => (
       </g>
 
       {/* Sweeping Curved Arterial Highways & Ring-Roads */}
-      <g fill="none" stroke="#64748B" strokeOpacity="0.65" strokeWidth="1.8" strokeLinecap="round">
+      <g fill="none" stroke="#526277" strokeOpacity="0.68" strokeWidth="1.9" strokeLinecap="round">
         <path d={CITY_ARTERIAL_ROADS.riverParkwayForward} />
         <path d={CITY_ARTERIAL_ROADS.crossExpresswayForward} />
         <path d={CITY_ARTERIAL_ROADS.westRingForward} />
@@ -891,19 +891,19 @@ const LiveCityMapBackdrop: React.FC = () => (
       </g>
 
       {/* Subtle Arterial Roundabout / Interchange Nodes */}
-      <g fill="#F8FAFC" fillOpacity="0.85" stroke="#64748B" strokeOpacity="0.58" strokeWidth="1.3">
+      <g fill="#E4EBF3" fillOpacity="0.88" stroke="#526277" strokeOpacity="0.62" strokeWidth="1.3">
         <circle cx="577" cy="398" r="5" />
         <circle cx="535" cy="535" r="4.5" />
         <circle cx="676" cy="422" r="4.5" />
       </g>
     </svg>
 
-    {/* Ultra-Light Soft-White Legibility Veil */}
+    {/* Subtle Cool-Slate Legibility Veil */}
     <div
       className="absolute inset-0"
       style={{
         background:
-          'radial-gradient(ellipse 80% 72% at 50% 48%, rgba(248, 250, 252, 0.25) 0%, rgba(248, 250, 252, 0.16) 60%, rgba(248, 250, 252, 0.06) 100%)',
+          'radial-gradient(ellipse 80% 72% at 50% 48%, rgba(228, 235, 243, 0.22) 0%, rgba(228, 235, 243, 0.14) 60%, rgba(228, 235, 243, 0.04) 100%)',
       }}
     />
 
@@ -1437,7 +1437,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   );
 
   return (
-    <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
+    <div className="resq-fade-in relative flex h-full w-full flex-col overflow-hidden bg-[#E4EBF3] text-[#0F172A]">
       <style>{DRIVER_COCKPIT_STYLES}</style>
 
       {/* Subtle Living Architectural City-Map & Roaming Transport Network Backdrop */}
@@ -1451,23 +1451,33 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         }}
         className="no-scrollbar relative z-10 flex flex-1 min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain"
       >
-        {/* Sleek Frosted Glass Top Bar */}
+        {/* Sleek High-Blur Frosted Glass Top Bar */}
         <header
           style={{
             backgroundColor: isHeaderScrolled
-              ? 'rgba(221, 228, 238, 0.62)'
-              : 'rgba(221, 228, 238, 0.36)',
-            backdropFilter: 'blur(14px) saturate(150%)',
-            WebkitBackdropFilter: 'blur(14px) saturate(150%)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.6)',
+              ? 'rgba(255, 255, 255, 0.54)'
+              : 'rgba(255, 255, 255, 0.42)',
+            backdropFilter: 'blur(26px) saturate(195%)',
+            WebkitBackdropFilter: 'blur(26px) saturate(195%)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.78)',
             boxShadow: isHeaderScrolled
-              ? '0 1px 0 rgba(15, 23, 42, 0.06), 0 10px 26px -12px rgba(15, 23, 42, 0.16)'
-              : '0 4px 16px -12px rgba(15, 23, 42, 0.1)',
+              ? 'inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 14px 32px -12px rgba(15, 23, 42, 0.18)'
+              : 'inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 8px 24px -12px rgba(15, 23, 42, 0.14)',
           }}
           className="sticky top-0 z-30 w-full shrink-0 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 lg:pt-[max(0.9rem,env(safe-area-inset-top))] transition-[background-color,box-shadow] duration-200"
         >
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2.5 px-4 sm:px-6">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="flex items-center gap-2.5 min-w-0 rounded-2xl px-2.5 py-1"
+              style={{
+                background: 'rgba(255, 255, 255, 0.48)',
+                backdropFilter: 'blur(20px) saturate(185%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(185%)',
+                border: '1px solid rgba(255, 255, 255, 0.82)',
+                boxShadow:
+                  'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px -6px rgba(15, 23, 42, 0.14)',
+              }}
+            >
               <BrandHeader variant="light" size="prominent" />
               <span
                 className="inline-flex items-center rounded-full border border-white/40 bg-[#0F172A]/85 px-2.5 py-0.5 text-[11px] font-bold tracking-[0.06em] tabular-nums text-white backdrop-blur-sm whitespace-nowrap"
@@ -1482,11 +1492,14 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
             {/* Smoked-Mist Eclipse Online / Offline Toggle */}
             <div
-              className="inline-flex shrink-0 items-center rounded-full p-[3px] backdrop-blur-md"
+              className="inline-flex shrink-0 items-center rounded-full p-[3px]"
               style={{
-                backgroundColor: 'rgba(15, 23, 42, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.72)',
-                boxShadow: 'inset 0 1px 2px rgba(15, 23, 42, 0.08)',
+                backgroundColor: 'rgba(255, 255, 255, 0.36)',
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                border: '1px solid rgba(255, 255, 255, 0.82)',
+                boxShadow:
+                  'inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 16px -6px rgba(15, 23, 42, 0.12)',
               }}
             >
               <button
@@ -1970,12 +1983,12 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         : ''
                   }`}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.39)',
-                    backdropFilter: 'blur(18px) saturate(150%)',
-                    WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-                    border: '1px solid rgba(255, 255, 255, 0.68)',
+                    background: 'rgba(255, 255, 255, 0.49)',
+                    backdropFilter: 'blur(23px) saturate(185%)',
+                    WebkitBackdropFilter: 'blur(23px) saturate(185%)',
+                    border: '1px solid rgba(255, 255, 255, 0.82)',
                     boxShadow:
-                      '0 18px 40px -14px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+                      '0 22px 48px -14px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.42)',
                   }}
                 >
                   {/* Subtle urgency ambient glow on top edge (emerald -> amber -> signal red) */}
@@ -2369,21 +2382,29 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
           )}
         </div>
 
-        {/* Frosted Glassmorphism 2-Tab Bottom Dock */}
+        {/* High-Blur Frosted Glassmorphism 2-Tab Bottom Dock */}
         <div
           style={{
-            backgroundColor: 'rgba(221, 228, 238, 0.68)',
-            backdropFilter: 'blur(16px) saturate(160%)',
-            WebkitBackdropFilter: 'blur(16px) saturate(160%)',
-            borderTop: '1px solid rgba(255, 255, 255, 0.72)',
+            backgroundColor: 'rgba(255, 255, 255, 0.40)',
+            backdropFilter: 'blur(28px) saturate(200%)',
+            WebkitBackdropFilter: 'blur(28px) saturate(200%)',
+            borderTop: '1px solid rgba(255, 255, 255, 0.82)',
             boxShadow:
-              'inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 -10px 30px -12px rgba(15, 23, 42, 0.16)',
+              'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 -14px 36px -12px rgba(15, 23, 42, 0.18)',
           }}
           className="sticky bottom-0 z-30 mt-auto shrink-0 rounded-t-[26px] px-4 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]"
         >
           <nav
             aria-label="Driver navigation"
-            className="mx-auto grid max-w-md grid-cols-2 gap-2 rounded-[20px] border border-white/65 bg-white/40 p-1.5 backdrop-blur-md shadow-[inset_0_1px_1px_rgba(255,255,255,0.65)]"
+            style={{
+              background: 'rgba(255, 255, 255, 0.46)',
+              backdropFilter: 'blur(22px) saturate(185%)',
+              WebkitBackdropFilter: 'blur(22px) saturate(185%)',
+              border: '1px solid rgba(255, 255, 255, 0.84)',
+              boxShadow:
+                'inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 6px 18px -6px rgba(15, 23, 42, 0.12)',
+            }}
+            className="mx-auto grid max-w-md grid-cols-2 gap-2 rounded-[20px] p-1.5"
           >
             <button
               type="button"
