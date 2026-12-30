@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -64,28 +64,6 @@ interface DispatchBottomSheetProps {
   onToggleCollapse: (next?: boolean) => void;
 }
 
-const DRAG_THRESHOLD_PX = 40;
-const DRAG_SLOP_PX = 6;
-
-function hasScrolledAncestor(
-  target: EventTarget | null,
-  boundary: HTMLElement | null
-): boolean {
-  let node = target instanceof HTMLElement ? target : null;
-  while (node && node !== boundary) {
-    const style = window.getComputedStyle(node);
-    const overflowY = style.overflowY;
-    const isScrollable =
-      (overflowY === 'auto' || overflowY === 'scroll') &&
-      node.scrollHeight > node.clientHeight + 1;
-    if (isScrollable && node.scrollTop > 1) {
-      return true;
-    }
-    node = node.parentElement;
-  }
-  return false;
-}
-
 export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
   pickupLabel,
   pickupWarning,
@@ -120,34 +98,6 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
   onToggleCollapse,
 }) => {
   const [hospitalListOpen, setHospitalListOpen] = useState(false);
-  const [dragOffsetY, setDragOffsetY] = useState(0);
-  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
-  const sheetRef = useRef<HTMLElement | null>(null);
-  const handleDragRef = useRef<{
-    active: boolean;
-    pointerId: number | null;
-    startY: number;
-    dy: number;
-    moved: boolean;
-  }>({
-    active: false,
-    pointerId: null,
-    startY: 0,
-    dy: 0,
-    moved: false,
-  });
-  const bodyTouchRef = useRef<{
-    eligible: boolean;
-    dragging: boolean;
-    startY: number;
-    dy: number;
-  }>({
-    eligible: false,
-    dragging: false,
-    startY: 0,
-    dy: 0,
-  });
-  const suppressClickUntilRef = useRef(0);
 
   const activeTierObj =
     AMBULANCE_TIERS.find((t) => t.id === selectedTier) ?? AMBULANCE_TIERS[1];
@@ -199,239 +149,25 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
     isEnRouteOrAssigned ||
     dispatchStage === 'arrived';
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    handleDragRef.current = {
-      active: true,
-      pointerId: e.pointerId,
-      startY: e.clientY,
-      dy: 0,
-      moved: false,
-    };
-    setIsDraggingSheet(true);
-    setDragOffsetY(0);
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore pointer capture errors on synthetic events
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const state = handleDragRef.current;
-    if (!state.active || state.pointerId !== e.pointerId) return;
-
-    const dy = e.clientY - state.startY;
-    state.dy = dy;
-    if (Math.abs(dy) > DRAG_SLOP_PX) {
-      state.moved = true;
-    }
-
-    if (!collapsed) {
-      const clamped = dy >= 0 ? Math.min(dy, 260) : Math.max(-14, dy * 0.16);
-      setDragOffsetY(clamped);
-    } else {
-      const clamped = dy <= 0 ? Math.max(dy, -110) : Math.min(12, dy * 0.16);
-      setDragOffsetY(clamped);
-    }
-  };
-
-  const finishHandlePointer = (
-    e: React.PointerEvent<HTMLDivElement>,
-    committed: boolean
-  ) => {
-    const state = handleDragRef.current;
-    if (!state.active || state.pointerId !== e.pointerId) return;
-
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      // Ignore if pointer capture already ended
-    }
-
-    const { dy, moved } = state;
-    handleDragRef.current = {
-      active: false,
-      pointerId: null,
-      startY: 0,
-      dy: 0,
-      moved: false,
-    };
-
-    if (moved) {
-      suppressClickUntilRef.current = Date.now() + 350;
-      if (committed) {
-        if (!collapsed && dy >= DRAG_THRESHOLD_PX) {
-          onToggleCollapse(true);
-        } else if (collapsed && dy <= -DRAG_THRESHOLD_PX) {
-          onToggleCollapse(false);
-        }
-      }
-    }
-
-    setIsDraggingSheet(false);
-    setDragOffsetY(0);
-  };
-
-  const handleBarClick = () => {
-    if (Date.now() < suppressClickUntilRef.current) return;
-    onToggleCollapse(!collapsed);
-  };
-
-  const handleBodyTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length !== 1) return;
-    const blockedByScroll = !collapsed && hasScrolledAncestor(e.target, sheetRef.current);
-    bodyTouchRef.current = {
-      eligible: !blockedByScroll,
-      dragging: false,
-      startY: e.touches[0].clientY,
-      dy: 0,
-    };
-  };
-
-  const handleBodyTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    const state = bodyTouchRef.current;
-    if (!state.eligible || e.touches.length !== 1) return;
-
-    const dy = e.touches[0].clientY - state.startY;
-    if (!state.dragging) {
-      if (!collapsed) {
-        if (dy < -4) {
-          state.eligible = false;
-          return;
-        }
-        if (dy > 10) {
-          if (hasScrolledAncestor(e.target, sheetRef.current)) {
-            state.eligible = false;
-            return;
-          }
-          state.dragging = true;
-          setIsDraggingSheet(true);
-        } else {
-          return;
-        }
-      } else {
-        if (dy > 4) {
-          state.eligible = false;
-          return;
-        }
-        if (dy < -10) {
-          state.dragging = true;
-          setIsDraggingSheet(true);
-        } else {
-          return;
-        }
-      }
-    }
-
-    state.dy = dy;
-    if (!collapsed) {
-      setDragOffsetY(Math.max(0, Math.min(dy, 260)));
-    } else {
-      setDragOffsetY(Math.min(0, Math.max(dy, -110)));
-    }
-  };
-
-  const finishBodyTouch = (committed: boolean) => {
-    const state = bodyTouchRef.current;
-    if (!state.dragging) {
-      bodyTouchRef.current.eligible = false;
-      return;
-    }
-
-    suppressClickUntilRef.current = Date.now() + 350;
-    const dy = state.dy;
-    bodyTouchRef.current = {
-      eligible: false,
-      dragging: false,
-      startY: 0,
-      dy: 0,
-    };
-
-    if (committed) {
-      if (!collapsed && dy >= DRAG_THRESHOLD_PX) {
-        onToggleCollapse(true);
-      } else if (collapsed && dy <= -DRAG_THRESHOLD_PX) {
-        onToggleCollapse(false);
-      }
-    }
-
-    setIsDraggingSheet(false);
-    setDragOffsetY(0);
-  };
-
-  const handleSectionClickCapture = (e: React.MouseEvent<HTMLElement>) => {
-    if (Date.now() < suppressClickUntilRef.current) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  };
-
   return (
     <section
-      ref={sheetRef}
       aria-label={
         isActiveEmergency ? 'Live Dispatch Status' : 'Request RESQ Ambulance'
       }
-      onClickCapture={handleSectionClickCapture}
-      style={{
-        transform: `translate3d(0, ${dragOffsetY}px, 0)`,
-        transition: isDraggingSheet
-          ? 'none'
-          : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
-        willChange: 'transform',
-      }}
       className="flex w-full flex-col max-h-[85dvh] lg:max-h-[calc(100dvh-100px)] overflow-hidden rounded-t-[24px] lg:rounded-2xl border-t border-slate-200/80 lg:border lg:border-slate-200/80 bg-white text-[#0F172A] shadow-[0_-10px_30px_rgba(15,23,42,0.22)] px-3 sm:px-5 pt-1 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:px-5 lg:pt-2.5 lg:pb-4"
     >
-      <style>{`
-        @keyframes resqDrawerExpand {
-          from { opacity: 0.92; transform: translate3d(0, 22px, 0); }
-          to { opacity: 1; transform: translate3d(0, 0, 0); }
-        }
-        @keyframes resqDrawerCollapse {
-          from { opacity: 0.92; transform: translate3d(0, -10px, 0); }
-          to { opacity: 1; transform: translate3d(0, 0, 0); }
-        }
-        .resq-drawer-expand {
-          animation: resqDrawerExpand 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        .resq-drawer-collapse {
-          animation: resqDrawerCollapse 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .resq-drawer-expand,
-          .resq-drawer-collapse {
-            animation: none !important;
-          }
-        }
-      `}</style>
-
-      {/* Interactive Drag & Tap Sheet Handle */}
-      <div
-        role="button"
-        tabIndex={0}
+      {/* Sheet Grab Handle */}
+      <button
+        type="button"
+        onClick={() => onToggleCollapse()}
         aria-expanded={!collapsed}
         aria-label={
           collapsed ? 'Show dispatch options' : 'Slide down for full map'
         }
-        onClick={handleBarClick}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onToggleCollapse(!collapsed);
-          }
-        }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={(e) => finishHandlePointer(e, true)}
-        onPointerCancel={(e) => finishHandlePointer(e, false)}
-        onLostPointerCapture={(e) => finishHandlePointer(e, false)}
-        className="-mx-3 px-3 sm:-mx-5 sm:px-5 flex min-h-[44px] shrink-0 flex-col items-center justify-center py-2 touch-none cursor-grab active:cursor-grabbing select-none rounded-t-[20px]"
+        className="mx-auto flex min-h-[44px] w-full shrink-0 flex-col items-center justify-center py-2 cursor-pointer"
       >
-        <div className="pointer-events-none h-1 w-10 rounded-full bg-[#CBD5E1]" />
-        <span className="pointer-events-none mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#334155] transition-colors">
+        <div className="h-1 w-10 rounded-full bg-[#CBD5E1]" />
+        <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#334155] transition-colors">
           {collapsed ? (
             <>
               <ChevronUp className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
@@ -444,23 +180,14 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
             </>
           )}
         </span>
-      </div>
+      </button>
 
       {collapsed ? (
         /* Collapsed Mini Summary Bar */
-        <div
-          onTouchStart={handleBodyTouchStart}
-          onTouchMove={handleBodyTouchMove}
-          onTouchEnd={() => finishBodyTouch(true)}
-          onTouchCancel={() => finishBodyTouch(false)}
-          className="resq-drawer-collapse shrink-0 flex items-center justify-between gap-3 pt-1 pb-1"
-        >
+        <div className="shrink-0 flex items-center justify-between gap-3 pt-1 pb-1">
           <button
             type="button"
-            onClick={() => {
-              if (Date.now() < suppressClickUntilRef.current) return;
-              onToggleCollapse(false);
-            }}
+            onClick={() => onToggleCollapse()}
             className="min-w-0 min-h-[44px] flex-1 text-left cursor-pointer"
           >
             {isEnRouteOrAssigned ? (
@@ -526,13 +253,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
         </div>
       ) : (
         /* Expanded Sheet Layout: Scrollable Middle + Pinned Footer */
-        <div
-          onTouchStart={handleBodyTouchStart}
-          onTouchMove={handleBodyTouchMove}
-          onTouchEnd={() => finishBodyTouch(true)}
-          onTouchCancel={() => finishBodyTouch(false)}
-          className="resq-drawer-expand flex min-h-0 flex-1 flex-col overflow-hidden"
-        >
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {dispatchError && (
             <div
               role="alert"
