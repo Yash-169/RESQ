@@ -113,7 +113,7 @@ export const PickupSearchOverlay: React.FC<PickupSearchOverlayProps> = ({
       aria-modal="true"
       aria-label="Set pickup location"
     >
-      <div className="resq-sheet-up uber-sheet flex h-full w-full flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:h-auto sm:max-h-[80vh] sm:max-w-md sm:rounded-2xl sm:border sm:p-5">
+      <div className="resq-sheet-up uber-sheet flex h-full w-full flex-col px-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:h-auto sm:max-h-[80vh] sm:max-w-md sm:rounded-2xl sm:border sm:p-5">
         <div className="flex items-center gap-3 pb-4">
           <button
             type="button"

@@ -863,7 +863,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Top Navigation Bar (Sub-screen header stays pinned above <main>) */}
       {activeView !== 'home' && (
-        <header className="relative z-20 mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between gap-2.5 px-4 pt-[calc(0.85rem+env(safe-area-inset-top))] pb-3 sm:px-6 lg:pt-[calc(1.25rem+env(safe-area-inset-top))]">
+        <header className="relative z-20 mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between gap-2.5 px-3 pt-[calc(0.85rem+env(safe-area-inset-top))] pb-3 sm:px-6 lg:pt-[calc(1.25rem+env(safe-area-inset-top))]">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -899,7 +899,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         className={`no-scrollbar relative z-10 flex flex-1 min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain ${
           activeView === 'home'
             ? 'pb-0'
-            : 'px-4 sm:px-6 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:py-4'
+            : 'px-2.5 sm:px-6 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:py-4'
         }`}
       >
         {activeView === 'home' && (
@@ -935,7 +935,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 />
               )}
 
-              <div className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
+              <div className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-3 sm:px-6">
                 <div className="flex min-h-[44px] min-w-0 shrink-0 items-center whitespace-nowrap">
                   <BrandHeader variant="light" size="prominent" />
                 </div>
@@ -1057,7 +1057,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </header>
 
-            <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-3 px-4 pt-1 pb-2 sm:px-6 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8 lg:py-3">
+            <div className="mx-auto flex w-full max-w-none flex-1 flex-col justify-between gap-3 px-2.5 pt-1 pb-2 sm:max-w-[540px] sm:px-6 lg:my-auto lg:flex-none lg:max-w-5xl lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-8 lg:py-3">
             <div className="space-y-2.5">
               {/* Compact Hero Readout (preserved active-dispatch copy OR live split arrival readout) */}
               {activeDispatch ? (
@@ -2454,7 +2454,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 boxShadow:
                   '0 -8px 28px -8px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72)',
               }}
-              className="sticky bottom-0 z-30 w-full shrink-0 rounded-t-[26px] px-4 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))]"
+              className="sticky bottom-0 z-30 w-full shrink-0 rounded-t-[26px] px-3 sm:px-6 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))]"
             >
               <div
                 aria-hidden="true"
@@ -2573,7 +2573,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Dedicated Medical ID Screen */}
         {activeView === 'medical-id' && (
           <div className="resq-fade-up mx-auto w-full max-w-xl space-y-4 py-2">
-            <div className="rounded-2xl border border-slate-300/75 bg-white/85 backdrop-blur-md p-5 sm:p-6 space-y-4 shadow-[0_4px_16px_rgba(15,23,42,0.05)]">
+            <div className="rounded-2xl border border-slate-300/75 bg-white/85 backdrop-blur-md p-4 sm:p-6 space-y-4 shadow-[0_4px_16px_rgba(15,23,42,0.05)]">
               <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
                   <HeartPulse className="h-4 w-4 text-[#E11920]" aria-hidden="true" />
@@ -2806,7 +2806,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           aria-modal="true"
           aria-label="Dispatch Record Details"
         >
-          <div className="resq-sheet-up no-scrollbar relative max-h-[90dvh] w-full overflow-y-auto sm:max-w-md rounded-t-[24px] sm:rounded-2xl border-t sm:border border-[#E2E8F0] bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-4 shadow-[0_20px_50px_rgba(15,23,42,0.18)]">
+          <div className="resq-sheet-up no-scrollbar relative max-h-[90dvh] w-full overflow-y-auto sm:max-w-md rounded-t-[24px] sm:rounded-2xl border-t sm:border border-[#E2E8F0] bg-white p-4 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-4 shadow-[0_20px_50px_rgba(15,23,42,0.18)]">
             <button
               type="button"
               onClick={() => setInspectedDispatch(null)}

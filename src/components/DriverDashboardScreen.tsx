@@ -1476,7 +1476,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
           }}
           className="sticky top-0 z-30 w-full shrink-0 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 lg:pt-[max(0.9rem,env(safe-area-inset-top))] transition-[background-color,box-shadow] duration-200"
         >
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2.5 px-4 sm:px-6">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2.5 px-3 sm:px-6">
             <div className="flex items-center min-w-0">
               <BrandHeader variant="light" size="prominent" />
             </div>
@@ -1538,7 +1538,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         {tripToast && (
           <div
             role="status"
-            className="pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+78px)] lg:top-[calc(env(safe-area-inset-top)+84px)] z-40 flex justify-center"
+            className="pointer-events-none fixed inset-x-3 top-[calc(env(safe-area-inset-top)+78px)] lg:top-[calc(env(safe-area-inset-top)+84px)] z-40 flex justify-center"
           >
             <div
               className="resq-fade-up inline-flex items-center justify-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50/85 px-4 py-2 text-[12.5px] font-semibold text-emerald-950 shadow-[0_14px_30px_-8px_rgba(5,150,105,0.28),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md"
@@ -1554,7 +1554,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         )}
 
         {/* Main Content Body */}
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-4 pt-1.5 pb-2.5 sm:px-6">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-2.5 pt-1.5 pb-2.5 sm:px-6">
 
           {activeTab === 'requests' ? (
             <div className="my-auto w-full">
@@ -1877,7 +1877,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       '0 18px 40px -14px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.85)',
                   }}
                 >
-                  <div className="rounded-[26px] bg-white/88 p-6 sm:p-8 backdrop-blur-xl">
+                  <div className="rounded-[26px] bg-white/88 p-5 sm:p-8 backdrop-blur-xl">
                     <div className="flex items-center justify-between gap-4">
                       <div className="relative flex h-20 w-24 items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/90 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
                         <svg
@@ -2217,7 +2217,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                       '0 16px 38px -14px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.85)',
                   }}
                 >
-                  <div className="rounded-[26px] bg-white/88 p-6 sm:p-8 text-center backdrop-blur-xl">
+                  <div className="rounded-[26px] bg-white/88 p-5 sm:p-8 text-center backdrop-blur-xl">
                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-200/80 bg-emerald-50/90 text-[#059669] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
                       <HomeStyleSirenIcon className="h-7 w-7 shrink-0" />
                     </div>
@@ -2391,7 +2391,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
             boxShadow:
               'inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 -14px 36px -12px rgba(15, 23, 42, 0.18)',
           }}
-          className="sticky bottom-0 z-30 mt-auto shrink-0 rounded-t-[26px] px-4 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]"
+          className="sticky bottom-0 z-30 mt-auto shrink-0 rounded-t-[26px] px-3 sm:px-6 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]"
         >
           <nav
             aria-label="Driver navigation"

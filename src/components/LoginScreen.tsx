@@ -42,13 +42,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   return (
     <div className="no-scrollbar h-full w-full overflow-y-auto bg-black text-white flex flex-col">
-      <header className="w-full px-4 sm:px-6 pt-[calc(1.1rem+env(safe-area-inset-top))] pb-2">
+      <header className="w-full px-3 sm:px-6 pt-[calc(1.1rem+env(safe-area-inset-top))] pb-2">
         <div className="mx-auto max-w-md flex items-center justify-between gap-3">
           <BrandHeader />
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-3 sm:px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
         <div
           role="radiogroup"
           aria-label="Select portal role"

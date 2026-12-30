@@ -383,7 +383,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
           : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
         willChange: 'transform',
       }}
-      className="flex w-full flex-col max-h-[85dvh] lg:max-h-[calc(100dvh-100px)] overflow-hidden rounded-t-[24px] lg:rounded-2xl border-t border-slate-200/80 lg:border lg:border-slate-200/80 bg-white text-[#0F172A] shadow-[0_-10px_30px_rgba(15,23,42,0.22)] px-5 pt-1 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pt-2.5 lg:pb-4"
+      className="flex w-full flex-col max-h-[85dvh] lg:max-h-[calc(100dvh-100px)] overflow-hidden rounded-t-[24px] lg:rounded-2xl border-t border-slate-200/80 lg:border lg:border-slate-200/80 bg-white text-[#0F172A] shadow-[0_-10px_30px_rgba(15,23,42,0.22)] px-3 sm:px-5 pt-1 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:px-5 lg:pt-2.5 lg:pb-4"
     >
       <style>{`
         @keyframes resqDrawerExpand {
@@ -428,7 +428,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
         onPointerUp={(e) => finishHandlePointer(e, true)}
         onPointerCancel={(e) => finishHandlePointer(e, false)}
         onLostPointerCapture={(e) => finishHandlePointer(e, false)}
-        className="-mx-5 px-5 flex min-h-[44px] shrink-0 flex-col items-center justify-center py-2 touch-none cursor-grab active:cursor-grabbing select-none rounded-t-[20px]"
+        className="-mx-3 px-3 sm:-mx-5 sm:px-5 flex min-h-[44px] shrink-0 flex-col items-center justify-center py-2 touch-none cursor-grab active:cursor-grabbing select-none rounded-t-[20px]"
       >
         <div className="pointer-events-none h-1 w-10 rounded-full bg-[#CBD5E1]" />
         <span className="pointer-events-none mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#334155] transition-colors">

@@ -564,7 +564,7 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
         />
       </div>
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 pt-[calc(0.85rem+env(safe-area-inset-top))] lg:px-6">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 pt-[calc(0.85rem+env(safe-area-inset-top))] sm:px-5 lg:px-6">
         <div className="flex items-center gap-2 min-w-0">
           {onBack && (
             <button
@@ -609,7 +609,7 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
       </button>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col justify-end lg:inset-x-auto lg:bottom-auto lg:left-6 lg:top-[80px] lg:w-[392px]">
-        <div className="flex shrink-0 justify-end px-4 pb-3 lg:hidden">
+        <div className="flex shrink-0 justify-end px-3 pb-2.5 lg:hidden">
           <button
             type="button"
             onClick={handleUseCurrentGps}
@@ -697,7 +697,7 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
           aria-modal="true"
           aria-label="Account and Medical ID"
         >
-          <div className="resq-sheet-up uber-sheet no-scrollbar relative max-h-[90dvh] w-full overflow-y-auto sm:max-w-md rounded-t-[24px] sm:rounded-2xl border-t sm:border p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+          <div className="resq-sheet-up uber-sheet no-scrollbar relative max-h-[90dvh] w-full overflow-y-auto sm:max-w-md rounded-t-[24px] sm:rounded-2xl border-t sm:border p-4 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setProfileOpen(false)}
@@ -724,7 +724,7 @@ export const DispatchMapScreen: React.FC<DispatchMapScreenProps> = (props) => {
 
   if (!apiKey) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-black px-6 text-center text-white">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-black px-3 sm:px-6 text-center text-white">
         <div className="resq-card max-w-sm rounded-2xl p-6 space-y-3">
           <h1 className="text-base font-semibold text-white">
             Maps configuration required

@@ -322,7 +322,7 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
         className={`group relative mx-auto flex w-full items-center justify-center overflow-hidden rounded-full border border-white/15 select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] focus-visible:ring-offset-2 ${
           compact
             ? 'h-[52px] focus-visible:ring-offset-white'
-            : 'h-[56px] max-w-[400px] focus-visible:ring-offset-[#C8D3E0]'
+            : 'h-[56px] max-w-none sm:max-w-[440px] focus-visible:ring-offset-[#C8D3E0]'
         } ${
           disabled || confirmed ? 'cursor-wait opacity-90' : 'cursor-grab active:cursor-grabbing'
         }`}
