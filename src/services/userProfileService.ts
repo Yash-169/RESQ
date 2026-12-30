@@ -1,12 +1,4 @@
 import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
-import {
   isValidPhoneForCode,
   normalizePhoneDigits,
   sanitizeText,
@@ -44,33 +36,58 @@ export const PROFILE_CONSTRAINTS = {
   emergencyContactMax: 80,
 };
 
-function profileDocPath(uid: string): string {
-  return `users/${uid}/private/profile`;
+const MOCK_PROFILES_KEY = 'resq_mock_user_profiles';
+
+function safeGetStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    // Ignore storage access errors in restricted frames
+  }
+  return null;
+}
+
+function readAllMockProfiles(): Record<string, UserPrivateProfile> {
+  const storage = safeGetStorage();
+  if (!storage) return {};
+  try {
+    const raw = storage.getItem(MOCK_PROFILES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAllMockProfiles(profiles: Record<string, UserPrivateProfile>): void {
+  const storage = safeGetStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(MOCK_PROFILES_KEY, JSON.stringify(profiles));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export async function fetchUserPrivateProfile(
   uid: string
 ): Promise<UserPrivateProfile | null> {
-  const path = profileDocPath(uid);
-  try {
-    const snap = await getDoc(doc(db, 'users', uid, 'private', 'profile'));
-    if (!snap.exists()) return null;
-    const data = snap.data();
-    return {
-      uid: String(data.uid ?? uid),
-      fullName: String(data.fullName ?? ''),
-      email: String(data.email ?? ''),
-      countryCode: String(data.countryCode ?? '+91'),
-      phoneNumber: String(data.phoneNumber ?? ''),
-      profileMode: (data.profileMode as ProfileMode) ?? 'patient',
-      bloodGroup: (data.bloodGroup as BloodGroup) ?? 'Unknown',
-      emergencyContact: data.emergencyContact
-        ? String(data.emergencyContact)
-        : '',
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
-  }
+  const profiles = readAllMockProfiles();
+  const data = profiles[uid];
+  if (!data) return null;
+  return {
+    uid: String(data.uid ?? uid),
+    fullName: String(data.fullName ?? ''),
+    email: String(data.email ?? ''),
+    countryCode: String(data.countryCode ?? '+91'),
+    phoneNumber: String(data.phoneNumber ?? ''),
+    profileMode: (data.profileMode as ProfileMode) ?? 'patient',
+    bloodGroup: (data.bloodGroup as BloodGroup) ?? 'Unknown',
+    emergencyContact: data.emergencyContact ? String(data.emergencyContact) : '',
+  };
 }
 
 export async function saveUserPrivateProfile(
@@ -103,40 +120,17 @@ export async function saveUserPrivateProfile(
     throw new Error('A verified account email is required to save Medical ID.');
   }
 
-  const path = profileDocPath(profile.uid);
-  const ref = doc(db, 'users', profile.uid, 'private', 'profile');
-
-  if (!isExisting) {
-    try {
-      await setDoc(ref, {
-        uid: profile.uid,
-        fullName: trimmedName,
-        email: trimmedEmail,
-        countryCode: cleanCode,
-        phoneNumber: cleanPhone,
-        profileMode: profile.profileMode,
-        bloodGroup: profile.bloodGroup ?? 'Unknown',
-        emergencyContact: trimmedContact,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, path);
-    }
-    return;
-  }
-
-  try {
-    await updateDoc(ref, {
-      fullName: trimmedName,
-      countryCode: cleanCode,
-      phoneNumber: cleanPhone,
-      profileMode: profile.profileMode,
-      bloodGroup: profile.bloodGroup ?? 'Unknown',
-      emergencyContact: trimmedContact,
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+  const profiles = readAllMockProfiles();
+  const existing = profiles[profile.uid];
+  profiles[profile.uid] = {
+    uid: profile.uid,
+    fullName: trimmedName,
+    email: existing?.email || trimmedEmail,
+    countryCode: cleanCode,
+    phoneNumber: cleanPhone,
+    profileMode: profile.profileMode,
+    bloodGroup: profile.bloodGroup ?? 'Unknown',
+    emergencyContact: trimmedContact,
+  };
+  writeAllMockProfiles(profiles);
 }

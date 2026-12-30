@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
+import type { AuthUser } from '../types/auth';
 import { ShieldCheck, Truck } from 'lucide-react';
 import type { PortalRole } from '../services/portalRole';
 import type { UserPrivateProfile } from '../services/userProfileService';
@@ -9,7 +9,7 @@ import type { AuthViewMode } from './LoginForm';
 
 interface LoginScreenProps {
   authReady: boolean;
-  currentUser: User | null;
+  currentUser: AuthUser | null;
   profile: UserPrivateProfile | null;
   loadingProfile: boolean;
   portalRole: PortalRole;

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { User } from 'firebase/auth';
+import type { AuthUser } from '../types/auth';
 import type { PortalRole } from '../services/portalRole';
 import type { UserPrivateProfile } from '../services/userProfileService';
 import { AuthenticatedProfile } from './AuthenticatedProfile';
@@ -50,7 +50,7 @@ const HEADER_COPY: Record<
 
 interface GlassLoginCardProps {
   authReady: boolean;
-  currentUser: User | null;
+  currentUser: AuthUser | null;
   mode: AuthViewMode;
   onModeChange: (nextMode: AuthViewMode) => void;
   portalRole: PortalRole;

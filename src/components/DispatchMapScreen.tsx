@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
-import type { User } from 'firebase/auth';
+import type { AuthUser } from '../types/auth';
 import { ArrowLeft, Crosshair, User as UserIcon, X } from 'lucide-react';
 import { useNearbyHospitals } from '../hooks/useNearbyHospitals';
 import {
@@ -31,7 +31,7 @@ import { ResqTacticalMap } from './ResqTacticalMap';
 const DEFAULT_CENTER: LatLngPoint = { lat: 19.076, lng: 72.8777 };
 
 interface DispatchMapScreenProps {
-  user: User;
+  user: AuthUser;
   profile: UserPrivateProfile | null;
   loadingProfile: boolean;
   onProfileSaved: (saved: UserPrivateProfile) => void;

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { signOut, type User } from 'firebase/auth';
+import { signOutUser } from '../services/authService';
+import type { AuthUser } from '../types/auth';
 import {
   ArrowRight,
   Check,
@@ -14,7 +15,6 @@ import {
   ShieldCheck,
   User as UserIcon,
 } from 'lucide-react';
-import { auth } from '../firebase';
 import { updateDispatchLifecycle } from '../services/dispatchService';
 import {
   getDriverCompletedTrips,
@@ -34,7 +34,7 @@ import { AcceptDispatchTransition } from './AcceptDispatchTransition';
 import { BrandHeader } from './BrandHeader';
 
 interface DriverDashboardScreenProps {
-  user: User;
+  user: AuthUser;
   profile: UserPrivateProfile | null;
   onSwitchToUserMode: () => void;
 }
@@ -2009,7 +2009,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     if (signingOut) return;
     setSigningOut(true);
     try {
-      await signOut(auth);
+      await signOutUser();
     } finally {
       setSigningOut(false);
     }

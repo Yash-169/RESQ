@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { User } from 'firebase/auth';
+import type { AuthUser } from '../types/auth';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -36,7 +36,7 @@ import {
 export type HomeSubView = 'home' | 'tiers' | 'medical-id' | 'history';
 
 interface HomeScreenProps {
-  user: User;
+  user: AuthUser;
   profile: UserPrivateProfile | null;
   loadingProfile: boolean;
   onProfileSaved: (saved: UserPrivateProfile) => void;

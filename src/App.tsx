@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import { subscribeAuthState, getCurrentAuthUser } from './services/authService';
+import type { AuthUser } from './types/auth';
 import { DriverDashboardScreen } from './components/DriverDashboardScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeScreen, type HomeSubView } from './components/HomeScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { PostLoginLoader } from './components/PostLoginLoader';
 import { ResqLaunchSequence } from './components/ResqLaunchSequence';
-import { auth } from './firebase';
 import {
   hasStoredPortalRole,
   portalRoleToProfileMode,
@@ -28,7 +28,7 @@ export default function App() {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [authReady, setAuthReady] = useState(false);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [, setAuthRevision] = useState(0);
   const [profile, setProfile] = useState<UserPrivateProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
@@ -62,7 +62,7 @@ export default function App() {
 
   const latestAuthUidRef = useRef<string | null>(null);
 
-  const loadProfileForUser = useCallback(async (user: User) => {
+  const loadProfileForUser = useCallback(async (user: AuthUser) => {
     latestAuthUidRef.current = user.uid;
     setLoadingProfile(true);
     try {
@@ -86,7 +86,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = subscribeAuthState((user) => {
       latestAuthUidRef.current = user?.uid ?? null;
       setCurrentUser(user);
       setAuthReady(true);
@@ -204,11 +204,11 @@ export default function App() {
               }}
               onSkipOnboarding={() => setSkippedOnboarding(true)}
               onVerificationComplete={async () => {
-                if (auth.currentUser && auth.currentUser.emailVerified) {
-                  await auth.currentUser.getIdToken(true);
-                  setCurrentUser(auth.currentUser);
+                const activeUser = getCurrentAuthUser();
+                if (activeUser && activeUser.emailVerified) {
+                  setCurrentUser(activeUser);
                   setAuthRevision((r) => r + 1);
-                  await loadProfileForUser(auth.currentUser);
+                  await loadProfileForUser(activeUser);
                 }
               }}
             />

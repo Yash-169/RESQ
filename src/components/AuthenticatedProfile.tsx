@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import type { User } from 'firebase/auth';
-import { signOut } from 'firebase/auth';
 import { LogOut } from 'lucide-react';
-import { auth } from '../firebase';
+import { signOutUser } from '../services/authService';
+import type { AuthUser } from '../types/auth';
 import {
   portalRoleToProfileMode,
   type PortalRole,
@@ -23,7 +22,7 @@ import {
 import { ResqPinLoaderMark } from './PostLoginLoader';
 
 interface AuthenticatedProfileProps {
-  user: User;
+  user: AuthUser;
   profile: UserPrivateProfile | null;
   loadingProfile: boolean;
   portalRole?: PortalRole;
@@ -135,7 +134,7 @@ export const AuthenticatedProfile: React.FC<AuthenticatedProfileProps> = ({
     setSigningOut(true);
     setFeedback(null);
     try {
-      await signOut(auth);
+      await signOutUser();
     } catch (error) {
       setFeedback({
         tone: 'error',

@@ -1,16 +1,3 @@
-import {
-  collection,
-  doc,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  type Timestamp,
-} from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
 import type { BloodGroup, UserPrivateProfile } from './userProfileService';
 import type {
   AmbulanceTier,
@@ -155,6 +142,56 @@ export function buildCreateDispatchPayload(params: {
   };
 }
 
+const MOCK_DISPATCHES_KEY_PREFIX = 'resq_mock_dispatches_';
+const MOCK_DISPATCH_EVENT = 'resq-mock-dispatches-updated';
+
+function safeGetStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return null;
+}
+
+function readUserDispatches(uid: string): DispatchRecord[] {
+  const storage = safeGetStorage();
+  if (!storage || !uid) return [];
+  try {
+    const raw = storage.getItem(`${MOCK_DISPATCHES_KEY_PREFIX}${uid}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as DispatchRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeUserDispatches(uid: string, records: DispatchRecord[]): void {
+  const storage = safeGetStorage();
+  if (storage && uid) {
+    try {
+      storage.setItem(
+        `${MOCK_DISPATCHES_KEY_PREFIX}${uid}`,
+        JSON.stringify(records.slice(0, 10))
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(
+        new CustomEvent(MOCK_DISPATCH_EVENT, { detail: { uid } })
+      );
+    } catch {
+      // Ignore event errors
+    }
+  }
+}
+
 export async function createDispatchRecord(params: {
   uid: string;
   tier: AmbulanceTierId;
@@ -165,20 +202,11 @@ export async function createDispatchRecord(params: {
 }): Promise<DispatchRecord> {
   const id = generateDispatchId();
   const payload = buildCreateDispatchPayload({ ...params, id });
-  const path = `users/${params.uid}/dispatches/${id}`;
-
-  try {
-    await setDoc(doc(db, 'users', params.uid, 'dispatches', id), {
-      ...payload,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    const createdRecord: DispatchRecord = { ...payload, createdAtMs: Date.now() };
-    publishUserDispatchForDriver(createdRecord);
-    return createdRecord;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
+  const createdRecord: DispatchRecord = { ...payload, createdAtMs: Date.now() };
+  const existing = readUserDispatches(params.uid).filter((d) => d.id !== id);
+  writeUserDispatches(params.uid, [createdRecord, ...existing]);
+  publishUserDispatchForDriver(createdRecord);
+  return createdRecord;
 }
 
 export async function updateDispatchLifecycle(
@@ -192,107 +220,67 @@ export async function updateDispatchLifecycle(
     completedAt?: number;
   }
 ): Promise<void> {
-  const path = `users/${uid}/dispatches/${dispatchId}`;
-  const updateBody: Record<string, unknown> = {
-    status: patch.status,
-    updatedAt: serverTimestamp(),
-  };
-
-  if (patch.unitCode !== undefined) {
-    updateBody.unitCode = sanitizeText(patch.unitCode, 24);
-  }
-  if (patch.vehiclePlate !== undefined) {
-    updateBody.vehiclePlate = sanitizeText(patch.vehiclePlate, 24);
-  }
-  if (patch.etaSeconds !== undefined) {
-    updateBody.etaSeconds = Math.max(0, Math.min(7200, Math.round(patch.etaSeconds)));
-  }
-  if (patch.completedAt !== undefined) {
-    updateBody.completedAt = Math.max(0, Math.round(patch.completedAt));
-  }
-
-  try {
-    await updateDoc(doc(db, 'users', uid, 'dispatches', dispatchId), updateBody);
-    syncUserDispatchLifecycleForDriver(dispatchId, {
+  const existing = readUserDispatches(uid);
+  const next = existing.map((item) => {
+    if (item.id !== dispatchId) return item;
+    return {
+      ...item,
       status: patch.status,
-      etaSeconds: patch.etaSeconds,
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+      unitCode:
+        patch.unitCode !== undefined
+          ? sanitizeText(patch.unitCode, 24)
+          : item.unitCode,
+      vehiclePlate:
+        patch.vehiclePlate !== undefined
+          ? sanitizeText(patch.vehiclePlate, 24)
+          : item.vehiclePlate,
+      etaSeconds:
+        patch.etaSeconds !== undefined
+          ? Math.max(0, Math.min(7200, Math.round(patch.etaSeconds)))
+          : item.etaSeconds,
+      completedAt:
+        patch.completedAt !== undefined
+          ? Math.max(0, Math.round(patch.completedAt))
+          : item.completedAt,
+    };
+  });
+  writeUserDispatches(uid, next);
+  syncUserDispatchLifecycleForDriver(dispatchId, {
+    status: patch.status,
+    etaSeconds: patch.etaSeconds,
+  });
 }
 
 export function subscribeUserDispatches(
   uid: string,
   onData: (records: DispatchRecord[]) => void,
-  onError?: (err: unknown) => void
+  _onError?: (err: unknown) => void
 ): () => void {
   if (!uid) {
     onData([]);
     return () => {};
   }
-  const path = `users/${uid}/dispatches`;
-  const q = query(
-    collection(db, 'users', uid, 'dispatches'),
-    orderBy('createdAt', 'desc'),
-    limit(10)
-  );
 
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const items: DispatchRecord[] = snapshot.docs.map((docSnap) => {
-        const d = docSnap.data();
-        const createdTs = d.createdAt as Timestamp | undefined;
-        const rawLat = Number(d.pickupLat);
-        const rawLng = Number(d.pickupLng);
-        const safeLat = Number.isFinite(rawLat)
-          ? Math.max(-90, Math.min(90, rawLat))
-          : 19.076;
-        const safeLng = Number.isFinite(rawLng)
-          ? Math.max(-180, Math.min(180, rawLng))
-          : 72.8777;
-        return {
-          id: String(d.id ?? docSnap.id),
-          uid: String(d.uid ?? uid),
-          status: (d.status as DispatchRecord['status']) ?? 'searching',
-          tier: (d.tier as AmbulanceTierId) ?? 'als',
-          unitCode: String(d.unitCode ?? 'ALS-04'),
-          vehiclePlate: String(d.vehiclePlate ?? 'MH 01 EM 4092'),
-          dispatchPin: String(d.dispatchPin ?? '4829'),
-          pickupLabel: String(d.pickupLabel ?? 'Selected location'),
-          pickupLat: safeLat,
-          pickupLng: safeLng,
-          pickupAccuracyMeters: Number.isFinite(Number(d.pickupAccuracyMeters))
-            ? Number(d.pickupAccuracyMeters)
-            : -1,
-          locationCapturedAt: Number(d.locationCapturedAt ?? Date.now()),
-          hospitalId: String(d.hospitalId ?? 'nearest-emergency-center'),
-          hospitalName: String(d.hospitalName ?? 'Nearest Emergency Center'),
-          hospitalAddress: String(d.hospitalAddress ?? ''),
-          patientName: String(d.patientName ?? 'RESQ Patient'),
-          patientPhone: String(d.patientPhone ?? ''),
-          bloodGroup: (d.bloodGroup as BloodGroup) ?? 'Unknown',
-          emergencyContact: String(d.emergencyContact ?? ''),
-          etaSeconds: Number.isFinite(Number(d.etaSeconds))
-            ? Math.max(0, Number(d.etaSeconds))
-            : 0,
-          completedAt:
-            typeof d.completedAt === 'number' ? d.completedAt : undefined,
-          createdAtMs:
-            createdTs && typeof createdTs.toMillis === 'function'
-              ? createdTs.toMillis()
-              : Number(d.locationCapturedAt ?? Date.now()),
-        };
-      });
-      onData(items);
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, path);
-      } catch (structuredError) {
-        onError?.(structuredError);
-      }
+  onData(readUserDispatches(uid));
+
+  if (typeof window === 'undefined') return () => {};
+
+  const handleCustom = (event: Event) => {
+    const detail = (event as CustomEvent<{ uid?: string }>).detail;
+    if (!detail?.uid || detail.uid === uid) {
+      onData(readUserDispatches(uid));
     }
-  );
+  };
+  const handleStorage = (e: StorageEvent) => {
+    if (!e.key || e.key === `${MOCK_DISPATCHES_KEY_PREFIX}${uid}`) {
+      onData(readUserDispatches(uid));
+    }
+  };
+
+  window.addEventListener(MOCK_DISPATCH_EVENT, handleCustom);
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    window.removeEventListener(MOCK_DISPATCH_EVENT, handleCustom);
+    window.removeEventListener('storage', handleStorage);
+  };
 }

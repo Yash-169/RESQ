@@ -1,23 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithCredential,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type User,
-} from 'firebase/auth';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import {
-  applyAuthPersistence,
-  auth,
+  getCurrentAuthUser,
   GOOGLE_CLIENT_ID,
-  googleProvider,
-} from '../firebase';
+  resendVerificationMock,
+  sendPasswordResetMock,
+  signInWithEmailMock,
+  signInWithGoogleCredentialMock,
+  signInWithGoogleMock,
+  signOutUser,
+  signUpWithEmailMock,
+  verifyMockEmail,
+} from '../services/authService';
+import type { AuthUser } from '../types/auth';
 import {
   portalRoleToProfileMode,
   type PortalRole,
@@ -42,7 +37,7 @@ interface LoginFormProps {
   mode: AuthViewMode;
   onModeChange: (nextMode: AuthViewMode) => void;
   portalRole?: PortalRole;
-  unverifiedUser: User | null;
+  unverifiedUser: AuthUser | null;
   onVerificationComplete: () => Promise<void>;
 }
 
@@ -111,9 +106,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       setNotice(null);
       setSubmitting(true);
       try {
-        await applyAuthPersistence(true);
-        const credential = GoogleAuthProvider.credential(response.credential);
-        await signInWithCredential(auth, credential);
+        await signInWithGoogleCredentialMock(response.credential);
       } catch (error) {
         if (!cancelled) {
           setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
@@ -188,8 +181,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     setNotice(null);
     setSubmitting(true);
     try {
-      await applyAuthPersistence(true);
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogleMock();
     } catch (error) {
       if (mountedRef.current) {
         setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
@@ -222,9 +214,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
     setSubmitting(true);
     try {
-      await applyAuthPersistence(true);
-      const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
-      if (!cred.user.emailVerified) {
+      const signedInUser = await signInWithEmailMock(trimmedEmail, password);
+      if (!signedInUser.emailVerified) {
         switchMode('verify-email');
         setNotice({
           tone: 'info',
@@ -278,34 +269,25 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
     setSubmitting(true);
     try {
-      await applyAuthPersistence(true);
-      const cred = await createUserWithEmailAndPassword(
-        auth,
+      const createdUser = await signUpWithEmailMock(
+        cleanName,
         trimmedEmail,
         password
       );
-      await updateProfile(cred.user, { displayName: cleanName });
 
-      try {
-        window.sessionStorage.setItem(
-          'resq_pending_profile',
-          JSON.stringify({
-            fullName: cleanName,
-            countryCode,
-            phoneNumber: cleanPhone,
-            profileMode: portalRoleToProfileMode(portalRole),
-          })
-        );
-      } catch {
-        // Ignore storage restrictions; onboarding form handles completion
-      }
-
-      await sendEmailVerification(cred.user);
-      switchMode('verify-email');
-      setNotice({
-        tone: 'success',
-        message: `Verification link sent to ${trimmedEmail}. Confirm it, then tap Continue.`,
-      });
+      await saveUserPrivateProfile(
+        {
+          uid: createdUser.uid,
+          fullName: cleanName,
+          email: createdUser.email || trimmedEmail,
+          countryCode,
+          phoneNumber: cleanPhone,
+          profileMode: portalRoleToProfileMode(portalRole),
+          bloodGroup: 'Unknown',
+          emergencyContact: '',
+        },
+        false
+      );
     } catch (error) {
       setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
     } finally {
@@ -326,7 +308,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
     setSubmitting(true);
     try {
-      await sendPasswordResetEmail(auth, trimmedEmail);
+      await sendPasswordResetMock(trimmedEmail);
       setNotice({
         tone: 'success',
         message: `Reset link sent to ${trimmedEmail}.`,
@@ -343,7 +325,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     setSubmitting(true);
     setNotice(null);
     try {
-      await sendEmailVerification(unverifiedUser);
+      await resendVerificationMock(unverifiedUser);
       setNotice({
         tone: 'success',
         message: `Verification link re-sent to ${unverifiedUser.email}.`,
@@ -364,8 +346,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       } catch {
         // Ignore storage restrictions
       }
-      if (auth.currentUser) {
-        await signOut(auth);
+      if (getCurrentAuthUser()) {
+        await signOutUser();
       }
       switchMode('login');
     } catch (error) {
@@ -380,19 +362,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     setSubmitting(true);
     setNotice(null);
     try {
-      await unverifiedUser.reload();
-      if (!auth.currentUser?.emailVerified) {
-        setNotice({
-          tone: 'info',
-          message: 'Email not verified yet. Open the link in your inbox first.',
-        });
-        return;
-      }
-
-      await auth.currentUser.getIdToken(true);
-
+      const verifiedUser = await verifyMockEmail(unverifiedUser);
       const rawPending = window.sessionStorage.getItem('resq_pending_profile');
-      if (rawPending && auth.currentUser) {
+      if (rawPending && verifiedUser) {
         try {
           const parsed = JSON.parse(rawPending) as {
             fullName: string;
@@ -402,9 +374,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           };
           await saveUserPrivateProfile(
             {
-              uid: auth.currentUser.uid,
+              uid: verifiedUser.uid,
               fullName: parsed.fullName,
-              email: auth.currentUser.email || '',
+              email: verifiedUser.email || '',
               countryCode: parsed.countryCode,
               phoneNumber: parsed.phoneNumber,
               profileMode:
