@@ -157,7 +157,14 @@ function FourPointSparkle({
  * Faithfully inspired by chunky vector clipart with 3-layered animated flames,
  * flying embers, flashing red/blue roof beacons, and glossy sky-blue windows.
  */
-function FlamingAmbulanceHero({ reducedMotion }: { reducedMotion: boolean }) {
+function FlamingAmbulanceHero({
+  reducedMotion,
+  entranceSettled,
+}: {
+  reducedMotion: boolean;
+  entranceSettled: boolean;
+}) {
+  const animateEffects = !reducedMotion && entranceSettled;
   const uid = useId().replace(/:/g, '');
   const bodyClipId = `resq-body-clip-${uid}`;
   const windshieldClipId = `resq-windshield-clip-${uid}`;
@@ -232,7 +239,7 @@ function FlamingAmbulanceHero({ reducedMotion }: { reducedMotion: boolean }) {
        * ================================================================ */}
       <g>
         {/* Layer 1: Outer red-orange fiery aura */}
-        <g className={reducedMotion ? undefined : 'resq-flame-outer'}>
+        <g className={animateEffects ? 'resq-flame-outer' : undefined}>
           <path
             d="M 180 79
                C 158 64, 134 62, 114 48
@@ -248,7 +255,7 @@ function FlamingAmbulanceHero({ reducedMotion }: { reducedMotion: boolean }) {
           />
           {/* Organic sweeping roof flame plume */}
           <path
-            className={reducedMotion ? undefined : 'resq-flame-roof'}
+            className={animateEffects ? 'resq-flame-roof' : undefined}
             d="M 226 73
                C 202 58, 176 57, 152 44
                C 146 41, 140 36, 132 29
@@ -260,7 +267,7 @@ function FlamingAmbulanceHero({ reducedMotion }: { reducedMotion: boolean }) {
         </g>
 
         {/* Layer 2: Mid bright orange tongues */}
-        <g className={reducedMotion ? undefined : 'resq-flame-mid'}>
+        <g className={animateEffects ? 'resq-flame-mid' : undefined}>
           <path
             d="M 176 92
                C 154 80, 132 80, 112 68
@@ -282,7 +289,7 @@ function FlamingAmbulanceHero({ reducedMotion }: { reducedMotion: boolean }) {
         </g>
 
         {/* Layer 3: Inner incandescent yellow-white core */}
-        <g className={reducedMotion ? undefined : 'resq-flame-core'}>
+        <g className={animateEffects ? 'resq-flame-core' : undefined}>
           <path
             d="M 174 106
                C 154 98, 136 100, 118 92
@@ -304,14 +311,14 @@ function FlamingAmbulanceHero({ reducedMotion }: { reducedMotion: boolean }) {
         cy="51"
         r="34"
         fill={`url(#${beaconRedGradId})`}
-        className={reducedMotion ? undefined : 'resq-beacon-glow-red'}
+        className={animateEffects ? 'resq-beacon-glow-red' : undefined}
       />
       <circle
         cx="196"
         cy="66"
         r="24"
         fill={`url(#${beaconBlueGradId})`}
-        className={reducedMotion ? undefined : 'resq-beacon-glow-blue'}
+        className={animateEffects ? 'resq-beacon-glow-blue' : undefined}
       />
 
       {/* ================================================================
@@ -594,7 +601,7 @@ function FlamingAmbulanceHero({ reducedMotion }: { reducedMotion: boolean }) {
       {/* ================================================================
        * FOREGROUND WRAP-AROUND FLAME LICKS (Tapered organic curves, clear of +)
        * ================================================================ */}
-      <g className={reducedMotion ? undefined : 'resq-flame-mid'}>
+      <g className={animateEffects ? 'resq-flame-mid' : undefined}>
         <path
           d="M 164 114
              C 151 112, 138 117, 121 114
@@ -628,28 +635,30 @@ function FlamingAmbulanceHero({ reducedMotion }: { reducedMotion: boolean }) {
       </g>
 
       {/* ================================================================
-       * FLYING GLOWING EMBERS & SPARKS
+       * FLYING GLOWING EMBERS & SPARKS (deferred until entrance settles)
        * ================================================================ */}
-      <g>
-        {EMBERS.map((ember) => (
-          <circle
-            key={ember.id}
-            cx={ember.cx}
-            cy={ember.cy}
-            r={ember.r}
-            fill={ember.color}
-            className={reducedMotion ? undefined : 'resq-ember'}
-            style={
-              {
-                '--ember-dx': `${ember.dx}px`,
-                '--ember-dy': `${ember.dy}px`,
-                '--ember-dur': ember.dur,
-                '--ember-delay': ember.delay,
-              } as React.CSSProperties
-            }
-          />
-        ))}
-      </g>
+      {entranceSettled || reducedMotion ? (
+        <g>
+          {EMBERS.map((ember) => (
+            <circle
+              key={ember.id}
+              cx={ember.cx}
+              cy={ember.cy}
+              r={ember.r}
+              fill={ember.color}
+              className={animateEffects ? 'resq-ember' : undefined}
+              style={
+                {
+                  '--ember-dx': `${ember.dx}px`,
+                  '--ember-dy': `${ember.dy}px`,
+                  '--ember-dur': ember.dur,
+                  '--ember-delay': ember.delay,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </g>
+      ) : null}
     </svg>
   );
 }
@@ -866,12 +875,28 @@ export function ResqMilestoneCelebration({
 }: ResqMilestoneCelebrationProps) {
   const prefersReducedMotion = useReducedMotion() ?? false;
   const [cycleKey, setCycleKey] = useState<number>(0);
+  const [entranceSettled, setEntranceSettled] = useState<boolean>(prefersReducedMotion);
   const [isMuted, setIsMuted] = useState<boolean>(defaultMuted);
   const [shareToast, setShareToast] = useState<boolean>(false);
 
   const isMutedRef = useRef<boolean>(defaultMuted);
   const shareToastTimerRef = useRef<number | null>(null);
   const ctaPointerActiveRef = useRef<boolean>(false);
+
+  // Defer heavy SVG flame/beacon loops, ember particles, and idle bounce until 0.65s entrance settles
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setEntranceSettled(true);
+      return;
+    }
+    setEntranceSettled(false);
+    const settleTimer = window.setTimeout(() => {
+      setEntranceSettled(true);
+    }, 650);
+    return () => {
+      window.clearTimeout(settleTimer);
+    };
+  }, [cycleKey, prefersReducedMotion]);
 
   // Sync module master mute state on mount/changes & auto-unlock on first user gesture
   useEffect(() => {
@@ -1221,10 +1246,20 @@ export function ResqMilestoneCelebration({
           key={`ribbon-${cycleKey}`}
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-[20%] h-[320px] z-0 overflow-hidden"
+          style={{
+            transform: 'translateZ(0)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+          }}
         >
           <div
             className="absolute inset-x-[-28%] top-1/2 h-[168px]"
-            style={{ transform: 'translateY(-50%) rotate(-12deg)' }}
+            style={{
+              transform: 'translateY(-50%) rotate(-12deg) translateZ(0)',
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
+            }}
           >
             <motion.div
               initial={{ x: '-115%', opacity: 1 }}
@@ -1242,6 +1277,8 @@ export function ResqMilestoneCelebration({
                 background:
                   'linear-gradient(90deg, #FF5E1A 0%, #FF8C00 45%, #FF9500 68%, #FFD60A 100%)',
                 willChange: 'transform, opacity',
+                backfaceVisibility: 'hidden',
+                WebkitBackfaceVisibility: 'hidden',
               }}
             >
               {/* Upper subtle highlight band */}
@@ -1368,40 +1405,44 @@ export function ResqMilestoneCelebration({
             {/* Phase 1 Entrance + Phase 5 Idle Bounce/Rumble Wrapper */}
             <motion.div
               className="relative z-10 w-full flex items-center justify-center"
-              style={{ transformOrigin: '52% 84%', willChange: 'transform, opacity' }}
+              style={{
+                transformOrigin: '52% 84%',
+                willChange: 'transform, opacity',
+                backfaceVisibility: 'hidden',
+                WebkitBackfaceVisibility: 'hidden',
+              }}
               initial={
                 prefersReducedMotion
-                  ? { opacity: 0, x: 0, scaleX: 1, scaleY: 1 }
-                  : { x: -240, opacity: 0, scaleX: 1.25, scaleY: 0.8, rotate: -3 }
+                  ? { opacity: 0, x: 0, scale: 1 }
+                  : { x: -220, scale: 0.92, opacity: 0 }
               }
               animate={
                 prefersReducedMotion
-                  ? { opacity: 1, x: 0, scaleX: 1, scaleY: 1 }
-                  : {
-                      x: 0,
-                      opacity: 1,
-                      scaleX: [1.25, 0.92, 1.03, 1],
-                      scaleY: [0.8, 1.1, 0.97, 1],
-                      rotate: [-3, 1.8, -0.8, 0],
-                    }
+                  ? { opacity: 1, x: 0, scale: 1 }
+                  : { x: 0, scale: 1, opacity: 1 }
               }
               transition={
                 prefersReducedMotion
-                  ? { duration: 0.3 }
+                  ? { duration: 0.25 }
                   : {
-                      x: { type: 'spring', stiffness: 420, damping: 18, mass: 0.88 },
-                      opacity: { duration: 0.16, ease: 'easeOut' },
-                      scaleX: { duration: 0.62, times: [0, 0.44, 0.72, 1], ease: 'easeOut' },
-                      scaleY: { duration: 0.62, times: [0, 0.44, 0.72, 1], ease: 'easeOut' },
-                      rotate: { duration: 0.62, times: [0, 0.46, 0.74, 1], ease: 'easeOut' },
+                      type: 'spring',
+                      stiffness: 280,
+                      damping: 24,
+                      opacity: { duration: 0.2, ease: 'easeOut' },
                     }
               }
             >
               <motion.div
                 className="w-full flex items-center justify-center"
-                style={{ transformOrigin: '50% 82%', willChange: 'transform' }}
+                style={{
+                  transformOrigin: '50% 82%',
+                  willChange: 'transform',
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                }}
+                initial={{ y: 0, rotate: 0 }}
                 animate={
-                  prefersReducedMotion
+                  prefersReducedMotion || !entranceSettled
                     ? { y: 0, rotate: 0 }
                     : {
                         y: [0, -5, 0, -2.5, 0],
@@ -1409,17 +1450,19 @@ export function ResqMilestoneCelebration({
                       }
                 }
                 transition={
-                  prefersReducedMotion
-                    ? undefined
+                  prefersReducedMotion || !entranceSettled
+                    ? { duration: 0 }
                     : {
-                        delay: 0.65,
                         duration: 1.8,
                         repeat: Infinity,
                         ease: 'easeInOut',
                       }
                 }
               >
-                <FlamingAmbulanceHero reducedMotion={prefersReducedMotion} />
+                <FlamingAmbulanceHero
+                  reducedMotion={prefersReducedMotion}
+                  entranceSettled={entranceSettled}
+                />
               </motion.div>
             </motion.div>
           </div>

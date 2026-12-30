@@ -31,6 +31,7 @@ import type { AmbulanceTierId } from '../types/dispatch';
 import { AcceptDispatchTransition } from './AcceptDispatchTransition';
 import { BrandHeader } from './BrandHeader';
 import ResqMilestoneCelebration from './ResqMilestoneCelebration';
+import { unlockAudioContext } from '../utils/soundEffects';
 
 interface DriverDashboardScreenProps {
   user: User;
@@ -70,6 +71,7 @@ interface DispatchPoolTemplate {
 
 const REQUEST_COUNTDOWN_SECONDS = 15;
 const DRIVER_COMPLETED_RIDES_KEY = 'resq_driver_completed_rides_count';
+const DRIVER_CONSECUTIVE_ACCEPTED_KEY = 'resq_driver_consecutive_accepted_count';
 
 function readStoredCompletedRidesCount(fallbackMin: number): number {
   try {
@@ -88,6 +90,31 @@ function writeStoredCompletedRidesCount(count: number): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(DRIVER_COMPLETED_RIDES_KEY, String(Math.max(0, Math.floor(count))));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function readStoredConsecutiveAcceptedCount(): number {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return 0;
+    const raw = window.localStorage.getItem(DRIVER_CONSECUTIVE_ACCEPTED_KEY);
+    if (!raw) return 0;
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isFinite(parsed) || parsed < 0) return 0;
+    return parsed;
+  } catch {
+    return 0;
+  }
+}
+
+function writeStoredConsecutiveAcceptedCount(count: number): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(
+      DRIVER_CONSECUTIVE_ACCEPTED_KEY,
+      String(Math.max(0, Math.floor(count)))
+    );
   } catch {
     // Ignore storage quota errors
   }
@@ -1049,6 +1076,9 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   const [completedRidesCount, setCompletedRidesCount] = useState<number>(() =>
     readStoredCompletedRidesCount(getDriverCompletedTrips().length)
   );
+  const [consecutiveAcceptedCount, setConsecutiveAcceptedCount] = useState<number>(() =>
+    readStoredConsecutiveAcceptedCount()
+  );
   const [milestoneCelebrationCount, setMilestoneCelebrationCount] = useState<
     number | null
   >(null);
@@ -1064,6 +1094,8 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   const lastPoolIndexRef = useRef<number | null>(null);
   const isAdvancingRef = useRef<boolean>(false);
   const pendingAcceptRef = useRef<SharedDriverDispatch | null>(null);
+  const consecutiveAcceptedRef = useRef<number>(consecutiveAcceptedCount);
+  const pendingCelebrationCountRef = useRef<number | null>(null);
   const lastAdvanceAttemptRef = useRef<{
     id: string;
     stage: DriverTripStage;
@@ -1187,10 +1219,19 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     }, durationMs);
   }, []);
 
+  const updateConsecutiveAcceptedCount = useCallback((nextCount: number) => {
+    const safeCount = Math.max(0, Math.floor(nextCount));
+    consecutiveAcceptedRef.current = safeCount;
+    setConsecutiveAcceptedCount(safeCount);
+    writeStoredConsecutiveAcceptedCount(safeCount);
+  }, []);
+
   // Smoothly cycle to a different randomized dispatch on Skip or 15s expiry
-  const cycleToNextDispatch = useCallback((req: SharedDriverDispatch) => {
-    if (isAdvancingRef.current) return;
-    isAdvancingRef.current = true;
+  const cycleToNextDispatch = useCallback(
+    (req: SharedDriverDispatch) => {
+      if (isAdvancingRef.current) return;
+      isAdvancingRef.current = true;
+      updateConsecutiveAcceptedCount(0);
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -1236,7 +1277,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
       swapTimerRef.current = null;
       executeSwap();
     }, 210);
-  }, []);
+  }, [updateConsecutiveAcceptedCount]);
 
   // Reset countdown cleanly whenever a new incoming request appears
   useEffect(() => {
@@ -1296,6 +1337,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
       clearSwapTimers();
       setCardTransition('idle');
 
+      const nextAcceptedCount = consecutiveAcceptedRef.current + 1;
+      updateConsecutiveAcceptedCount(nextAcceptedCount);
+      pendingCelebrationCountRef.current =
+        nextAcceptedCount > 0 && nextAcceptedCount % 3 === 0 ? nextAcceptedCount : null;
+
       if (req.isSimulated) {
         setStandbyRequest({
           ...req,
@@ -1323,11 +1369,12 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         }).catch(() => {});
       }
     },
-    [clearSwapTimers, unitCode, user.uid, vehiclePlate]
+    [clearSwapTimers, unitCode, updateConsecutiveAcceptedCount, user.uid, vehiclePlate]
   );
 
   const handleAcceptDispatch = (req: SharedDriverDispatch) => {
     if (pendingAcceptRef.current) return;
+    void unlockAudioContext();
     clearSwapTimers();
     setCardTransition('idle');
     pendingAcceptRef.current = req;
@@ -1343,6 +1390,16 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   const handleAcceptTransitionComplete = useCallback(() => {
     pendingAcceptRef.current = null;
     setPendingAcceptDispatch(null);
+    const celebrationCount = pendingCelebrationCountRef.current;
+    pendingCelebrationCountRef.current = null;
+    if (celebrationCount !== null) {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+      setTripToast(null);
+      setMilestoneCelebrationCount(celebrationCount);
+    }
   }, []);
 
   const handleSkipDispatch = (req: SharedDriverDispatch) => {
@@ -1410,19 +1467,10 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
         }
       }
 
-      if (!wasAlreadyRecorded && nextRideCount > 0 && nextRideCount % 5 === 0) {
-        if (toastTimerRef.current !== null) {
-          window.clearTimeout(toastTimerRef.current);
-          toastTimerRef.current = null;
-        }
-        setTripToast(null);
-        setMilestoneCelebrationCount(nextRideCount);
-      } else {
-        showToastMessage(
-          `Trip completed · ${trip.fareLabel} added to today's earnings`,
-          3200
-        );
-      }
+      showToastMessage(
+        `Trip completed · ${trip.fareLabel} added to today's earnings`,
+        3200
+      );
       return;
     }
 
