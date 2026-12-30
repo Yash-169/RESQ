@@ -172,7 +172,7 @@ const SEARCH_GLOW_STYLES = `
   animation: resqMapPrismSpin 12s linear infinite;
   will-change: transform;
 }
-@keyframes resqSosShimmer {
+@keyframes resqSlideShimmer {
   0% {
     background-position: 180% 0;
   }
@@ -180,33 +180,21 @@ const SEARCH_GLOW_STYLES = `
     background-position: -80% 0;
   }
 }
-.resq-sos-shimmer {
+.resq-slide-shimmer {
   background-image: linear-gradient(
     90deg,
-    rgba(225, 25, 32, 0.72) 0%,
-    #E11920 32%,
-    #FF5A60 45%,
+    rgba(226, 232, 240, 0.72) 0%,
+    rgba(248, 250, 252, 0.88) 38%,
     #FFFFFF 50%,
-    #FF5A60 55%,
-    #FF3B42 68%,
-    rgba(225, 25, 32, 0.72) 100%
+    rgba(248, 250, 252, 0.88) 62%,
+    rgba(226, 232, 240, 0.72) 100%
   );
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  animation: resqSosShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-.resq-sos-led-mask {
-  -webkit-mask-image: radial-gradient(circle, #000 1.4px, transparent 1.6px);
-  mask-image: radial-gradient(circle, #000 1.4px, transparent 1.6px);
-  -webkit-mask-size: 4px 4px;
-  mask-size: 4px 4px;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
+  animation: resqSlideShimmer 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .resq-search-glow-spin {
@@ -229,11 +217,11 @@ const SEARCH_GLOW_STYLES = `
   .resq-gps-tile-beacon {
     animation: none !important;
   }
-  .resq-sos-shimmer {
+  .resq-slide-shimmer {
     animation: none !important;
     background-image: none !important;
-    color: #FF3B42 !important;
-    -webkit-text-fill-color: #FF3B42 !important;
+    color: #F8FAFC !important;
+    -webkit-text-fill-color: #F8FAFC !important;
   }
 }
 `;
@@ -586,11 +574,49 @@ const TierVehicleMark: React.FC<{
   );
 };
 
-const SlideToSosPill: React.FC = () => {
+const TIER_EQUIPMENT_DETAILS: Record<
+  AmbulanceTierId,
+  {
+    shortLabel: string;
+    equipment: string;
+    readinessLabel: string;
+  }
+> = {
+  bls: {
+    shortLabel: 'BLS',
+    equipment: 'Basic First Aid · Oxygen · Stretcher',
+    readinessLabel: 'Unit Ready',
+  },
+  als: {
+    shortLabel: 'Cardiac ALS',
+    equipment: 'Defibrillator · Oxygen · Paramedic · Cardiac Monitor',
+    readinessLabel: 'Unit Ready',
+  },
+  icu: {
+    shortLabel: 'ICU',
+    equipment: 'Ventilator · ICU Doctor · Infusion Pumps · Life Support',
+    readinessLabel: 'Unit Ready',
+  },
+};
+
+interface SlideToRequestSliderProps {
+  label: string;
+  fareLabel?: string;
+  confirmingLabel?: string;
+  disabled?: boolean;
+  onConfirm: () => void;
+}
+
+const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
+  label,
+  fareLabel,
+  confirmingLabel = 'Dispatching unit…',
+  disabled = false,
+  onConfirm,
+}) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const trailRef = useRef<HTMLSpanElement | null>(null);
   const thumbRef = useRef<HTMLSpanElement | null>(null);
-  const sosAnchorRef = useRef<HTMLAnchorElement | null>(null);
 
   const dragRef = useRef<{
     active: boolean;
@@ -605,8 +631,8 @@ const SlideToSosPill: React.FC = () => {
     active: false,
     pointerId: null,
     startClientX: 0,
-    trackWidth: 360,
-    maxTravel: 304,
+    trackWidth: 380,
+    maxTravel: 324,
     dx: 0,
     rafId: null,
     pendingClientX: null,
@@ -617,32 +643,35 @@ const SlideToSosPill: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
-  const applyPositions = useCallback((dx: number, trackWidth: number, maxTravel: number, animate: boolean) => {
-    const thumbEl = thumbRef.current;
-    const trailEl = trailRef.current;
-    const transitionValue = animate
-      ? 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
-      : 'none';
+  const applyPositions = useCallback(
+    (dx: number, trackWidth: number, maxTravel: number, animate: boolean) => {
+      const thumbEl = thumbRef.current;
+      const trailEl = trailRef.current;
+      const transitionValue = animate
+        ? 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
+        : 'none';
 
-    if (thumbEl) {
-      thumbEl.style.transition = transitionValue;
-      thumbEl.style.transform = `translate3d(${dx}px, 0, 0)`;
-    }
-    if (trailEl) {
-      trailEl.style.transition = transitionValue;
-      if (dx <= 0.5) {
-        trailEl.style.transform = 'translate3d(-100%, 0, 0)';
-      } else {
-        const coveredSpan = Math.max(1, trackWidth - 28);
-        const ratio = Math.min(1, Math.max(0, dx / Math.max(1, maxTravel)));
-        const trailX = -coveredSpan + ratio * coveredSpan;
-        trailEl.style.transform = `translate3d(${trailX}px, 0, 0)`;
+      if (thumbEl) {
+        thumbEl.style.transition = transitionValue;
+        thumbEl.style.transform = `translate3d(${dx}px, 0, 0)`;
       }
-    }
-  }, []);
+      if (trailEl) {
+        trailEl.style.transition = transitionValue;
+        if (dx <= 0.5) {
+          trailEl.style.transform = 'translate3d(-100%, 0, 0)';
+        } else {
+          const coveredSpan = Math.max(1, trackWidth - 28);
+          const ratio = Math.min(1, Math.max(0, dx / Math.max(1, maxTravel)));
+          const trailX = -coveredSpan + ratio * coveredSpan;
+          trailEl.style.transform = `translate3d(${trailX}px, 0, 0)`;
+        }
+      }
+    },
+    []
+  );
 
-  const triggerSosCall = useCallback(() => {
-    if (triggeredRef.current) return;
+  const triggerDispatch = useCallback(() => {
+    if (triggeredRef.current || disabled) return;
     triggeredRef.current = true;
     const rect = trackRef.current?.getBoundingClientRect();
     const width = rect?.width ?? dragRef.current.trackWidth;
@@ -654,7 +683,7 @@ const SlideToSosPill: React.FC = () => {
     setConfirmed(true);
     applyPositions(maxTravel, width, maxTravel, true);
 
-    sosAnchorRef.current?.click();
+    onConfirm();
 
     if (resetTimerRef.current !== null) {
       window.clearTimeout(resetTimerRef.current);
@@ -665,8 +694,17 @@ const SlideToSosPill: React.FC = () => {
       setConfirmed(false);
       applyPositions(0, width, maxTravel, true);
       resetTimerRef.current = null;
-    }, 1800);
-  }, [applyPositions]);
+    }, 2200);
+  }, [applyPositions, disabled, onConfirm]);
+
+  useEffect(() => {
+    if (!disabled && triggeredRef.current) {
+      triggeredRef.current = false;
+      dragRef.current.dx = 0;
+      setConfirmed(false);
+      applyPositions(0, dragRef.current.trackWidth, dragRef.current.maxTravel, true);
+    }
+  }, [applyPositions, disabled]);
 
   useEffect(() => {
     return () => {
@@ -680,7 +718,7 @@ const SlideToSosPill: React.FC = () => {
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (confirmed || triggeredRef.current) return;
+    if (disabled || confirmed || triggeredRef.current) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const trackEl = trackRef.current;
     if (!trackEl) return;
@@ -731,7 +769,7 @@ const SlideToSosPill: React.FC = () => {
       applyPositions(nextDx, state.trackWidth, state.maxTravel, false);
 
       if (nextDx / state.maxTravel >= 0.9) {
-        triggerSosCall();
+        triggerDispatch();
       }
     });
   };
@@ -760,7 +798,7 @@ const SlideToSosPill: React.FC = () => {
     setIsDragging(false);
 
     if (!triggeredRef.current && finalDx / state.maxTravel >= 0.78) {
-      triggerSosCall();
+      triggerDispatch();
       return;
     }
 
@@ -771,122 +809,117 @@ const SlideToSosPill: React.FC = () => {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (disabled || confirmed) return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
       e.preventDefault();
-      triggerSosCall();
+      triggerDispatch();
     }
   };
 
+  const fullAriaLabel = fareLabel ? `${label} · ${fareLabel}` : label;
+
   return (
-    <>
-      <a
-        ref={sosAnchorRef}
-        href="tel:112"
-        tabIndex={-1}
+    <div
+      ref={trackRef}
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={fullAriaLabel}
+      aria-disabled={disabled || confirmed}
+      aria-pressed={confirmed}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onKeyDown={handleKeyDown}
+      style={{
+        background:
+          'linear-gradient(180deg, rgba(11, 15, 23, 0.92) 0%, rgba(22, 31, 48, 0.96) 100%)',
+        backdropFilter: 'blur(18px) saturate(150%)',
+        WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+        boxShadow:
+          'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -8px rgba(15,23,42,0.42)',
+      }}
+      className={`group relative mx-auto flex h-[56px] w-full max-w-[400px] items-center justify-center overflow-hidden rounded-full border border-white/15 select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] focus-visible:ring-offset-2 focus-visible:ring-offset-[#C8D3E0] ${
+        disabled || confirmed ? 'cursor-wait opacity-90' : 'cursor-grab active:cursor-grabbing'
+      }`}
+    >
+      {/* Subtle dark-glass inner highlight */}
+      <span
         aria-hidden="true"
-        className="sr-only"
-      />
-      <div
-        ref={trackRef}
-        role="button"
-        tabIndex={0}
-        aria-label="Slide to call SOS 112"
-        aria-pressed={confirmed}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
-        onKeyDown={handleKeyDown}
+        className="pointer-events-none absolute inset-0 rounded-full"
         style={{
-          background: 'linear-gradient(180deg, #0B0E14 0%, #131823 100%)',
+          background:
+            'radial-gradient(90% 100% at 50% 0%, rgba(255,255,255,0.1) 0%, transparent 65%)',
         }}
-        className="group relative mx-auto flex h-[56px] w-full max-w-[360px] items-center justify-center overflow-hidden rounded-full border border-[#E11920]/35 select-none touch-none shadow-[0_10px_28px_-6px_rgba(225,25,32,0.34),0_4px_12px_rgba(15,23,42,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11920] focus-visible:ring-offset-2 focus-visible:ring-offset-[#C8D3E0] cursor-grab active:cursor-grabbing"
+      />
+
+      {/* Dynamic Tier Slide Prompt + Fare */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 left-[58px] right-3.5 z-[5] flex items-center justify-center transition-opacity duration-150 ${
+          confirmed ? 'opacity-0' : 'opacity-100'
+        }`}
       >
-        {/* Subtle 6x6 LED dot-matrix grid across obsidian base */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
-            backgroundSize: '6px 6px',
-          }}
-        />
-
-        {/* Big LED dot-matrix SOS 112 readout filling track space right of thumb */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-[58px] right-4 z-[5] flex items-center justify-center"
-        >
-          <span
-            className="inline-flex items-center justify-center"
-            style={{ filter: 'drop-shadow(0 0 6px rgba(225, 25, 32, 0.45))' }}
-          >
-            <span className="resq-sos-shimmer resq-sos-led-mask text-[26px] sm:text-[28px] font-black tracking-[0.14em] leading-none uppercase tabular-nums whitespace-nowrap">
-              SOS 112
+        <span className="inline-flex max-w-full items-center justify-center gap-1 truncate text-[12.5px] sm:text-[13.5px] font-semibold tracking-[-0.01em] whitespace-nowrap">
+          <span className="resq-slide-shimmer truncate">{label}</span>
+          {fareLabel && (
+            <span className="shrink-0 font-bold tabular-nums text-[#34D399]">
+              · {fareLabel}
             </span>
-          </span>
+          )}
         </span>
+      </span>
 
-        {/* Dynamic opaque-rich signal-red fill trail synced 1:1 with thumb */}
+      {/* Dynamic emerald fill trail synced 1:1 with thumb */}
+      <span
+        ref={trailRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 rounded-full"
+        style={{
+          background: 'linear-gradient(90deg, #065F46 0%, #059669 62%, #10B981 100%)',
+          boxShadow: '0 0 18px rgba(16, 185, 129, 0.48)',
+          transform: 'translate3d(-100%, 0, 0)',
+          willChange: 'transform',
+        }}
+      />
+
+      {/* Confirmed dispatch readout */}
+      {confirmed && (
         <span
-          ref={trailRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 rounded-full"
-          style={{
-            background: 'linear-gradient(90deg, #7F1D1D 0%, #E11920 62%, #FF3B42 100%)',
-            boxShadow: '0 0 18px rgba(225,25,32,0.55)',
-            transform: 'translate3d(-100%, 0, 0)',
-            willChange: 'transform',
-          }}
+          className="resq-fade-in pointer-events-none absolute inset-y-0 left-4 right-[58px] z-20 flex items-center justify-center gap-2 text-[13.5px] font-semibold text-white whitespace-nowrap"
         >
-          <span
-            className="pointer-events-none absolute inset-0 rounded-full"
-            style={{
-              backgroundImage: 'radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px)',
-              backgroundSize: '6px 6px',
-            }}
-          />
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" aria-hidden="true" />
+          <span>{confirmingLabel}</span>
         </span>
+      )}
 
-        {/* Confirmed state LED readout */}
-        {confirmed && (
-          <span
-            aria-hidden="true"
-            className="resq-fade-in pointer-events-none absolute inset-y-0 left-4 right-[58px] z-20 flex items-center justify-center"
-          >
-            <span
-              className="inline-flex items-center justify-center"
-              style={{ filter: 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.45))' }}
-            >
-              <span className="resq-sos-led-mask text-[25px] sm:text-[27px] font-black tracking-[0.14em] leading-none uppercase text-white tabular-nums whitespace-nowrap">
-                CALLING
-              </span>
-            </span>
+      {/* Tactile 48x48 high-contrast circular slide thumb */}
+      <span
+        ref={thumbRef}
+        aria-hidden="true"
+        className={`absolute inset-y-1 left-1 z-30 flex h-[48px] w-[48px] items-center justify-center rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.34)] ring-1 transition-colors duration-150 ${
+          confirmed
+            ? 'bg-white text-[#047857] ring-white'
+            : isDragging
+              ? 'bg-white text-[#0F172A] ring-white'
+              : 'bg-white/95 text-[#0F172A] ring-white/85 group-hover:bg-white'
+        }`}
+        style={{
+          transform: 'translate3d(0, 0, 0)',
+          willChange: 'transform',
+        }}
+      >
+        {confirmed ? (
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-[#059669]" aria-hidden="true" />
+        ) : (
+          <span className="inline-flex items-center">
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <ChevronRight className="-ml-1.5 h-3.5 w-3.5 opacity-60 shrink-0" aria-hidden="true" />
           </span>
         )}
-
-        {/* Tactile 48x48 signal-red circular slide handle */}
-        <span
-          ref={thumbRef}
-          aria-hidden="true"
-          className={`absolute inset-y-1 left-1 z-30 flex h-[48px] w-[48px] items-center justify-center rounded-full ring-1 ring-white/30 shadow-[0_4px_14px_rgba(225,25,32,0.45)] transition-colors duration-150 ${
-            isDragging || confirmed
-              ? 'bg-[#FF2E36]'
-              : 'bg-[#E11920] group-hover:bg-[#EF232A]'
-          }`}
-          style={{
-            transform: 'translate3d(0, 0, 0)',
-            willChange: 'transform',
-          }}
-        >
-          <PhoneCall className="h-4 w-4 text-white shrink-0" aria-hidden="true" />
-          <ChevronRight
-            className="-ml-0.5 h-3.5 w-3.5 text-white/85 shrink-0"
-            aria-hidden="true"
-          />
-        </span>
-      </div>
-    </>
+      </span>
+    </div>
   );
 };
 
@@ -1282,7 +1315,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <BrandHeader variant="light" size="prominent" />
                 </div>
 
-                <div ref={profileMenuRef} className="relative shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
+                  <a
+                    href="tel:112"
+                    aria-label="Call emergency 112"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E11920]/30 bg-[#E11920] px-2.5 sm:px-3 text-[11.5px] font-bold tracking-[0.06em] text-white whitespace-nowrap shadow-[0_4px_12px_rgba(225,25,32,0.28),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 hover:bg-[#C8141B] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11920] focus-visible:ring-offset-2 focus-visible:ring-offset-[#DDE4EE] cursor-pointer shrink-0"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>SOS 112</span>
+                  </a>
+
+                  <div ref={profileMenuRef} className="relative shrink-0">
                     <button
                       type="button"
                       onClick={() => setProfileMenuOpen((prev) => !prev)}
@@ -1384,6 +1427,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         </div>
                       </div>
                     )}
+                  </div>
                 </div>
               </div>
             </header>
@@ -2364,34 +2408,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </div>
                   )}
 
-                  {/* Full-width Primary CTA */}
-                  <button
-                    type="button"
-                    onClick={launchInstantDispatch}
-                    disabled={launchingDispatch}
-                    className="flex min-h-[50px] w-full items-center justify-between rounded-2xl px-4 text-[14.5px] font-semibold text-white transition-all duration-150 hover:brightness-110 active:scale-[0.985] disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer"
-                    style={{
-                      background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
-                      boxShadow:
-                        'inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 16px -4px rgba(15,23,42,0.22)',
-                    }}
+                  {/* Compact Selected Tier Equipment & Readiness Strip */}
+                  <div
+                    key={`tier-info-${selectedTierObj.id}`}
+                    className="motion-safe:animate-[resq-fade-up_150ms_cubic-bezier(0.16,1,0.3,1)_both] rounded-2xl border border-slate-200/85 bg-[#F8FAFC]/90 px-3.5 py-2.5 space-y-1.5"
                   >
-                    <span className="truncate">
-                      {launchingDispatch
-                        ? 'Dispatching live unit…'
-                        : `Request ${selectedTierObj.name}`}
-                    </span>
-                    <span className="ml-2 inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold tabular-nums text-slate-200">
-                      {launchingDispatch ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-white" aria-hidden="true" />
-                      ) : (
-                        <>
-                          <span>{selectedTierObj.rateLabel}</span>
-                          <ArrowRight className="h-4 w-4 text-white" aria-hidden="true" />
-                        </>
-                      )}
-                    </span>
-                  </button>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                        <ShieldCheck
+                          className="h-3.5 w-3.5 shrink-0 text-[#059669]"
+                          aria-hidden="true"
+                        />
+                        <span>Onboard · {TIER_EQUIPMENT_DETAILS[selectedTierObj.id].shortLabel}</span>
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#A7F3D0]/85 bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#047857] tabular-nums">
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-[#059669]"
+                        />
+                        <span>
+                          {selectedTierObj.etaMinutes} min ·{' '}
+                          {TIER_EQUIPMENT_DETAILS[selectedTierObj.id].readinessLabel}
+                        </span>
+                      </span>
+                    </div>
+                    <p className="text-[12px] font-medium leading-snug text-[#334155]">
+                      {TIER_EQUIPMENT_DETAILS[selectedTierObj.id].equipment}
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -2774,7 +2818,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </section>
           </div>
 
-            {/* Bottom-Anchored Frosted Glassmorphism Emergency SOS Dock */}
+            {/* Bottom-Anchored Frosted Glassmorphism Slide-to-Request Dock */}
             <div
               style={{
                 background:
@@ -2796,7 +2840,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 }}
               />
               <div className="relative z-10">
-                <SlideToSosPill />
+                <SlideToRequestSlider
+                  label={
+                    activeDispatch
+                      ? `Slide to Track ${activeDispatch.unitCode}`
+                      : `Slide to Request ${TIER_EQUIPMENT_DETAILS[selectedTierObj.id].shortLabel}`
+                  }
+                  fareLabel={activeDispatch ? undefined : selectedTierObj.rateLabel}
+                  confirmingLabel={
+                    activeDispatch ? 'Opening live map…' : 'Dispatching live unit…'
+                  }
+                  disabled={launchingDispatch}
+                  onConfirm={launchInstantDispatch}
+                />
               </div>
             </div>
           </>
