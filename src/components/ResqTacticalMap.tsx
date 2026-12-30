@@ -490,7 +490,7 @@ export const ResqTacticalMap: React.FC<ResqTacticalMapProps> = memo(({
   );
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-black [&_.gm-style]:!bg-black [&_.gm-style_img:not([alt='Google']):not(a_img)]:[filter:brightness(0.62)_contrast(1.18)_saturate(0.62)]">
+    <div className="relative h-full w-full overflow-hidden bg-[#0D1117] [&_.gm-style]:!bg-[#0D1117] [&_.gm-style_img:not([alt='Google']):not(a_img)]:[filter:brightness(0.84)_contrast(1.08)_saturate(0.78)]">
       <GoogleMap
         renderingType={RenderingType.RASTER}
         mapTypeId="hybrid"
@@ -499,9 +499,9 @@ export const ResqTacticalMap: React.FC<ResqTacticalMapProps> = memo(({
         gestureHandling="greedy"
         disableDefaultUI={true}
         clickableIcons={false}
-        backgroundColor="#000000"
+        backgroundColor="#0D1117"
         internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-        style={{ width: '100%', height: '100%', backgroundColor: '#000000' }}
+        style={{ width: '100%', height: '100%', backgroundColor: '#0D1117' }}
         onClick={(e) => {
           if (dispatchStage !== 'idle' || !onMapClick || !e.detail.latLng) return;
           onMapClick({
@@ -624,7 +624,7 @@ export const ResqTacticalMap: React.FC<ResqTacticalMapProps> = memo(({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 80% 74% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.42) 82%, rgba(0, 0, 0, 0.82) 100%)',
+            'radial-gradient(ellipse 84% 78% at 50% 45%, transparent 55%, rgba(9, 13, 20, 0.22) 85%, rgba(9, 13, 20, 0.52) 100%)',
         }}
       />
     </div>
