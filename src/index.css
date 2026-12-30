@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Nunito", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "DM Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -172,11 +172,205 @@
   scrollbar-width: none;
 }
 
+@keyframes resqFlameOuter {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1) skewY(0deg);
+  }
+  30% {
+    transform: translate3d(-3px, -1px, 0) scaleX(1.07) scaleY(0.96) skewY(-1.5deg);
+  }
+  65% {
+    transform: translate3d(2px, 1px, 0) scaleX(0.95) scaleY(1.05) skewY(1.4deg);
+  }
+}
+
+@keyframes resqFlameMid {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1) skewY(0deg);
+  }
+  40% {
+    transform: translate3d(-4px, 1px, 0) scaleX(1.09) scaleY(0.95) skewY(1.8deg);
+  }
+  75% {
+    transform: translate3d(1px, -1px, 0) scaleX(0.94) scaleY(1.06) skewY(-1.2deg);
+  }
+}
+
+@keyframes resqFlameCore {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
+    opacity: 0.98;
+  }
+  50% {
+    transform: translate3d(-3px, 0, 0) scaleX(1.1) scaleY(0.93);
+    opacity: 1;
+  }
+}
+
+@keyframes resqFlameRoof {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scaleX(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-4px, -2px, 0) scaleX(1.08) rotate(-2.5deg);
+  }
+}
+
+@keyframes resqBeaconRed {
+  0%,
+  100% {
+    transform: scale(0.88);
+    opacity: 0.35;
+  }
+  25% {
+    transform: scale(1.22);
+    opacity: 0.95;
+  }
+  55% {
+    transform: scale(0.92);
+    opacity: 0.4;
+  }
+}
+
+@keyframes resqBeaconBlue {
+  0%,
+  100% {
+    transform: scale(1.18);
+    opacity: 0.88;
+  }
+  45% {
+    transform: scale(0.84);
+    opacity: 0.25;
+  }
+  75% {
+    transform: scale(1.12);
+    opacity: 0.78;
+  }
+}
+
+@keyframes resqEmberFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.45);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--ember-dx, -60px), var(--ember-dy, -30px), 0) scale(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes resqRibbonLine {
+  0% {
+    transform: translate3d(-45%, 0, 0);
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(135%, 0, 0);
+    opacity: 0.25;
+  }
+}
+
+@keyframes resqSparkleLoop {
+  0%,
+  100% {
+    transform: scale(0.82) rotate(0deg);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.16) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+.resq-flame-outer {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: resqFlameOuter 0.46s ease-in-out infinite;
+  will-change: transform;
+}
+
+.resq-flame-mid {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: resqFlameMid 0.38s ease-in-out infinite;
+  will-change: transform;
+}
+
+.resq-flame-core {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: resqFlameCore 0.32s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.resq-flame-roof {
+  transform-box: fill-box;
+  transform-origin: 100% 70%;
+  animation: resqFlameRoof 0.42s ease-in-out infinite;
+  will-change: transform;
+}
+
+.resq-beacon-glow-red {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: resqBeaconRed 0.76s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.resq-beacon-glow-blue {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: resqBeaconBlue 0.76s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.resq-ember {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: resqEmberFloat var(--ember-dur, 1.2s) ease-out var(--ember-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.resq-ribbon-line {
+  animation: resqRibbonLine 0.75s linear infinite;
+  will-change: transform, opacity;
+}
+
+.resq-sparkle-loop {
+  animation: resqSparkleLoop var(--sp-dur, 2.1s) ease-in-out var(--sp-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .resq-flame-outer,
+  .resq-flame-mid,
+  .resq-flame-core,
+  .resq-flame-roof,
+  .resq-beacon-glow-red,
+  .resq-beacon-glow-blue,
+  .resq-ember,
+  .resq-ribbon-line,
+  .resq-sparkle-loop {
+    animation: none !important;
   }
 }
