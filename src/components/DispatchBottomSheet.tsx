@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -64,6 +64,12 @@ interface DispatchBottomSheetProps {
   onToggleCollapse: (next?: boolean) => void;
 }
 
+const DRAG_THRESHOLD_PX = 60;
+const FLICK_MIN_DISTANCE_PX = 24;
+const FLICK_VELOCITY_PX_PER_MS = 0.35;
+const DRAG_SLOP_PX = 6;
+const SNAP_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
 export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
   pickupLabel,
   pickupWarning,
@@ -98,6 +104,40 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
   onToggleCollapse,
 }) => {
   const [hospitalListOpen, setHospitalListOpen] = useState(false);
+  const [dragTranslateY, setDragTranslateY] = useState(0);
+  const [collapsedLiftPx, setCollapsedLiftPx] = useState(0);
+  const [isDraggingHandle, setIsDraggingHandle] = useState(false);
+  const [isSnappingCollapse, setIsSnappingCollapse] = useState(false);
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const snapTimerRef = useRef<number | null>(null);
+  const suppressClickUntilRef = useRef(0);
+  const dragRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    velocityY: number;
+    dy: number;
+    moved: boolean;
+  }>({
+    active: false,
+    pointerId: null,
+    startY: 0,
+    lastY: 0,
+    lastTime: 0,
+    velocityY: 0,
+    dy: 0,
+    moved: false,
+  });
+
+  useEffect(() => {
+    return () => {
+      if (snapTimerRef.current !== null) {
+        window.clearTimeout(snapTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeTierObj =
     AMBULANCE_TIERS.find((t) => t.id === selectedTier) ?? AMBULANCE_TIERS[1];
@@ -149,25 +189,191 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
     isEnRouteOrAssigned ||
     dispatchStage === 'arrived';
 
+  const clearSnapTimer = () => {
+    if (snapTimerRef.current !== null) {
+      window.clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = null;
+    }
+    setIsSnappingCollapse(false);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    clearSnapTimer();
+    const now = performance.now();
+    dragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      lastY: e.clientY,
+      lastTime: now,
+      velocityY: 0,
+      dy: 0,
+      moved: false,
+    };
+    setIsDraggingHandle(true);
+    setDragTranslateY(0);
+    setCollapsedLiftPx(0);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture errors on synthetic events
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragRef.current;
+    if (!state.active || state.pointerId !== e.pointerId) return;
+
+    const now = performance.now();
+    const dt = Math.max(1, now - state.lastTime);
+    const instantVelocity = (e.clientY - state.lastY) / dt;
+    state.velocityY = state.velocityY * 0.4 + instantVelocity * 0.6;
+    state.lastY = e.clientY;
+    state.lastTime = now;
+
+    const dy = e.clientY - state.startY;
+    state.dy = dy;
+    if (Math.abs(dy) > DRAG_SLOP_PX) {
+      state.moved = true;
+    }
+
+    if (!collapsed) {
+      const sheetHeight = sheetRef.current?.offsetHeight ?? 440;
+      const maxDown = Math.max(180, sheetHeight - 56);
+      const nextY =
+        dy >= 0 ? Math.min(dy, maxDown) : Math.max(-14, dy * 0.16);
+      setDragTranslateY(nextY);
+    } else {
+      if (dy <= 0) {
+        setCollapsedLiftPx(Math.min(160, -dy));
+        setDragTranslateY(0);
+      } else {
+        setCollapsedLiftPx(0);
+        setDragTranslateY(Math.min(14, dy * 0.18));
+      }
+    }
+  };
+
+  const finishHandleDrag = (
+    e: React.PointerEvent<HTMLDivElement>,
+    committed: boolean
+  ) => {
+    const state = dragRef.current;
+    if (!state.active || state.pointerId !== e.pointerId) return;
+
+    const { dy, velocityY, moved } = state;
+    dragRef.current = {
+      active: false,
+      pointerId: null,
+      startY: 0,
+      lastY: 0,
+      lastTime: 0,
+      velocityY: 0,
+      dy: 0,
+      moved: false,
+    };
+
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore if pointer capture already ended
+    }
+
+    setIsDraggingHandle(false);
+
+    if (moved) {
+      suppressClickUntilRef.current = Date.now() + 350;
+      if (committed) {
+        if (
+          !collapsed &&
+          (dy >= DRAG_THRESHOLD_PX ||
+            (dy >= FLICK_MIN_DISTANCE_PX && velocityY > FLICK_VELOCITY_PX_PER_MS))
+        ) {
+          const sheetHeight = sheetRef.current?.offsetHeight ?? 420;
+          const snapDownPx = Math.max(dy, Math.min(340, Math.max(140, sheetHeight - 96)));
+          setIsSnappingCollapse(true);
+          setDragTranslateY(snapDownPx);
+          snapTimerRef.current = window.setTimeout(() => {
+            snapTimerRef.current = null;
+            setIsSnappingCollapse(false);
+            setDragTranslateY(0);
+            onToggleCollapse(true);
+          }, 210);
+          return;
+        }
+
+        if (
+          collapsed &&
+          (-dy >= DRAG_THRESHOLD_PX ||
+            (-dy >= FLICK_MIN_DISTANCE_PX && velocityY < -FLICK_VELOCITY_PX_PER_MS))
+        ) {
+          setCollapsedLiftPx(0);
+          setDragTranslateY(0);
+          onToggleCollapse(false);
+          return;
+        }
+      }
+    }
+
+    setDragTranslateY(0);
+    setCollapsedLiftPx(0);
+  };
+
+  const handleBarClick = () => {
+    if (Date.now() < suppressClickUntilRef.current || isSnappingCollapse) return;
+    clearSnapTimer();
+    setDragTranslateY(0);
+    setCollapsedLiftPx(0);
+    onToggleCollapse(!collapsed);
+  };
+
   return (
     <section
+      ref={sheetRef}
       aria-label={
         isActiveEmergency ? 'Live Dispatch Status' : 'Request RESQ Ambulance'
       }
+      style={{
+        transform: `translateY(${dragTranslateY}px)`,
+        paddingBottom:
+          collapsed && collapsedLiftPx > 0
+            ? `calc(1rem + env(safe-area-inset-bottom) + ${collapsedLiftPx}px)`
+            : undefined,
+        transition: isDraggingHandle
+          ? 'none'
+          : `transform ${isSnappingCollapse ? 210 : 300}ms ${SNAP_EASING}, padding-bottom 280ms ${SNAP_EASING}`,
+        willChange: 'transform',
+      }}
       className="flex w-full flex-col max-h-[85dvh] lg:max-h-[calc(100dvh-100px)] overflow-hidden rounded-t-[24px] lg:rounded-2xl border-t border-slate-200/80 lg:border lg:border-slate-200/80 bg-white text-[#0F172A] shadow-[0_-10px_30px_rgba(15,23,42,0.22)] px-3 sm:px-5 pt-1 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:px-5 lg:pt-2.5 lg:pb-4"
     >
-      {/* Sheet Grab Handle */}
-      <button
-        type="button"
-        onClick={() => onToggleCollapse()}
+      {/* Draggable & Tappable Sheet Grab Handle */}
+      <div
+        role="button"
+        tabIndex={0}
         aria-expanded={!collapsed}
         aria-label={
           collapsed ? 'Show dispatch options' : 'Slide down for full map'
         }
-        className="mx-auto flex min-h-[44px] w-full shrink-0 flex-col items-center justify-center py-2 cursor-pointer"
+        onClick={handleBarClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            clearSnapTimer();
+            onToggleCollapse(!collapsed);
+          }
+        }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(e) => finishHandleDrag(e, true)}
+        onPointerCancel={(e) => finishHandleDrag(e, false)}
+        onLostPointerCapture={(e) => finishHandleDrag(e, false)}
+        className="-mx-3 px-3 sm:-mx-5 sm:px-5 flex min-h-[48px] shrink-0 flex-col items-center justify-center py-2 touch-none select-none cursor-grab active:cursor-grabbing rounded-t-[20px]"
       >
-        <div className="h-1 w-10 rounded-full bg-[#CBD5E1]" />
-        <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#334155] transition-colors">
+        <div className="pointer-events-none h-1 w-10 rounded-full bg-[#CBD5E1]" />
+        <span className="pointer-events-none mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#334155] transition-colors">
           {collapsed ? (
             <>
               <ChevronUp className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
@@ -180,7 +386,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
             </>
           )}
         </span>
-      </button>
+      </div>
 
       {collapsed ? (
         /* Collapsed Mini Summary Bar */
