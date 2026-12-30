@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ChevronUp,
   RefreshCw,
+  ShieldCheck,
 } from 'lucide-react';
 import { TIER_CATALOG } from '../services/dispatchService';
 import type { UserPrivateProfile } from '../services/userProfileService';
@@ -18,6 +19,10 @@ import type {
   RouteTelemetry,
 } from '../types/dispatch';
 import { AmbulanceVehicleIcon } from './AmbulanceVehicleIcon';
+import {
+  SlideToRequestSlider,
+  TIER_EQUIPMENT_DETAILS,
+} from './SlideToRequestSlider';
 
 export const AMBULANCE_TIERS: AmbulanceTier[] = [
   TIER_CATALOG.bls,
@@ -941,9 +946,39 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
                     );
                   })}
                 </div>
+                {/* Compact Selected Tier Equipment & Readiness Strip */}
+                <div
+                  key={`sheet-tier-info-${activeTierObj.id}`}
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                      <ShieldCheck
+                        className="h-3.5 w-3.5 shrink-0 text-[#059669]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Onboard · {TIER_EQUIPMENT_DETAILS[activeTierObj.id].shortLabel}
+                      </span>
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10.5px] font-semibold text-[#047857] tabular-nums">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[#059669]"
+                      />
+                      <span>
+                        {activeTierObj.etaMinutes} min ·{' '}
+                        {TIER_EQUIPMENT_DETAILS[activeTierObj.id].readinessLabel}
+                      </span>
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] font-medium leading-snug text-[#334155]">
+                    {TIER_EQUIPMENT_DETAILS[activeTierObj.id].equipment}
+                  </p>
+                </div>
               </div>
 
-              {/* Pinned Footer: Medical ID + Primary Request CTA */}
+              {/* Pinned Footer: Medical ID + Dynamic Slide-to-Request Slider */}
               <div className="shrink-0 space-y-1.5 border-t border-[#E2E8F0] pt-1.5 mt-1">
                 <div className="flex items-center justify-between gap-2 px-1 text-[12.5px]">
                   <button
@@ -962,22 +997,25 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
                   </button>
                 </div>
 
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={onRequestDispatch}
-                    disabled={dispatchStage === 'searching' || isSubmittingDispatch}
-                    className="h-[48px] flex-1 rounded-xl bg-[#0F172A] text-white text-[14.5px] font-semibold transition-colors hover:bg-[#1E293B] active:scale-[0.985] disabled:opacity-50 cursor-pointer"
-                  >
-                    {dispatchStage === 'searching' || isSubmittingDispatch
-                      ? 'Assigning nearest ambulance…'
-                      : `Request ${activeTierObj.name}`}
-                  </button>
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <SlideToRequestSlider
+                      compact
+                      label={`Slide to Request ${TIER_EQUIPMENT_DETAILS[activeTierObj.id].shortLabel}`}
+                      fareLabel={activeTierObj.rateLabel}
+                      confirmingLabel="Assigning nearest ambulance…"
+                      disabled={dispatchStage === 'searching' || isSubmittingDispatch}
+                      activeConfirming={
+                        dispatchStage === 'searching' || isSubmittingDispatch
+                      }
+                      onConfirm={onRequestDispatch}
+                    />
+                  </div>
                   {dispatchStage === 'searching' && (
                     <button
                       type="button"
                       onClick={onCancelDispatch}
-                      className="h-[48px] rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 text-[13.5px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer"
+                      className="h-[52px] shrink-0 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-4 text-[13px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer"
                     >
                       Cancel
                     </button>
