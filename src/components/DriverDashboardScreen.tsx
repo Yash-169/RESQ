@@ -2567,7 +2567,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Driver milestone celebration"
-          className="fixed inset-0 z-50 overflow-y-auto bg-white font-[family-name:var(--font-display)]"
+          className="fixed inset-0 z-50 overflow-y-auto font-[family-name:var(--font-display)]"
         >
           <ResqMilestoneCelebration
             milestoneCount={milestoneCelebrationCount}

@@ -876,11 +876,16 @@ export function ResqMilestoneCelebration({
   const prefersReducedMotion = useReducedMotion() ?? false;
   const [cycleKey, setCycleKey] = useState<number>(0);
   const [entranceSettled, setEntranceSettled] = useState<boolean>(prefersReducedMotion);
+  const [isExiting, setIsExiting] = useState<boolean>(false);
+  const [exitCleared, setExitCleared] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(defaultMuted);
   const [shareToast, setShareToast] = useState<boolean>(false);
 
   const isMutedRef = useRef<boolean>(defaultMuted);
   const shareToastTimerRef = useRef<number | null>(null);
+  const exitClearTimerRef = useRef<number | null>(null);
+  const exitDoneTimerRef = useRef<number | null>(null);
+  const exitCompletedRef = useRef<boolean>(false);
   const ctaPointerActiveRef = useRef<boolean>(false);
 
   // Defer heavy SVG flame/beacon loops, ember particles, and idle bounce until 0.65s entrance settles
@@ -1030,11 +1035,17 @@ export function ResqMilestoneCelebration({
     };
   }, [cycleKey, prefersReducedMotion]);
 
-  // Clean up transient share toast timer on unmount
+  // Clean up transient share toast & exit wipe timers on unmount
   useEffect(() => {
     return () => {
       if (shareToastTimerRef.current !== null) {
         window.clearTimeout(shareToastTimerRef.current);
+      }
+      if (exitClearTimerRef.current !== null) {
+        window.clearTimeout(exitClearTimerRef.current);
+      }
+      if (exitDoneTimerRef.current !== null) {
+        window.clearTimeout(exitDoneTimerRef.current);
       }
     };
   }, []);
@@ -1115,7 +1126,22 @@ export function ResqMilestoneCelebration({
     ctaPointerActiveRef.current = false;
   }, []);
 
+  const finishExitTransition = useCallback(() => {
+    if (exitCompletedRef.current) return;
+    exitCompletedRef.current = true;
+    if (exitClearTimerRef.current !== null) {
+      window.clearTimeout(exitClearTimerRef.current);
+      exitClearTimerRef.current = null;
+    }
+    if (exitDoneTimerRef.current !== null) {
+      window.clearTimeout(exitDoneTimerRef.current);
+      exitDoneTimerRef.current = null;
+    }
+    onContinue?.();
+  }, [onContinue]);
+
   const handleContinueClick = useCallback(() => {
+    if (isExiting) return;
     void unlockAudioContext();
     stopEmberAmbientBed();
     if (ctaPointerActiveRef.current) {
@@ -1123,8 +1149,23 @@ export function ResqMilestoneCelebration({
     } else {
       playButtonClick({ muted: isMutedRef.current });
     }
-    onContinue?.();
-  }, [onContinue]);
+
+    if (prefersReducedMotion) {
+      finishExitTransition();
+      return;
+    }
+
+    exitCompletedRef.current = false;
+    setIsExiting(true);
+    exitClearTimerRef.current = window.setTimeout(() => {
+      exitClearTimerRef.current = null;
+      setExitCleared(true);
+    }, 340);
+    exitDoneTimerRef.current = window.setTimeout(() => {
+      exitDoneTimerRef.current = null;
+      finishExitTransition();
+    }, 760);
+  }, [finishExitTransition, isExiting, prefersReducedMotion]);
 
   const handleShareClick = useCallback(() => {
     void unlockAudioContext();
@@ -1164,10 +1205,40 @@ export function ResqMilestoneCelebration({
 
   return (
     <div
-      className={`relative w-full min-h-screen bg-[#FFFFFF] overflow-hidden ${className}`}
+      className={`relative w-full min-h-screen overflow-hidden ${
+        exitCleared ? 'bg-transparent pointer-events-none' : 'bg-[#FFFFFF]'
+      } ${className}`}
     >
-      {/* Top-Right Subtle Floating Dev Controls (Replay + Mute/Unmute + Sound Test Bar) */}
-      {showDevControls ? (
+      {/* Full-Screen RESQ Crimson Wipe Exit Curtain (left -> hold -> right, no ambulance) */}
+      {isExiting && !prefersReducedMotion ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[70] pointer-events-auto overflow-hidden"
+        >
+          <motion.div
+            initial={{ x: '-100%' }}
+            animate={{ x: ['-100%', '0%', '0%', '100%'] }}
+            transition={{
+              duration: 0.72,
+              times: [0, 0.42, 0.56, 1],
+              ease: [0.65, 0, 0.35, 1],
+            }}
+            onAnimationComplete={finishExitTransition}
+            className="h-full w-full"
+            style={{
+              background: 'linear-gradient(135deg, #E52521 0%, #DC2626 100%)',
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
+            }}
+          />
+        </div>
+      ) : null}
+
+      {!exitCleared ? (
+        <>
+          {/* Top-Right Subtle Floating Dev Controls (Replay + Mute/Unmute + Sound Test Bar) */}
+          {showDevControls ? (
         <div className="fixed top-4 right-4 z-50 pointer-events-none flex flex-col items-end lg:flex-row-reverse lg:items-center gap-1.5 opacity-45 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
           <div className="pointer-events-auto flex items-center gap-1.5">
             <button
@@ -1575,24 +1646,21 @@ export function ResqMilestoneCelebration({
               ) : null}
 
               <motion.div
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.4, y: 10 }}
+                initial={
+                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.88 }
+                }
                 animate={
-                  prefersReducedMotion
-                    ? { opacity: 1 }
-                    : {
-                        opacity: 1,
-                        scale: [0.4, 1.08, 1],
-                        y: [10, -2, 0],
-                      }
+                  prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }
                 }
                 transition={
                   prefersReducedMotion
                     ? { duration: 0.2 }
                     : {
                         delay: TIMELINE.card1Pop,
-                        duration: 0.36,
-                        times: [0, 0.62, 1],
-                        ease: [0.22, 1, 0.36, 1],
+                        type: 'spring',
+                        stiffness: 320,
+                        damping: 22,
+                        mass: 0.85,
                       }
                 }
                 className="relative z-10 h-full w-full rounded-[16px] bg-[#E52521] p-[2.5px] flex flex-col select-none"
@@ -1619,24 +1687,21 @@ export function ResqMilestoneCelebration({
             {/* CARD 2 (2.7s): ON TIME (Deep Charcoal Slate #1B1F24) */}
             <div className="relative h-[86px]">
               <motion.div
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.4, y: 10 }}
+                initial={
+                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.88 }
+                }
                 animate={
-                  prefersReducedMotion
-                    ? { opacity: 1 }
-                    : {
-                        opacity: 1,
-                        scale: [0.4, 1.08, 1],
-                        y: [10, -2, 0],
-                      }
+                  prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }
                 }
                 transition={
                   prefersReducedMotion
                     ? { duration: 0.2 }
                     : {
                         delay: TIMELINE.card2Pop,
-                        duration: 0.36,
-                        times: [0, 0.62, 1],
-                        ease: [0.22, 1, 0.36, 1],
+                        type: 'spring',
+                        stiffness: 320,
+                        damping: 22,
+                        mass: 0.85,
                       }
                 }
                 className="relative z-10 h-full w-full rounded-[16px] bg-[#1B1F24] p-[2.5px] flex flex-col select-none"
@@ -1671,24 +1736,21 @@ export function ResqMilestoneCelebration({
               ) : null}
 
               <motion.div
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.4, y: 10 }}
+                initial={
+                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.88 }
+                }
                 animate={
-                  prefersReducedMotion
-                    ? { opacity: 1 }
-                    : {
-                        opacity: 1,
-                        scale: [0.4, 1.08, 1],
-                        y: [10, -2, 0],
-                      }
+                  prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }
                 }
                 transition={
                   prefersReducedMotion
                     ? { duration: 0.2 }
                     : {
                         delay: TIMELINE.card3Pop,
-                        duration: 0.36,
-                        times: [0, 0.62, 1],
-                        ease: [0.22, 1, 0.36, 1],
+                        type: 'spring',
+                        stiffness: 320,
+                        damping: 22,
+                        mass: 0.85,
                       }
                 }
                 className="relative z-10 h-full w-full rounded-[16px] bg-[#EA580C] p-[2.5px] flex flex-col select-none"
@@ -1748,6 +1810,8 @@ export function ResqMilestoneCelebration({
           </motion.div>
         </section>
       </main>
+        </>
+      ) : null}
     </div>
   );
 }
